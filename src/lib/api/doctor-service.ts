@@ -119,13 +119,16 @@ export class DoctorService {
 
   /**
    * Fetches all registered doctors.
-   * Endpoint: POST /api/v1/Doctor/GetAll
+   * Endpoint: GET /api/v1/Doctor/GetAll
    */
   static async getAllDoctors(pageNumber = 1, pageSize = 50): Promise<UserAddUpdateDoctorDTO[]> {
-    const response = await apiClient.post<PaginatedResult<UserAddUpdateDoctorDTO>>(
-      "/api/v1/Doctor/GetAll",
-      { pageNumber, pageSize }
-    );
-    return response.data?.result || [];
+    try {
+      const response = await apiClient.get<PaginatedResult<UserAddUpdateDoctorDTO>>(
+        `/api/v1/Doctor/GetAll?PageNumber=${pageNumber}&PageSize=${pageSize}`
+      );
+      return response.data?.result || [];
+    } catch {
+      return [];
+    }
   }
 }

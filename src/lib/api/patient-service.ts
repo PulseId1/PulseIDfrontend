@@ -176,20 +176,21 @@ export class PatientService {
 
   /**
    * Lists patients with pagination (Staff / Provider role).
-   * Endpoint: POST /api/v1/Patient/GetAll
+   * Endpoint: GET /api/v1/Patient/GetAll
    */
   static async getAllPatients(
     params: UsersFilterBaseParam = { pageNumber: 1, pageSize: 10 }
   ): Promise<PaginatedResult<UserAddUpdateDTO>> {
-    const response = await apiClient.post<PaginatedResult<UserAddUpdateDTO>>(
-      "/api/v1/Patient/GetAll",
-      params
+    const pageNumber = params.pageNumber || 1;
+    const pageSize = params.pageSize || 10;
+    const response = await apiClient.get<PaginatedResult<UserAddUpdateDTO>>(
+      `/api/v1/Patient/GetAll?PageNumber=${pageNumber}&PageSize=${pageSize}`
     );
 
     return (
       response.data || {
-        pageNumber: params.pageNumber || 1,
-        pageSize: params.pageSize || 10,
+        pageNumber,
+        pageSize,
         totalCount: 0,
         result: [],
       }

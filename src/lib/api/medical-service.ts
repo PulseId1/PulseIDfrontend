@@ -33,13 +33,9 @@ export class MedicalService {
     pageNumber: number = 1,
     pageSize: number = 20
   ): Promise<PaginatedResult<AllergyMenuDTO>> {
-    const response = await apiClient.post<PaginatedResult<AllergyMenuDTO>>(
-      "/api/v1/AllergyMenu/GetAll",
-      {
-        pageNumber,
-        pageSize,
-        filter: { patientId },
-      }
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&Filter.PatientId=${encodeURIComponent(patientId)}`;
+    const response = await apiClient.get<PaginatedResult<AllergyMenuDTO>>(
+      `/api/v1/AllergyMenu/GetAll${qs}`
     );
     return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
   }
@@ -73,13 +69,9 @@ export class MedicalService {
     pageNumber: number = 1,
     pageSize: number = 20
   ): Promise<PaginatedResult<ChronicDiseasesDTO>> {
-    const response = await apiClient.post<PaginatedResult<ChronicDiseasesDTO>>(
-      "/api/v1/ChronicDiseases/GetAll",
-      {
-        pageNumber,
-        pageSize,
-        filter: { patientId },
-      }
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&Filter.PatientId=${encodeURIComponent(patientId)}`;
+    const response = await apiClient.get<PaginatedResult<ChronicDiseasesDTO>>(
+      `/api/v1/ChronicDiseases/GetAll${qs}`
     );
     return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
   }
@@ -115,13 +107,9 @@ export class MedicalService {
     pageNumber: number = 1,
     pageSize: number = 20
   ): Promise<PaginatedResult<CurrentMedicationsDTO>> {
-    const response = await apiClient.post<PaginatedResult<CurrentMedicationsDTO>>(
-      "/api/v1/CurrentMedications/GetAll",
-      {
-        pageNumber,
-        pageSize,
-        filter: { patientId },
-      }
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&Filter.PatientId=${encodeURIComponent(patientId)}`;
+    const response = await apiClient.get<PaginatedResult<CurrentMedicationsDTO>>(
+      `/api/v1/CurrentMedications/GetAll${qs}`
     );
     return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
   }
@@ -157,13 +145,9 @@ export class MedicalService {
     pageNumber: number = 1,
     pageSize: number = 20
   ): Promise<PaginatedResult<PastMedicalHistoryDTO>> {
-    const response = await apiClient.post<PaginatedResult<PastMedicalHistoryDTO>>(
-      "/api/v1/PastMedicalHistory/GetAll",
-      {
-        pageNumber,
-        pageSize,
-        filter: { patientId },
-      }
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&Filter.PatientId=${encodeURIComponent(patientId)}`;
+    const response = await apiClient.get<PaginatedResult<PastMedicalHistoryDTO>>(
+      `/api/v1/PastMedicalHistory/GetAll${qs}`
     );
     return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
   }
@@ -192,13 +176,10 @@ export class MedicalService {
     pageNumber: number = 1,
     pageSize: number = 20
   ): Promise<PaginatedResult<PreviousSurgicalProceduresDTO>> {
-    const response = await apiClient.post<
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&Filter.PatientId=${encodeURIComponent(patientId)}`;
+    const response = await apiClient.get<
       PaginatedResult<PreviousSurgicalProceduresDTO>
-    >("/api/v1/PreviousSurgicalProcedures/GetAll", {
-      pageNumber,
-      pageSize,
-      filter: { patientId },
-    });
+    >(`/api/v1/PreviousSurgicalProcedures/GetAll${qs}`);
     return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
   }
 

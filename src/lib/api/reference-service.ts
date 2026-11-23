@@ -48,18 +48,14 @@ export class ReferenceService {
 
   /**
    * Fetches states / governorates from backend.
-   * Endpoint: POST /api/v1/States/GetAll
+   * Endpoint: GET /api/v1/States/GetAll?PageNumber=1&PageSize=100
    *
    * In demo mode or if remote backend fails, seamlessly provides local Egyptian states.
    */
   static async getStates(): Promise<StatesDTO[]> {
     try {
-      const response = await apiClient.post<PaginatedResult<StatesDTO>>(
-        "/api/v1/States/GetAll",
-        {
-          pageNumber: 1,
-          pageSize: 100,
-        }
+      const response = await apiClient.get<PaginatedResult<StatesDTO>>(
+        "/api/v1/States/GetAll?PageNumber=1&PageSize=100"
       );
 
       if (response.data && Array.isArray(response.data.result) && response.data.result.length > 0) {
@@ -74,19 +70,19 @@ export class ReferenceService {
 
   /**
    * Fetches cities from backend with optional stateId filtering.
-   * Endpoint: POST /api/v1/Citys/GetAll
+   * Endpoint: GET /api/v1/Citys/GetAll?PageNumber=1&PageSize=500
    *
    * In demo mode or if remote backend fails, seamlessly provides local Egyptian cities.
    */
   static async getCities(stateId?: number): Promise<CitysDTO[]> {
     let cities: CitysDTO[] = [];
     try {
-      const response = await apiClient.post<PaginatedResult<CitysDTO>>(
-        "/api/v1/Citys/GetAll",
-        {
-          pageNumber: 1,
-          pageSize: 500,
-        }
+      const qs =
+        stateId !== undefined && stateId !== null
+          ? `?PageNumber=1&PageSize=500&Filter.StateId=${encodeURIComponent(stateId)}`
+          : "?PageNumber=1&PageSize=500";
+      const response = await apiClient.get<PaginatedResult<CitysDTO>>(
+        `/api/v1/Citys/GetAll${qs}`
       );
 
       if (response.data && Array.isArray(response.data.result) && response.data.result.length > 0) {
