@@ -112,16 +112,16 @@ export function usePatientProfile() {
     setEditingContact(null);
   };
 
-  const handleDeleteEmergencyContact = (id?: string) => {
+  const handleDeleteEmergencyContact = (id?: string | number) => {
     if (!id) return;
 
     if (isDemo) {
-      const updated = DemoService.removeEmergencyContact(id);
+      const updated = DemoService.removeEmergencyContact(String(id));
       setProfile(updated);
     } else {
       const updated = {
         ...profile,
-        emergencyContacts: (profile.emergencyContacts || []).filter((c) => c.id !== id),
+        emergencyContacts: (profile.emergencyContacts || []).filter((c) => String(c.id) !== String(id)),
       };
       setProfile(updated);
       PatientService.updatePatientProfile(updated);

@@ -1,82 +1,145 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Pill, FlaskConical, Eye } from "lucide-react";
 import { ReadonlyRecordModal, ReadonlyRecordItem } from "./readonly-record-modal";
+import { PrescriptionService, LabTestsService } from "@/lib/api";
 
-export function PrescriptionsTestsTab() {
+const DEFAULT_PRESCRIPTIONS: ReadonlyRecordItem[] = [
+  {
+    id: "RX-0408-01",
+    title: "Metformin • 500 mg tablet",
+    status: "Active",
+    type: "prescription",
+    dosage: "1 tablet twice daily with meals",
+    prescribedDate: "8 Apr 2026",
+    duration: "Ongoing (6 months review)",
+    relatedVisit: "VIS-0408",
+    instructions:
+      "Take with meals to minimize gastrointestinal discomfort. Continue regular fasting glucose monitoring. Do not discontinue without consulting your physician.",
+    authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
+  },
+  {
+    id: "RX-1028-02",
+    title: "Cholecalciferol (Vitamin D3) • 50,000 IU capsule",
+    status: "Active",
+    type: "prescription",
+    dosage: "1 capsule weekly for 8 weeks",
+    prescribedDate: "28 Oct 2026",
+    duration: "8 weeks",
+    relatedVisit: "VIS-1028",
+    instructions:
+      "Take once per week with the largest meal of the day containing healthy fats. Follow up with repeat serum 25-hydroxyvitamin D test upon completion.",
+    authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
+  },
+];
+
+const DEFAULT_REQUESTS: ReadonlyRecordItem[] = [
+  {
+    id: "REQ-1028-01",
+    title: "HbA1c blood test",
+    status: "Pending",
+    type: "test",
+    requestType: "Laboratory Diagnostic Panel",
+    prescribedDate: "28 Oct 2026",
+    followUpDate: "Before 28 Jan 2027",
+    relatedVisit: "VIS-1028",
+    instructions:
+      "Standard venous blood draw for Glycated Hemoglobin (HbA1c). Fasting is not strictly required. Please complete at least 3 days prior to your next scheduled clinic consultation.",
+    authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
+  },
+  {
+    id: "REQ-1028-02",
+    title: "Nutrition & dietetics referral",
+    status: "Pending",
+    type: "test",
+    requestType: "Specialist Care Referral",
+    prescribedDate: "28 Oct 2026",
+    followUpDate: "Within 30 days",
+    relatedVisit: "VIS-1028",
+    instructions:
+      "Referral to Clinical Nutrition department for medical nutrition therapy in Type 2 Diabetes management. Focus on low glycemic load meal planning.",
+    authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
+  },
+  {
+    id: "REQ-0715-01",
+    title: "Thyroid ultrasound",
+    status: "Completed",
+    type: "test",
+    requestType: "Diagnostic Ultrasound Imaging",
+    prescribedDate: "15 Jul 2026",
+    followUpDate: "15 Jul 2027 (Annual)",
+    relatedVisit: "VIS-0715",
+    instructions:
+      "High-resolution neck ultrasound focusing on the right thyroid lobe. Confirmed 1.1cm nodule with benign features (TI-RADS 2). Repeat in 1 year.",
+    authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
+  },
+];
+
+export function PrescriptionsTestsTab({ patientId }: { patientId?: string } = {}) {
   const [selectedRecord, setSelectedRecord] = useState<ReadonlyRecordItem | null>(null);
+  const [prescriptionsList, setPrescriptionsList] = useState<ReadonlyRecordItem[]>([]);
+  const [requestsList, setRequestsList] = useState<ReadonlyRecordItem[]>([]);
 
-  const prescriptions: ReadonlyRecordItem[] = [
-    {
-      id: "RX-0408-01",
-      title: "Metformin • 500 mg tablet",
-      status: "Active",
-      type: "prescription",
-      dosage: "1 tablet twice daily with meals",
-      prescribedDate: "8 Apr 2026",
-      duration: "Ongoing (6 months review)",
-      relatedVisit: "VIS-0408",
-      instructions:
-        "Take with meals to minimize gastrointestinal discomfort. Continue regular fasting glucose monitoring. Do not discontinue without consulting your physician.",
-      authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
-    },
-    {
-      id: "RX-1028-02",
-      title: "Cholecalciferol (Vitamin D3) • 50,000 IU capsule",
-      status: "Active",
-      type: "prescription",
-      dosage: "1 capsule weekly for 8 weeks",
-      prescribedDate: "28 Oct 2026",
-      duration: "8 weeks",
-      relatedVisit: "VIS-1028",
-      instructions:
-        "Take once per week with the largest meal of the day containing healthy fats. Follow up with repeat serum 25-hydroxyvitamin D test upon completion.",
-      authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
-    },
-  ];
+  useEffect(() => {
+    let isMounted = true;
+    async function loadLiveData() {
+      try {
+        const [rxRes, labRes] = await Promise.all([
+          PrescriptionService.getAllPrescriptions(patientId),
+          LabTestsService.getAll(patientId),
+        ]);
 
-  const requests: ReadonlyRecordItem[] = [
-    {
-      id: "REQ-1028-01",
-      title: "HbA1c blood test",
-      status: "Pending",
-      type: "test",
-      requestType: "Laboratory Diagnostic Panel",
-      prescribedDate: "28 Oct 2026",
-      followUpDate: "Before 28 Jan 2027",
-      relatedVisit: "VIS-1028",
-      instructions:
-        "Standard venous blood draw for Glycated Hemoglobin (HbA1c). Fasting is not strictly required. Please complete at least 3 days prior to your next scheduled clinic consultation.",
-      authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
-    },
-    {
-      id: "REQ-1028-02",
-      title: "Nutrition & dietetics referral",
-      status: "Pending",
-      type: "test",
-      requestType: "Specialist Care Referral",
-      prescribedDate: "28 Oct 2026",
-      followUpDate: "Within 30 days",
-      relatedVisit: "VIS-1028",
-      instructions:
-        "Referral to Clinical Nutrition department for medical nutrition therapy in Type 2 Diabetes management. Focus on low glycemic load meal planning.",
-      authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
-    },
-    {
-      id: "REQ-0715-01",
-      title: "Thyroid ultrasound",
-      status: "Completed",
-      type: "test",
-      requestType: "Diagnostic Ultrasound Imaging",
-      prescribedDate: "15 Jul 2026",
-      followUpDate: "15 Jul 2027 (Annual)",
-      relatedVisit: "VIS-0715",
-      instructions:
-        "High-resolution neck ultrasound focusing on the right thyroid lobe. Confirmed 1.1cm nodule with benign features (TI-RADS 2). Repeat in 1 year.",
-      authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
-    },
-  ];
+        if (!isMounted) return;
+
+        if (rxRes.result && rxRes.result.length > 0) {
+          const liveRx: ReadonlyRecordItem[] = rxRes.result.map((item, idx) => ({
+            id: `RX-${item.id || idx + 1}`,
+            title: item.name || "Prescription",
+            status: "Active",
+            type: "prescription",
+            dosage: item.description || "As prescribed",
+            prescribedDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
+            duration: "Course of therapy",
+            instructions: item.note || item.description || "Follow clinical directions.",
+            authorText: `Author: Doctor ID #${item.doctorId || "Current"}`,
+          }));
+          setPrescriptionsList(liveRx);
+        } else {
+          setPrescriptionsList(DEFAULT_PRESCRIPTIONS);
+        }
+
+        if (labRes.result && labRes.result.length > 0) {
+          const liveLabs: ReadonlyRecordItem[] = labRes.result.map((item, idx) => ({
+            id: `REQ-${item.id || idx + 1}`,
+            title: item.name || "Diagnostic Lab Test",
+            status: item.statusId === 2 ? "Completed" : "Pending",
+            type: "test",
+            requestType: item.labName || "Laboratory Diagnostic Panel",
+            prescribedDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
+            followUpDate: "Routine follow-up",
+            instructions: item.description || item.note || "Standard diagnostic protocol.",
+            authorText: `Lab: ${item.labName || "Partner Diagnostic Center"}`,
+          }));
+          setRequestsList(liveLabs);
+        } else {
+          setRequestsList(DEFAULT_REQUESTS);
+        }
+      } catch {
+        if (isMounted) {
+          setPrescriptionsList(DEFAULT_PRESCRIPTIONS);
+          setRequestsList(DEFAULT_REQUESTS);
+        }
+      }
+    }
+    loadLiveData();
+    return () => {
+      isMounted = false;
+    };
+  }, [patientId]);
+
+  const activePrescriptions = prescriptionsList.length > 0 ? prescriptionsList : DEFAULT_PRESCRIPTIONS;
+  const activeRequests = requestsList.length > 0 ? requestsList : DEFAULT_REQUESTS;
 
   return (
     <div className="flex flex-col gap-[36px] text-left w-full">
@@ -98,13 +161,13 @@ export function PrescriptionsTestsTab() {
           </div>
           <div className="bg-[#EFF8FE] px-[12px] py-[5px] rounded-[100px] shrink-0">
             <span className="text-[13px] font-bold text-[#02307D] leading-normal">
-              {prescriptions.length}
+              {activePrescriptions.length}
             </span>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px] w-full">
-          {prescriptions.map((rx) => (
+          {activePrescriptions.map((rx) => (
             <div
               key={rx.id}
               className="bg-white border border-[#D8DFEB] rounded-[8px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-left w-full"
@@ -171,13 +234,13 @@ export function PrescriptionsTestsTab() {
           </div>
           <div className="bg-[#EFF8FE] px-[12px] py-[5px] rounded-[100px] shrink-0">
             <span className="text-[13px] font-bold text-[#02307D] leading-normal">
-              {requests.length}
+              {activeRequests.length}
             </span>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-[20px] w-full">
-          {requests.map((req) => (
+          {activeRequests.map((req) => (
             <div
               key={req.id}
               className="bg-white border border-[#D8DFEB] rounded-[8px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-left w-full"

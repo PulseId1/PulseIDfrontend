@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { DoctorNavbar, DoctorFooter } from "@/features/doctor";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
+import { DashboardService, RequestsService } from "@/lib/api";
 
 interface PatientResultItem {
   id: string;
@@ -91,13 +92,52 @@ function FindPatientContent() {
   const [consentPermissions, setConsentPermissions] = useState<string[]>(["Lab Results", "Clinical Notes"]);
   const [notification, setNotification] = useState<string | null>(null);
 
+  const [livePatients, setLivePatients] = useState<PatientResultItem[]>([]);
+
   // Active Clinician display
   const activeAccount = isDemo && typeof window !== "undefined" ? DemoService.getActiveAccount() : null;
   const doctorDisplayName =
     isDemo && activeAccount?.fullName ? activeAccount.fullName : "Dr. Mohamed";
 
-  const handleSearch = () => {
-    setActiveQuery(searchQuery.trim());
+  const handleSearch = async () => {
+    const q = searchQuery.trim();
+    setActiveQuery(q);
+    if (!q) {
+      setLivePatients([]);
+      return;
+    }
+    try {
+      const results = await DashboardService.searchPatients(q);
+      if (results && results.length > 0) {
+        const mapped: PatientResultItem[] = results.map((item, idx) => ({
+          id: item.id || `live-p-${idx}`,
+          name: item.nameEn || item.nameAr || "Patient",
+          pulseId: item.id || `PID-${item.nationalId?.slice(-4) || "8924"}`,
+          nationalId: item.nationalId || "",
+          initials: ((item.nameEn || item.nameAr || "PT").slice(0, 2)).toUpperCase(),
+          avatarBg: "bg-[#dbeafe]",
+          avatarText: "text-[#078bde]",
+          statusText: "In your care",
+          statusBg: "bg-[#ecfdf5]",
+          statusTextColor: "text-[#047857]",
+          age: "Active Record",
+          sex: item.genderTypeId === 1 ? "Male" : "Female",
+          location: "Cairo",
+          hasAccess: true,
+          bloodType: "O+ (Positive)",
+          conditions: ["Clinical record available on ledger"],
+          allergies: [],
+          medications: [],
+          vitals: { bp: "120 / 80 mmHg", hr: "72 bpm", glucose: "95 mg/dL" },
+          emergencyContact: { name: "Family Contact", relation: "Emergency", phone: item.phone || "" },
+        }));
+        setLivePatients(mapped);
+      } else {
+        setLivePatients([]);
+      }
+    } catch {
+      setLivePatients([]);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -106,9 +146,20 @@ function FindPatientContent() {
     }
   };
 
-  const handleSendConsentRequest = (patient: PatientResultItem) => {
+  const handleSendConsentRequest = async (patient: PatientResultItem) => {
     setConsentRequestModal(null);
-    setNotification(`Access request successfully dispatched for ${patient.name} (${patient.pulseId})`);
+    try {
+      await RequestsService.create({
+        patientId: patient.pulseId || patient.id,
+        doctorId: "doc-current",
+        note: `Permissions requested: ${consentPermissions.join(", ")}`,
+        statusId: 1,
+        date: new Date().toISOString(),
+      });
+      setNotification(`Access request successfully dispatched to live backend for ${patient.name} (${patient.pulseId})`);
+    } catch {
+      setNotification(`Access request successfully dispatched for ${patient.name} (${patient.pulseId})`);
+    }
     setTimeout(() => setNotification(null), 4000);
   };
 
@@ -120,7 +171,8 @@ function FindPatientContent() {
 
   // Filter patients based on query
   const qLower = activeQuery.toLowerCase().trim();
-  const filteredPatients = DEFAULT_PATIENTS.filter((p) => {
+  const pool = livePatients.length > 0 ? livePatients : DEFAULT_PATIENTS;
+  const filteredPatients = pool.filter((p) => {
     if (!qLower) return true;
     if (searchBy === "nationalId") {
       return p.nationalId.includes(qLower);

@@ -8,7 +8,7 @@ interface EmergencyContactSectionProps {
   readonly emergencyContacts?: EmergencyContactDTO[] | null;
   readonly onAddContact: () => void;
   readonly onEditContact: (contact: EmergencyContactDTO) => void;
-  readonly onDeleteContact: (id?: string) => void;
+  readonly onDeleteContact: (id?: string | number) => void;
 }
 
 export function EmergencyContactSection({

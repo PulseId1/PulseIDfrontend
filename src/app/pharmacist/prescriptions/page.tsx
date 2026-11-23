@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
+import { PrescriptionService } from "@/lib/api";
 
 interface MedicationDetail {
   name: string;
@@ -198,7 +199,53 @@ export default function PharmacistIncomingPrescriptionsPage() {
     setShowDateDropdown(false);
   };
 
-  const filteredPrescriptions = prescriptions.filter((rx) => {
+  const [livePrescriptions, setLivePrescriptions] = useState<IncomingPrescription[]>([]);
+
+  useEffect(() => {
+    async function fetchLiveRx() {
+      try {
+        const res = await PrescriptionService.getAllPrescriptions();
+        if (res.result && res.result.length > 0) {
+          const mapped: IncomingPrescription[] = res.result.map((item, idx) => ({
+            id: `RX-LIVE-${item.id || idx + 1}`,
+            rxNumber: `RX-${item.id || idx + 1}`,
+            patientName: item.patientId ? `Patient #${item.patientId}` : "Assigned Patient",
+            patientId: item.patientId || "PT-10482",
+            patientAvatar: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
+            doctorName: item.doctorId ? `Doctor #${item.doctorId}` : "Prescribing Doctor",
+            doctorSpecialty: "Prescribing Physician",
+            status: "pending",
+            statusBadge: "●  Pending",
+            statusColor: "text-[#07377f]",
+            statusSubtext: "Waiting for dispensing",
+            issueDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
+            expirationDate: "30 days",
+            medCount: "1 medication",
+            previewText: item.name || "Prescription item",
+            canDispense: true,
+            medications: [
+              {
+                name: item.name || "Medicine",
+                dose: item.description || "As directed",
+                frequency: "As prescribed",
+                duration: "Standard course",
+                quantity: "1 unit",
+                instructions: item.note || "Take as directed",
+                dispensedStatus: "Pending",
+              },
+            ],
+          }));
+          setLivePrescriptions(mapped);
+        }
+      } catch {
+        // Safe fallback
+      }
+    }
+    fetchLiveRx();
+  }, []);
+
+  const activePool = livePrescriptions.length > 0 ? [...livePrescriptions, ...prescriptions] : prescriptions;
+  const filteredPrescriptions = activePool.filter((rx) => {
     // Status filter
     if (activeStatusTab !== "all" && rx.status !== activeStatusTab) {
       return false;

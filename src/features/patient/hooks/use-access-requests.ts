@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { AccessRequestItem } from "@/lib/api/types";
 import { PatientService } from "@/lib/api/patient-service";
+import { RequestsService } from "@/lib/api/requests-service";
 import { DemoService } from "@/lib/demo/demo-service";
 
 export type ModalType = "approve" | "reject" | "revoke" | null;
@@ -24,6 +25,34 @@ export function useAccessRequests() {
       }, 0);
       return () => clearTimeout(timer);
     }
+
+    async function loadLiveRequests() {
+      try {
+        const res = await RequestsService.getAll(1, 50);
+        if (res.result && res.result.length > 0) {
+          const mapped: AccessRequestItem[] = res.result.map((item) => ({
+            id: String(item.id || Math.random()),
+            requestId: `REQ-${item.id || "001"}`,
+            doctorName: `Doctor ID #${item.doctorId || "Consultant"}`,
+            doctorSpecialty: "Clinical Specialist",
+            hospitalClinic: "PulseID Healthcare Network",
+            avatarUrl: "/assets/doctor/access-requests/imgPatientAvatar.png",
+            status: item.statusId === 2 ? "approved" : item.statusId === 3 ? "rejected" : "pending",
+            requestedDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
+            reasonForAccess: item.note || "Clinical evaluation and treatment plan",
+            permissions: [
+              { category: "Medical Records", details: "All clinical notes and telemetry", recordsCount: 1 },
+            ],
+            viewOnly: true,
+            expiresText: "30 days",
+          }));
+          setRequests(mapped);
+        }
+      } catch {
+        // Safe fallback
+      }
+    }
+    loadLiveRequests();
   }, [isDemo]);
 
   const pendingList = requests.filter((r) => r.status === "pending");
@@ -61,6 +90,13 @@ export function useAccessRequests() {
 
     const newStatus =
       modalType === "approve" ? "approved" : modalType === "reject" ? "rejected" : "revoked";
+    
+    // Dispatch to live backend if numeric ID
+    const reqNum = Number(selectedRequest.id);
+    if (!isNaN(reqNum) && reqNum > 0) {
+      RequestsService.setRequestStatus(reqNum, modalType === "approve" ? 2 : 3);
+    }
+
     const updated = PatientService.updateAccessRequestStatus(selectedRequest.id, newStatus);
     setRequests(updated);
     setActionNotice(`Request from ${selectedRequest.doctorName} marked as ${newStatus}.`);
