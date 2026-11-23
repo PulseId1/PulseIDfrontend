@@ -150,6 +150,155 @@ export interface UserAddUpdateDoctorDTO {
   professionalIDName?: string | null;
 }
 
+/**
+ * EmergencyContactDTO - Aligned with OpenAPI schema
+ */
+export interface EmergencyContactDTO {
+  id?: number | string;
+  patientId?: string | null;
+  name?: string | null;
+  phoneNumber?: string | null;
+  relationShip?: string | null;
+  date?: string | null;
+  // UI compatibility aliases
+  fullName?: string;
+  phone?: string;
+  relationship?: string;
+}
+
+/**
+ * PrescriptionDTO - Aligned with OpenAPI schema
+ */
+export interface PrescriptionDTO {
+  id?: number;
+  patientId?: string | null;
+  doctorId?: string | null;
+  name?: string | null;
+  description?: string | null;
+  note?: string | null;
+  results?: string | null;
+  date?: string | null;
+}
+
+/**
+ * LabTestsDTO - Aligned with OpenAPI schema
+ */
+export interface LabTestsDTO {
+  id?: number;
+  patientId?: string | null;
+  doctorId?: string | null;
+  name?: string | null;
+  description?: string | null;
+  note?: string | null;
+  results?: string | null;
+  statusId?: number | null;
+  labName?: string | null;
+  labDescription?: string | null;
+  labDoctorName?: string | null;
+  date?: string | null;
+}
+
+/**
+ * RadiologyTestsDTO - Aligned with OpenAPI schema
+ */
+export interface RadiologyTestsDTO {
+  id?: number;
+  patientId?: string | null;
+  doctorId?: string | null;
+  name?: string | null;
+  description?: string | null;
+  note?: string | null;
+  results?: string | null;
+  statusId?: number | null;
+  radiologyCenterName?: string | null;
+  radiologyDescription?: string | null;
+  radiologyDoctorName?: string | null;
+  date?: string | null;
+}
+
+/**
+ * MedicalDiagnosesDTO - Aligned with OpenAPI schema
+ */
+export interface MedicalDiagnosesDTO {
+  id?: number;
+  patientId?: string | null;
+  doctorId?: string | null;
+  name?: string | null;
+  description?: string | null;
+  note?: string | null;
+  results?: string | null;
+  statusId?: number | null;
+  pharmacyName?: string | null;
+  pharmacyDescription?: string | null;
+  pharmacyDoctorName?: string | null;
+  date?: string | null;
+}
+
+/**
+ * OTCDTO - Aligned with OpenAPI schema
+ */
+export interface OTCDTO {
+  id?: number;
+  patientId?: string | null;
+  doctorId?: string | null;
+  name?: string | null;
+  description?: string | null;
+  note?: string | null;
+  results?: string | null;
+  statusId?: number | null;
+  pharmacyName?: string | null;
+  pharmacyDescription?: string | null;
+  pharmacyDoctorName?: string | null;
+  date?: string | null;
+}
+
+/**
+ * RequestsDTO - Aligned with OpenAPI schema
+ */
+export interface RequestsDTO {
+  id?: number;
+  patientId?: string | null;
+  doctorId?: string | null;
+  statusId?: number | null;
+  note?: string | null;
+  date?: string | null;
+}
+
+/**
+ * RequestsStatusTypeDTO - Aligned with OpenAPI schema
+ */
+export interface RequestsStatusTypeDTO {
+  id: number;
+  nameAr?: string | null;
+  nameEn?: string | null;
+}
+
+/**
+ * Dashboard & Patient Search DTOs
+ */
+export interface DashboardDoctorPatientItem {
+  id?: string;
+  nameAr?: string | null;
+  nameEn?: string | null;
+  nationalId?: string | null;
+  phone?: string | null;
+  genderTypeId?: number | null;
+  birthDate?: string | null;
+  bloodTypeId?: number | null;
+}
+
+export interface DashboardDoctorRequestItem {
+  id?: number;
+  patientId?: string | null;
+  patientName?: string | null;
+  doctorId?: string | null;
+  doctorName?: string | null;
+  statusId?: number | null;
+  statusName?: string | null;
+  note?: string | null;
+  date?: string | null;
+}
+
 // ============================================================================
 // 2. PAGINATION & FILTER SCHEMAS
 // ============================================================================
@@ -200,13 +349,6 @@ export interface BackendEnvelope<T> {
 // by the current backend schema. They are maintained separately to avoid
 // polluting backend requests with unsupported fields.
 // ============================================================================
-
-export interface EmergencyContactDTO {
-  id?: string;
-  fullName: string;
-  phone: string;
-  relationship: string;
-}
 
 export interface AccessRequestPermission {
   category: string;
