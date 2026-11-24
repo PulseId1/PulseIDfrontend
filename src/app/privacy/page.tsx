@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { PulseLogo } from "@/components/ui/logo";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, ADMIN_EMAIL } from "@/lib/constants";
 import { Footer } from "@/components/common";
 
 export const metadata = {
@@ -12,39 +12,39 @@ export const metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-[#01091E] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#FBFEFF] text-slate-900 flex flex-col font-sans">
       {/* Header */}
-      <header className="w-full border-b border-[#1B458A] bg-[#02307D] py-4 px-6 sm:px-12 flex items-center justify-between">
+      <header className="w-full border-b border-[#dde7ff] bg-white py-4 px-6 sm:px-12 flex items-center justify-between sticky top-0 z-50 shadow-xs">
         <Link href="/" className="flex items-center">
-          <PulseLogo size="md" theme="light" />
+          <PulseLogo size="md" theme="dark" />
         </Link>
         <Link
           href="/"
-          className="text-sm font-semibold text-white/90 hover:text-white bg-[#153F87] hover:bg-[#1B4B9D] border border-[#244B8F] px-4 py-2 rounded-xl transition-colors"
+          className="text-sm font-semibold text-[#02307d] hover:text-[#078bde] bg-[#f0f7ff] hover:bg-[#e1effe] border border-[#dde7ff] px-4 py-2 rounded-xl transition-colors"
         >
           ← Back to Home
         </Link>
       </header>
 
       {/* Content Container */}
-      <main className="flex-1 max-w-4xl mx-auto px-6 py-12 sm:py-16">
+      <main className="flex-1 max-w-4xl mx-auto px-6 py-12 sm:py-16 w-full">
         <div className="mb-10">
-          <span className="text-xs font-bold tracking-widest text-[#0080DF] uppercase">
-            Legal & Compliance
+          <span className="text-xs font-bold tracking-widest text-[#078bde] uppercase">
+            Legal &amp; Compliance
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white mt-2">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#02307d] mt-2">
             PulseID Privacy Policy
           </h1>
-          <p className="text-sm text-slate-400 mt-2">
-            Last updated: November 2026 • Effective upon launch
+          <p className="text-sm text-[#41474f] mt-2">
+            Last updated: November 2026 &bull; Effective upon launch
           </p>
         </div>
 
-        <div className="space-y-8 text-slate-300 text-sm sm:text-base leading-relaxed">
-          <section className="bg-[#021845]/60 border border-white/10 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0080DF]" />
-              1. Patient Data Sovereignty & Ownership
+        <div className="space-y-6 text-[#41474f] text-sm sm:text-base leading-relaxed">
+          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
+              1. Patient Data Sovereignty &amp; Ownership
             </h2>
             <p>
               At {APP_NAME}, we fundamentally believe that your healthcare data belongs exclusively
@@ -55,10 +55,10 @@ export default function PrivacyPolicyPage() {
             </p>
           </section>
 
-          <section className="bg-[#021845]/60 border border-white/10 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0080DF]" />
-              2. Zero-Knowledge & End-to-End Encryption
+          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
+              2. Zero-Knowledge &amp; End-to-End Encryption
             </h2>
             <p>
               All biometric indicators, prescription scans, diagnostic laboratory reports, and
@@ -69,64 +69,76 @@ export default function PrivacyPolicyPage() {
             </p>
           </section>
 
-          <section className="bg-[#021845]/60 border border-white/10 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0080DF]" />
+          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
               3. Granular, Revocable Consent Architecture
             </h2>
             <p className="mb-3">
               Whenever you visit an accredited doctor, hospital clinic, or partner pharmacy,
               disclosure of your clinical profile requires an explicit digital consent transaction.
             </p>
-            <ul className="list-disc pl-5 space-y-1.5 text-slate-400">
+            <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
               <li>
-                <strong className="text-slate-200">Time-bound access:</strong> Consultations expire automatically following appointments.
+                <strong className="text-[#02307d]">Time-bound access:</strong> Consultations expire automatically following appointments.
               </li>
               <li>
-                <strong className="text-slate-200">Scope-limited disclosure:</strong> Grant access strictly to relevant diagnostic specialties (e.g. ophthalmology records without disclosing psychiatric history).
+                <strong className="text-[#02307d]">Scope-limited disclosure:</strong> Grant access strictly to relevant diagnostic specialties.
               </li>
               <li>
-                <strong className="text-slate-200">Instant revocation:</strong> Revoke any provider or laboratory access with one click from your profile.
+                <strong className="text-[#02307d]">Instant revocation:</strong> Revoke any provider or laboratory access with one click from your profile.
               </li>
             </ul>
           </section>
 
-          <section className="bg-[#021845]/60 border border-white/10 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0080DF]" />
-              4. Regulatory Compliance & Standards
+          <section id="law151" className="scroll-mt-24 bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
+              4. Egyptian Data Protection Law No. 151 of 2020 Compliance
+            </h2>
+            <p className="mb-3">
+              PulseID strictly adheres to the Egyptian Personal Data Protection Law (Law No. 151 of 2020). Health and medical data are classified as sensitive personal data under Egyptian jurisdiction.
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
+              <li>Explicit, verifiable consent obtained prior to processing sensitive health records.</li>
+              <li>Local data residency compliance and strict access audits.</li>
+              <li>Direct right of inspection, correction, and permanent erasure upon request.</li>
+            </ul>
+          </section>
+
+          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
+              5. International Standards &amp; Interoperability
             </h2>
             <p>
               {APP_NAME} is architected to align with international clinical privacy regulations,
-              including the Health Insurance Portability and Accountability Act (HIPAA), Health
-              Information Technology for Economic and Clinical Health Act (HITECH), General Data
+              including the Health Insurance Portability and Accountability Act (HIPAA), General Data
               Protection Regulation (GDPR Article 9 for special category health data), and
               Fast Healthcare Interoperability Resources (HL7® FHIR® Release 4).
             </p>
           </section>
 
-          <section className="bg-[#021845]/60 border border-white/10 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0080DF]" />
-              5. Contact Our Data Protection Officer
+          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
+              6. Contact Our Data Protection Officer
             </h2>
             <p>
               For privacy inquiries, audit trail verification requests, or data deletion mandates,
               contact our Data Protection Officer at:{" "}
               <a
-                href="mailto:privacy@pulseid.health"
-                className="text-[#0080DF] hover:underline font-semibold"
+                href={`mailto:${ADMIN_EMAIL}`}
+                className="text-[#078bde] hover:underline font-bold"
               >
-                privacy@pulseid.health
+                {ADMIN_EMAIL}
               </a>.
             </p>
           </section>
         </div>
       </main>
 
-      {/* Footer matching Figma Node 353:10025 */}
       <Footer />
     </div>
   );
 }
-

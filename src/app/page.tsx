@@ -2,9 +2,9 @@ import React from "react";
 import {
   Navbar,
   HeroSection,
+  ChallengesSection,
   FeaturesInteractiveSection,
   ConnectedHealthSection,
-  BridgingGapSection,
   HowItWorksSection,
   ConnectsEveryoneSection,
   FaqSection,
@@ -21,13 +21,16 @@ export const metadata = {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900 selection:bg-[#078bde]/30 selection:text-[#078bde] w-full max-w-[100vw] overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-white text-slate-900 selection:bg-[#078bde]/30 selection:text-[#078bde] w-full">
       {/* 1. Header (Figma 665:3519) */}
       <Navbar />
 
-      <main className="flex-1 w-full max-w-[100vw] overflow-x-hidden">
+      <main className="flex-1 w-full">
         {/* 2. Hero Section: "Your Health Data. One Secure Identity." (Figma 665:3565) */}
         <HeroSection />
+
+        {/* 2b. Challenges & Problems Section: "Healthcare Data Is Scattered. PulseID Brings It Together." */}
+        <ChallengesSection />
 
         {/* 3. Achievements & Interactive Features: "Healthcare Features Designed Around You" (Figma 665:3591) */}
         <FeaturesInteractiveSection />
@@ -36,7 +39,7 @@ export default function LandingPage() {
         <ConnectedHealthSection />
 
         {/* 5. Bridging the Gap: "Bridging the gap between patients and doctors" (Figma 665:3681) */}
-        <BridgingGapSection />
+        {/* <BridgingGapSection /> */}
 
         {/* 6. How PulseID Works (Figma 665:3708) */}
         <HowItWorksSection />

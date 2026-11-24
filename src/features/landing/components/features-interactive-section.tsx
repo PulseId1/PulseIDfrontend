@@ -106,10 +106,24 @@ const FEATURE_TABS: readonly FeatureTab[] = [
 export function FeaturesInteractiveSection() {
   const [activeTab, setActiveTab] = useState("record");
 
+  useEffect(() => {
+    const handleSelectTab = (event: Event) => {
+      const customEvent = event as CustomEvent<string>;
+      if (customEvent.detail && FEATURE_TABS.some((t) => t.id === customEvent.detail)) {
+        setActiveTab(customEvent.detail);
+      }
+    };
+
+    window.addEventListener("pulseid:select-solution-tab", handleSelectTab);
+    return () => {
+      window.removeEventListener("pulseid:select-solution-tab", handleSelectTab);
+    };
+  }, []);
+
   return (
     <section
       id="solutions"
-      className="w-full bg-white py-16 sm:py-24"
+      className="scroll-mt-20 w-full bg-white py-16 sm:py-24"
       data-node-id="665:3591"
       data-name="FeaturesInteractiveSection"
     >
@@ -118,7 +132,7 @@ export function FeaturesInteractiveSection() {
             ACHIEVEMENTS COUNTER ROW (Animated Motion Counting Up)
             Figma 665:3593
             ========================================================= */}
-        <motion.div
+        {/* <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -126,7 +140,7 @@ export function FeaturesInteractiveSection() {
           className="w-full pb-16 sm:pb-20 border-b border-slate-100"
         >
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-4 divide-y md:divide-y-0 md:divide-x divide-slate-100 text-center">
-            {/* 1. Happy Patients */}
+
             <div className="flex flex-col items-center justify-center p-2">
               <span className="font-sans font-bold text-[46px] sm:text-[56px] lg:text-[64px] text-[#078bde] leading-none tracking-tight">
                 <AnimatedCounter end={5120} duration={2000} prefix="+" />
@@ -136,7 +150,7 @@ export function FeaturesInteractiveSection() {
               </span>
             </div>
 
-            {/* 2. Total Pharmacies */}
+
             <div className="flex flex-col items-center justify-center p-2 pt-6 md:pt-2">
               <span className="font-sans font-bold text-[46px] sm:text-[56px] lg:text-[64px] text-[#078bde] leading-none tracking-tight">
                 <AnimatedCounter end={26} duration={1600} prefix="+" />
@@ -146,7 +160,7 @@ export function FeaturesInteractiveSection() {
               </span>
             </div>
 
-            {/* 3. Senior Doctors */}
+
             <div className="flex flex-col items-center justify-center p-2 pt-6 md:pt-2">
               <span className="font-sans font-bold text-[46px] sm:text-[56px] lg:text-[64px] text-[#078bde] leading-none tracking-tight">
                 <AnimatedCounter end={53} duration={1800} prefix="+" />
@@ -156,7 +170,7 @@ export function FeaturesInteractiveSection() {
               </span>
             </div>
 
-            {/* 4. Years Experience */}
+
             <div className="flex flex-col items-center justify-center p-2 pt-6 md:pt-2">
               <span className="font-sans font-bold text-[46px] sm:text-[56px] lg:text-[64px] text-[#078bde] leading-none tracking-tight">
                 <AnimatedCounter end={10} duration={1400} prefix="+" />
@@ -166,7 +180,7 @@ export function FeaturesInteractiveSection() {
               </span>
             </div>
           </div>
-        </motion.div>
+        </motion.div> */}
 
         {/* Section Heading matching Figma 665:3610 */}
         <motion.div
@@ -174,7 +188,7 @@ export function FeaturesInteractiveSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="pt-16 sm:pt-20 text-center max-w-[680px] mx-auto flex flex-col items-center"
+          className="pt-2 sm:pt-2 text-center max-w-[680px] mx-auto flex flex-col items-center"
         >
           <h2 className="font-sans font-bold text-[34px] sm:text-[42px] lg:text-[46px] leading-[1.2] text-[#01091e] tracking-tight">
             Healthcare Features Designed Around You

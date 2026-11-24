@@ -11,7 +11,8 @@ export function ConnectedHealthSection() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
-      className="w-full bg-white py-16 sm:py-24"
+      id="our-work"
+      className="scroll-mt-20 w-full bg-white py-16 sm:py-24"
       data-node-id="665:3614"
       data-name="ConnectedHealthSection"
     >

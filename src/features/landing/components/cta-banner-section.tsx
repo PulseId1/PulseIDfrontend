@@ -2,8 +2,8 @@
 
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { motion } from "motion/react";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 
 export function CtaBannerSection() {
   return (
@@ -42,23 +42,12 @@ export function CtaBannerSection() {
 
           {/* Pill Action Button matching Figma 665:3869 */}
           <div className="relative z-10 pt-8">
-            <Link
+            <InteractiveHoverButton
+              text="Get Started Today"
               href="/auth/role"
-              className="inline-flex items-center gap-4 px-[36px] sm:px-[50px] py-[16px] sm:py-[18px] rounded-full border border-white text-white font-bold text-[16px] sm:text-[18px] tracking-[-0.36px] shadow-lg transition-transform hover:-translate-y-0.5 group"
-              style={{
-                backgroundImage:
-                  "linear-gradient(74.5deg, #078bde 23.9%, #acdfff 97.2%)",
-              }}
-            >
-              <span>Get Started Today</span>
-              <Image
-                src="/assets/landing-new/ca32cc4dd1482bbbbb2df755468ea50f51badcf5.svg"
-                alt=""
-                width={14}
-                height={14}
-                className="size-[14px] transition-transform group-hover:translate-x-1 brightness-0 invert"
-              />
-            </Link>
+              variant="white"
+              className="px-[36px] sm:px-[50px] py-[16px] sm:py-[18px] text-[16px] sm:text-[18px] rounded-full border-white text-white shadow-2xl backdrop-blur-md"
+            />
           </div>
         </div>
       </div>

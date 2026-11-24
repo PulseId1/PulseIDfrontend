@@ -97,7 +97,7 @@ main, [data-node-id], .font-heading, .font-sans, h1, h2, h3, h4, h5, h6, p, span
 }
 
 /* PulseID Global Theme Scrollbar (App Colors: #078bde & #f1f5f9) */
-html, body {
+:root, html {
   scrollbar-width: thin;
   scrollbar-color: #078bde #f1f5f9;
 }
@@ -160,3 +160,30 @@ html, body {
     opacity: 0.8;
   }
 }
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% - var(--gap, 1rem)));
+  }
+}
+
+@keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-100% - var(--gap, 1rem)));
+  }
+}
+
+.animate-marquee {
+  animation: marquee var(--duration, 30s) linear infinite;
+}
+
+.animate-marquee-vertical {
+  animation: marquee-vertical var(--duration, 30s) linear infinite;
+}
+

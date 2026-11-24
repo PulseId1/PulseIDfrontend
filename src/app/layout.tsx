@@ -74,9 +74,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased scroll-smooth`}
+      className={`${inter.variable} ${spaceGrotesk.variable} antialiased scroll-smooth`}
     >
-      <body className="min-h-full flex flex-col bg-[#07111F] text-[#F4F8FC] font-sans">
+      <body className="min-h-screen flex flex-col bg-[#FBFEFF] text-slate-900 font-sans selection:bg-[#078bde]/20 selection:text-[#078bde]">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

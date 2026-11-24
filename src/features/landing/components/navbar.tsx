@@ -33,39 +33,45 @@ export function Navbar() {
         {/* Center: Navigation Pill Bar matching Figma 665:3545 */}
         <nav
           aria-label="Main Navigation"
-          className="hidden md:flex items-center bg-[rgba(192,202,227,0.1)] border border-[rgba(192,202,227,0.1)] rounded-[12px] p-[7px] gap-[4px] text-[14px]"
+          className="hidden md:flex items-center bg-[rgba(192,202,227,0.1)] border border-[rgba(192,202,227,0.1)] rounded-[12px] p-[5px] gap-[2px] text-[13.5px]"
         >
           <Link
             href="/"
-            className="flex items-center gap-[6px] bg-[#078bde] text-[#eaedf6] font-normal px-[20px] py-[8px] rounded-[12px] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] transition-colors"
+            className="flex items-center gap-[6px] bg-[#078bde] text-[#eaedf6] font-medium px-[16px] py-[7px] rounded-[10px] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] transition-colors"
           >
             <span className="size-[6px] rounded-full bg-cyan-300" />
             <span>Home</span>
           </Link>
-          <a
-            href="#solutions"
-            className="text-[#eaedf6] hover:text-white px-[20px] py-[8px] rounded-[12px] transition-colors"
+          <Link
+            href="/#challenges"
+            className="text-[#eaedf6] hover:text-white hover:bg-white/10 px-[14px] py-[7px] rounded-[10px] transition-colors"
           >
-            solutions
-          </a>
-          <a
-            href="#how-it-works"
-            className="text-[#eaedf6] hover:text-white px-[20px] py-[8px] rounded-[12px] transition-colors"
+            Problems
+          </Link>
+          <Link
+            href="/#solutions"
+            className="text-[#eaedf6] hover:text-white hover:bg-white/10 px-[14px] py-[7px] rounded-[10px] transition-colors"
+          >
+            Solutions
+          </Link>
+          <Link
+            href="/#how-it-works"
+            className="text-[#eaedf6] hover:text-white hover:bg-white/10 px-[14px] py-[7px] rounded-[10px] transition-colors"
           >
             How it works
-          </a>
-          <a
-            href="#our-work"
-            className="text-[#eaedf6] hover:text-white px-[20px] py-[8px] rounded-[12px] transition-colors"
+          </Link>
+          <Link
+            href="/#our-work"
+            className="text-[#eaedf6] hover:text-white hover:bg-white/10 px-[14px] py-[7px] rounded-[10px] transition-colors"
           >
             Our Work
-          </a>
-          <a
-            href="#about"
-            className="text-[#eaedf6] hover:text-white px-[20px] py-[8px] rounded-[12px] transition-colors"
+          </Link>
+          <Link
+            href="/about"
+            className="text-[#eaedf6] hover:text-white hover:bg-white/10 px-[14px] py-[7px] rounded-[10px] transition-colors"
           >
             About
-          </a>
+          </Link>
         </nav>
 
         {/* Right: Actions matching Figma 665:3557 */}
@@ -135,34 +141,41 @@ export function Navbar() {
           >
             Home
           </Link>
-          <a
-            href="#solutions"
+          <Link
+            href="/#challenges"
             onClick={() => setMobileMenuOpen(false)}
             className="text-slate-300 hover:text-white py-2"
           >
-            solutions
-          </a>
-          <a
-            href="#how-it-works"
+            Problems
+          </Link>
+          <Link
+            href="/#solutions"
+            onClick={() => setMobileMenuOpen(false)}
+            className="text-slate-300 hover:text-white py-2"
+          >
+            Solutions
+          </Link>
+          <Link
+            href="/#how-it-works"
             onClick={() => setMobileMenuOpen(false)}
             className="text-slate-300 hover:text-white py-2"
           >
             How it works
-          </a>
-          <a
-            href="#our-work"
+          </Link>
+          <Link
+            href="/#our-work"
             onClick={() => setMobileMenuOpen(false)}
             className="text-slate-300 hover:text-white py-2"
           >
             Our Work
-          </a>
-          <a
-            href="#about"
+          </Link>
+          <Link
+            href="/about"
             onClick={() => setMobileMenuOpen(false)}
             className="text-slate-300 hover:text-white py-2"
           >
             About
-          </a>
+          </Link>
           <div className="pt-3 border-t border-white/10 flex flex-col gap-2">
             <Link
               href="/auth/login"

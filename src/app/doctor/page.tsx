@@ -263,7 +263,7 @@ export default function HomeHomeDoctor() {
 
                 <div className="flex gap-[8px] items-center" data-node-id="353:10020">
                   <a
-                    href="https://www.facebook.com/share/19kGnJB7Bf/"
+                    href="https://www.facebook.com/share/18GbF7rd25/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#dde7ff] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[#078bde] transition-colors"
@@ -301,7 +301,7 @@ export default function HomeHomeDoctor() {
                   </a>
 
                   <a
-                    href="https://www.instagram.com/pulseid.eg?obrf=b3hqdTYwam9qMGs1"
+                    href="https://www.instagram.com/pulseid.eg?evlk=b3hqdTYwam9qMGs1"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#dde7ff] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[#078bde] transition-colors"

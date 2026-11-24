@@ -12,7 +12,7 @@ export function HowItWorksSection() {
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
       id="how-it-works"
-      className="w-full bg-white py-16 sm:py-24 overflow-hidden"
+      className="scroll-mt-20 w-full bg-white py-16 sm:py-24 overflow-hidden"
       data-node-id="665:3708"
       data-name="HowItWorksSection"
     >

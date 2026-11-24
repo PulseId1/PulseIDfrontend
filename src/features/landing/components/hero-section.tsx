@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   HeroBackgroundSlider,
   DEFAULT_LANDING_HERO_SLIDES,
@@ -47,23 +47,16 @@ export function HeroSection() {
 
           {/* Action Buttons with equalized heights matching user request */}
           <div className="mt-8 flex flex-wrap items-center gap-[16px]">
-            <Link
+            <InteractiveHoverButton
+              text="Get Started"
               href="/auth/role"
-              className="h-[46px] bg-[#078bde] hover:bg-[#067bc5] text-[#eaedf6] font-semibold text-[15px] px-[24px] rounded-[10px] flex items-center justify-center gap-[8px] shadow-lg shadow-blue-900/30 transition-all transform hover:-translate-y-0.5 group"
-            >
-              <span>Get Started</span>
-              <Image
-                src="/assets/landing-new/ca32cc4dd1482bbbbb2df755468ea50f51badcf5.svg"
-                alt=""
-                width={12}
-                height={12}
-                className="size-[12px] transition-transform group-hover:translate-x-0.5"
-              />
-            </Link>
+              variant="primary"
+              className="h-[46px] min-w-[154px] rounded-[10px] shadow-lg shadow-blue-900/40 text-[15px]"
+            />
 
-            <button
-              type="button"
-              className="h-[46px] px-[20px] rounded-[10px] border border-[#02307d] bg-[rgba(2,48,125,0.45)] backdrop-blur-sm hover:bg-[rgba(2,48,125,0.75)] text-white font-semibold text-[15px] flex items-center justify-center gap-[12px] transition-colors"
+            <a
+              href="#challenges"
+              className="h-[46px] px-[20px] rounded-[10px] border border-[#02307d] bg-[rgba(2,48,125,0.45)] backdrop-blur-sm hover:bg-[rgba(2,48,125,0.75)] text-white font-semibold text-[15px] flex items-center justify-center gap-[12px] transition-colors cursor-pointer"
             >
               <span>Intro</span>
               <Image
@@ -73,7 +66,7 @@ export function HeroSection() {
                 height={20}
                 className="size-[20px]"
               />
-            </button>
+            </a>
           </div>
         </div>
 
@@ -84,10 +77,10 @@ export function HeroSection() {
           </span>
           <div className="flex items-center gap-[8px]">
             <a
-              href="https://facebook.com"
+              href="https://www.facebook.com/share/18GbF7rd25/"
               target="_blank"
               rel="noreferrer"
-              className="size-[36px] rounded-[8px] backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border border-[#dde7ff]/30 hover:border-[#dde7ff] flex items-center justify-center transition-colors"
+              className="size-[36px] rounded-[8px] backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border border-[#dde7ff]/30 hover:border-[#dde7ff] flex items-center justify-center transition-colors hover:bg-white/20"
               aria-label="PulseID on Facebook"
             >
               <Image
@@ -99,10 +92,10 @@ export function HeroSection() {
               />
             </a>
             <a
-              href="https://linkedin.com"
+              href="https://www.linkedin.com/company/pulseid-tech/"
               target="_blank"
               rel="noreferrer"
-              className="size-[36px] rounded-[8px] backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border border-[#dde7ff]/30 hover:border-[#dde7ff] flex items-center justify-center transition-colors"
+              className="size-[36px] rounded-[8px] backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border border-[#dde7ff]/30 hover:border-[#dde7ff] flex items-center justify-center transition-colors hover:bg-white/20"
               aria-label="PulseID on LinkedIn"
             >
               <Image
@@ -114,10 +107,10 @@ export function HeroSection() {
               />
             </a>
             <a
-              href="https://instagram.com"
+              href="https://www.instagram.com/pulseid.eg?evlk=b3hqdTYwam9qMGs1"
               target="_blank"
               rel="noreferrer"
-              className="size-[36px] rounded-[8px] backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border border-[#dde7ff]/30 hover:border-[#dde7ff] flex items-center justify-center transition-colors"
+              className="size-[36px] rounded-[8px] backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border border-[#dde7ff]/30 hover:border-[#dde7ff] flex items-center justify-center transition-colors hover:bg-white/20"
               aria-label="PulseID on Instagram"
             >
               <Image
@@ -129,15 +122,13 @@ export function HeroSection() {
               />
             </a>
             <a
-              href="https://tiktok.com"
-              target="_blank"
-              rel="noreferrer"
-              className="size-[36px] rounded-[8px] backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border border-[#dde7ff]/30 hover:border-[#dde7ff] flex items-center justify-center transition-colors"
-              aria-label="PulseID on TikTok"
+              href="mailto:Admin@pulseideg.com"
+              className="size-[36px] rounded-[8px] backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border border-[#dde7ff]/30 hover:border-[#dde7ff] flex items-center justify-center transition-colors hover:bg-white/20"
+              aria-label="Contact PulseID Admin via Email"
             >
               <Image
                 src="/assets/landing-new/df0a7cb7c183b8a5dcfca45c0b5962cf1f24bf3e.svg"
-                alt="TikTok"
+                alt="Email"
                 width={16}
                 height={16}
                 className="size-[16px]"

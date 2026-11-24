@@ -22,6 +22,15 @@ export const LAUNCH_DISPLAY_DATE = "November 20, 2026" as const;
 export const LAUNCH_TARGET_ISO = "2026-11-20T00:00:00+02:00" as const;
 export const LAUNCH_TIMEZONE_LABEL = "Africa/Cairo (UTC+2)" as const;
 
+export const ADMIN_EMAIL = "Admin@pulseideg.com" as const;
+
+export const SOCIAL_LINKS = {
+  instagram: "https://www.instagram.com/pulseid.eg?evlk=b3hqdTYwam9qMGs1",
+  linkedin: "https://www.linkedin.com/company/pulseid-tech/",
+  facebook: "https://www.facebook.com/share/18GbF7rd25/",
+  email: "Admin@pulseideg.com",
+} as const;
+
 /**
  * Confirmed target user roles for future phases
  */

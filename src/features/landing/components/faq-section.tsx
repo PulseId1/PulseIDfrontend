@@ -103,8 +103,8 @@ export function FaqSection() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
-      id="about"
-      className="w-full bg-white py-16 sm:py-24"
+      id="faq"
+      className="scroll-mt-20 w-full bg-white py-16 sm:py-24"
       data-node-id="665:3789"
       data-name="FaqSection"
     >

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { PulseLogo } from "@/components/ui/logo";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, ADMIN_EMAIL } from "@/lib/constants";
 import { Footer } from "@/components/common";
 
 export const metadata = {
@@ -12,111 +12,106 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-[#01091E] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#FBFEFF] text-slate-900 flex flex-col font-sans">
       {/* Header */}
-      <header className="w-full border-b border-[#1B458A] bg-[#02307D] py-4 px-6 sm:px-12 flex items-center justify-between">
+      <header className="w-full border-b border-[#dde7ff] bg-white py-4 px-6 sm:px-12 flex items-center justify-between sticky top-0 z-50 shadow-xs">
         <Link href="/" className="flex items-center">
-          <PulseLogo size="md" theme="light" />
+          <PulseLogo size="md" theme="dark" />
         </Link>
         <Link
           href="/"
-          className="text-sm font-semibold text-white/90 hover:text-white bg-[#153F87] hover:bg-[#1B4B9D] border border-[#244B8F] px-4 py-2 rounded-xl transition-colors"
+          className="text-sm font-semibold text-[#02307d] hover:text-[#078bde] bg-[#f0f7ff] hover:bg-[#e1effe] border border-[#dde7ff] px-4 py-2 rounded-xl transition-colors"
         >
           ← Back to Home
         </Link>
       </header>
 
       {/* Content Container */}
-      <main className="flex-1 max-w-4xl mx-auto px-6 py-12 sm:py-16">
+      <main className="flex-1 max-w-4xl mx-auto px-6 py-12 sm:py-16 w-full">
         <div className="mb-10">
-          <span className="text-xs font-bold tracking-widest text-[#0080DF] uppercase">
+          <span className="text-xs font-bold tracking-widest text-[#078bde] uppercase">
             Platform Agreement
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white mt-2">
-            PulseID Terms & Conditions
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#02307d] mt-2">
+            PulseID Terms &amp; Conditions
           </h1>
-          <p className="text-sm text-slate-400 mt-2">
-            Last updated: November 2026 • Effective upon launch
+          <p className="text-sm text-[#41474f] mt-2">
+            Last updated: November 2026 &bull; Effective upon launch
           </p>
         </div>
 
-        <div className="space-y-8 text-slate-300 text-sm sm:text-base leading-relaxed">
-          <section className="bg-[#021845]/60 border border-white/10 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0080DF]" />
+        <div className="space-y-6 text-[#41474f] text-sm sm:text-base leading-relaxed">
+          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
               1. Acceptance of Terms
             </h2>
             <p>
               By accessing, creating an account on, or interacting with {APP_NAME}, you agree to be
-              bound by these Terms & Conditions. If you represent a healthcare provider, hospital,
+              bound by these Terms &amp; Conditions. If you represent a healthcare provider, hospital,
               or licensed pharmacy, you additionally confirm that your clinical credentials have
-              been legitimately issued by the pertinent medical licensing board or Ministry of Health.
+              been legitimately issued by the pertinent medical licensing authority or Ministry of Health.
             </p>
           </section>
 
-          <section className="bg-[#021845]/60 border border-white/10 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0080DF]" />
-              2. Medical Identity & Credential Integrity
+          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
+              2. Medical Identity &amp; Credential Integrity
             </h2>
             <p>
-              Each {APP_NAME} account represents a verified individual identity. You agree not to
-              impersonate any person, forge electronic prescriptions, submit fraudulent laboratory
-              diagnostics, or bypass biometric authentication procedures. Providing deceptive health
-              records undermines clinical safety and triggers immediate account termination.
+              Users must provide verified, accurate identification when registering a patient,
+              physician, or pharmacist account. Impersonation of licensed healthcare practitioners
+              or falsification of national health records triggers automatic platform suspension
+              and mandatory referral to regulatory and legal authorities.
             </p>
           </section>
 
-          <section className="bg-[#021845]/60 border border-white/10 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0080DF]" />
-              3. Non-Emergency & Clinical Advice Disclaimer
+          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
+              3. Clinical Responsibility &amp; Emergency Care
             </h2>
             <p>
-              {APP_NAME} is an identity, interoperability, and medical record management platform.
-              The AI Medical Assistant and OCR features are designed to organize and synthesize
-              clinical documentation for authorized review. They do not constitute emergency
-              medical care, medical diagnosis, or autonomous treatment directives. In the event
-              of a medical emergency, contact your local emergency services immediately.
+              {APP_NAME} provides secure digital health infrastructure, interoperability tools,
+              and AI-driven insights to facilitate clinical care. However, {APP_NAME} is not an
+              emergency medical dispatch facility. In acute, life-threatening situations, patients
+              must immediately contact local emergency services (Ambulance 123 in Egypt).
             </p>
           </section>
 
-          <section className="bg-[#021845]/60 border border-white/10 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0080DF]" />
-              4. Platform Availability & Security
+          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
+              4. Electronic Prescriptions &amp; Dispensing Protocol
             </h2>
             <p>
-              We maintain continuous platform health, zero-knowledge redundancy, and uptime SLAs.
-              However, scheduled security maintenances and network interruptions may occur.
-              {APP_NAME} employs fault-tolerant localized cryptographic caches to facilitate offline
-              emergency record access where clinically critical.
+              All prescriptions routed through the PulseID network require valid digital authorization
+              from a licensed physician. Partner pharmacies agree to dispense medications solely
+              in compliance with standard pharmaceutical regulations and active contraindication alerts.
             </p>
           </section>
 
-          <section className="bg-[#021845]/60 border border-white/10 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0080DF]" />
-              5. Governing Law & Dispute Resolution
+          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
+              5. Inquiries &amp; Legal Notices
             </h2>
             <p>
-              These Terms are governed by and construed in accordance with applicable healthcare
-              regulations and jurisdiction laws. Inquiries concerning terms interpretation should
-              be directed to:{" "}
+              For legal inquiries, dispute resolutions, or institutional partnership agreements,
+              contact the PulseID administrative office at:{" "}
               <a
-                href="mailto:legal@pulseid.health"
-                className="text-[#0080DF] hover:underline font-semibold"
+                href={`mailto:${ADMIN_EMAIL}`}
+                className="text-[#078bde] hover:underline font-bold"
               >
-                legal@pulseid.health
+                {ADMIN_EMAIL}
               </a>.
             </p>
           </section>
         </div>
       </main>
 
-      {/* Footer matching Figma Node 353:10025 */}
       <Footer />
     </div>
   );
 }
-

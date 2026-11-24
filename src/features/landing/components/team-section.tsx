@@ -60,10 +60,12 @@ export function TeamSection() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
-      id="team"
-      className="w-full bg-white py-16 sm:py-24 border-t border-slate-100"
+      id="about"
+      className="scroll-mt-20 w-full bg-white py-16 sm:py-24 border-t border-slate-100 relative"
       data-name="TeamSection"
     >
+      <div id="team" className="absolute -top-20" />
+      <div id="spark" className="absolute -top-20" />
       <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
         {/* Section Header matching Investor Pitch Slide */}
         <div className="max-w-[800px] mb-12 sm:mb-16">

@@ -1,355 +1,381 @@
 "use client";
 
-import React, { useState } from "react";
-import Image from "next/image";
+import React from "react";
+import {
+  FileText,
+  Bell,
+  Layers,
+  Receipt,
+  Search,
+  Lock,
+  FileWarning,
+  ShieldAlert,
+  Clock,
+  Activity,
+} from "lucide-react";
+import { BentoGrid, BentoCard } from "@/components/ui/bento-grid";
+import { Marquee } from "@/components/ui/marquee";
+import { AnimatedList } from "@/components/ui/animated-list";
 
-interface ChallengeCardData {
-  id: string;
-  title: string;
-  description: string;
-  expandedDetail: string;
-  accentStroke: string;
-  iconSrc: string;
+const MEDICAL_FILES = [
+  {
+    name: "clinic_visit.pdf",
+    body: "Outpatient clinical consultation record stored in isolated clinic silo.",
+  },
+  {
+    name: "discharge_summary.docx",
+    body: "Hospital inpatient discharge summary unavailable during specialist visit.",
+  },
+  {
+    name: "lab_panel.pdf",
+    body: "Blood chemistry lab results printed on paper slip and misplaced.",
+  },
+  {
+    name: "mri_scan.dicom",
+    body: "Radiology scan saved on physical disc without digital viewer access.",
+  },
+  {
+    name: "rx_prescription.pdf",
+    body: "Handwritten medication prescription without verified dosage.",
+  },
+];
+
+const PRIVACY_EVENTS = [
+  {
+    title: "Hospital EHR requested access",
+    sub: "Data shared without direct patient consent",
+    time: "2m ago",
+    icon: Lock,
+  },
+  {
+    title: "Diagnostic report exported",
+    sub: "Sent to third-party lab without audit trail",
+    time: "15m ago",
+    icon: FileWarning,
+  },
+  {
+    title: "Consent token unverified",
+    sub: "Access revocation log unavailable across clinics",
+    time: "1h ago",
+    icon: ShieldAlert,
+  },
+  {
+    title: "Clinic portal data retained",
+    sub: "Patient visibility into staff reads unavailable",
+    time: "3h ago",
+    icon: Clock,
+  },
+  {
+    title: "External transfer logged",
+    sub: "Record duplicated without patient signature",
+    time: "5h ago",
+    icon: Activity,
+  },
+];
+
+const PRESCRIPTIONS = [
+  {
+    name: "Amoxicillin Clavulanate",
+    dose: "500mg / 125mg",
+    clinic: "Outpatient Clinic A",
+    detail: "Handwritten · Dose unverified",
+  },
+  {
+    name: "Warfarin Sodium",
+    dose: "5mg Daily",
+    clinic: "Cardiology Unit",
+    detail: "Interaction check missing",
+  },
+  {
+    name: "Metformin HCl",
+    dose: "850mg BID",
+    clinic: "Internal Medicine",
+    detail: "Paper slip misplaced",
+  },
+  {
+    name: "Atorvastatin",
+    dose: "20mg Nightly",
+    clinic: "Private Practice",
+    detail: "Dosage handwriting unclear",
+  },
+];
+
+const REPEAT_TESTS = [
+  {
+    test: "Duplicate Lipid Panel",
+    cost: "$65.00",
+    note: "Repeated within 7 days · Clinic A -> Clinic B",
+    time: "Today",
+  },
+  {
+    test: "Repeat Lumbar MRI",
+    cost: "$320.00",
+    note: "Prior radiology scan unretrievable across hospitals",
+    time: "2d ago",
+  },
+  {
+    test: "Duplicate HbA1c Panel",
+    cost: "$45.00",
+    note: "Previous lab PDF lost before consultation",
+    time: "5d ago",
+  },
+  {
+    test: "Repeat Chest X-Ray",
+    cost: "$80.00",
+    note: "CD-ROM unreadable at outpatient intake",
+    time: "1w ago",
+  },
+];
+
+const PROVIDERS = [
+  {
+    initials: "KM",
+    name: "Dr. Karim Mansour",
+    spec: "Cardiologist",
+    source: "Cairo District · Unlinked Registry",
+  },
+  {
+    initials: "LN",
+    name: "Dr. Laila Nour",
+    spec: "Pediatric Specialist",
+    source: "Giza Directory · Status Pending",
+  },
+  {
+    initials: "OH",
+    name: "Dr. Omar Hassan",
+    spec: "Orthopedic Surgeon",
+    source: "Alexandria · Separate Silo",
+  },
+  {
+    initials: "SA",
+    name: "Dr. Salma Adel",
+    spec: "Endocrinologist",
+    source: "Maadi Clinic · Unsynced Profile",
+  },
+];
+
+function selectSolutionTab(tabId: string) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("pulseid:select-solution-tab", { detail: tabId })
+    );
+  }
 }
 
-// Desktop cards (surround layout matching Figma node 233:189)
-const DESKTOP_CHALLENGES: ChallengeCardData[] = [
-  {
-    id: "frag-history",
-    title: "Fragmented Medical History",
-    description:
-      "Disconnected hospital systems, paper files, and delayed clinical handoffs lead to incomplete clinical histories.",
-    expandedDetail:
-      "Patients frequently undergo duplicate laboratory tests and repeat diagnostics because previous hospital records cannot be accessed across disparate EHR providers.",
-    accentStroke: "#BA1A1A",
-    iconSrc: "/assets/figma/icons/challenge-01-fragmented-history.svg",
-  },
-  {
-    id: "time-access",
-    title: "Time-Consuming Access",
-    description:
-      "Finding the right medical records across multiple healthcare systems takes valuable time during critical consultations.",
-    expandedDetail:
-      "Doctors spend an average of 15–20% of consultation time requesting, faxing, or logging into external portals to verify historical records during acute care.",
-    accentStroke: "#00AEC7",
-    iconSrc: "/assets/figma/icons/challenge-02-time-access.svg",
-  },
-  {
-    id: "med-risks",
-    title: "Safety & Medication Risks",
-    description:
-      "Lack of real-time drug interaction checks can lead to prescription errors and preventable adverse reactions.",
-    expandedDetail:
-      "Cross-prescriptions between distinct specialists often trigger severe drug-drug interactions or duplicate therapies without a unified medication ledger.",
-    accentStroke: "#BA1A1A",
-    iconSrc: "/assets/figma/icons/challenge-03-medication-risks.svg",
-  },
-  {
-    id: "privacy",
-    title: "Data Fragmentation & Privacy",
-    description:
-      "Patient data is scattered across different healthcare providers and systems, making secure and controlled access difficult.",
-    expandedDetail:
-      "Traditional healthcare networks lack fine-grained, verifiable cryptographic consent, leaving patients uninformed about third-party record access.",
-    accentStroke: "#0080DF",
-    iconSrc: "/assets/figma/icons/challenge-04-data-privacy.svg",
-  },
-  {
-    id: "insights",
-    title: "Limited Medical Insights",
-    description:
-      "Difficulty converting unstructured medical records and PDFs into actionable medical insights.",
-    expandedDetail:
-      "Clinical notes and laboratory printouts remain trapped as flat images, making automated clinical risk factor extraction and timeline synthesis impossible.",
-    accentStroke: "#0080DF",
-    iconSrc: "/assets/figma/icons/challenge-05-medical-insights.svg",
-  },
-];
-
-// Mobile cards (sequential 1-5 matching Figma node 218:421 & 218:430)
-const MOBILE_CHALLENGES: ChallengeCardData[] = [
-  {
-    id: "m-frag-history",
-    title: "1. Fragmented Medical History",
-    description:
-      "Disconnected hospital silos, paper files, and delayed clinical handoffs lead to incomplete clinical histories.",
-    expandedDetail:
-      "Patients frequently undergo duplicate laboratory tests and repeat diagnostics because previous hospital records cannot be accessed across disparate EHR providers.",
-    accentStroke: "#BA1A1A",
-    iconSrc: "/assets/figma/mobile/challenge-1-database.svg",
-  },
-  {
-    id: "m-time-access",
-    title: "2. Compromised Privacy & Consent",
-    description:
-      "Patients cannot control or audit which clinics, third parties, or doctors access their sensitive diagnoses.",
-    expandedDetail:
-      "Traditional healthcare networks lack fine-grained, verifiable cryptographic consent, leaving patients uninformed about third-party record access.",
-    accentStroke: "#00AEC7",
-    iconSrc: "/assets/figma/mobile/challenge-2-padlock.svg",
-  },
-  {
-    id: "m-privacy",
-    title: "3. Prescription Loss & Verification Lag",
-    description:
-      "Paper prescriptions get misplaced, forged, or misread, resulting in severe dispensing delays and hazards.",
-    expandedDetail:
-      "Handwritten paper scripts lack cryptographic authentication, causing pharmacist verification phone tags and medication delays.",
-    accentStroke: "#0080DF",
-    iconSrc: "/assets/figma/mobile/challenge-3-prescription.svg",
-  },
-  {
-    id: "m-med-risks",
-    title: "4. Redundant Diagnostic Testing",
-    description:
-      "Patients repeatedly pay out-of-pocket for duplicate blood panels and imaging scans because labs don't communicate.",
-    expandedDetail:
-      "Lack of real-time clinical sharing forces emergency clinicians to re-order standard MRI, CT, and laboratory panels.",
-    accentStroke: "#BA1A1A",
-    iconSrc: "/assets/figma/mobile/challenge-4-sync.svg",
-  },
-  {
-    id: "m-insights",
-    title: "5. Finding Verified Specialists",
-    description:
-      "Patients struggle to identify credentialed clinics and schedule timely consultations with verified medical providers.",
-    expandedDetail:
-      "Clinical registries and referral networks are fragmented across hospital groups, leaving patients uncertain of physician qualifications.",
-    accentStroke: "#0080DF",
-    iconSrc: "/assets/figma/mobile/challenge-5-users.svg",
-  },
-];
-
 export function ChallengesSection() {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-
-  const toggleExpand = (id: string) => {
-    setExpandedId((prev) => (prev === id ? null : id));
-  };
-
-  const topCard = DESKTOP_CHALLENGES[0];
-  const leftTopCard = DESKTOP_CHALLENGES[1];
-  const leftBottomCard = DESKTOP_CHALLENGES[2];
-  const rightTopCard = DESKTOP_CHALLENGES[3];
-  const rightBottomCard = DESKTOP_CHALLENGES[4];
-
   return (
     <section
       id="challenges"
-      className="scroll-mt-20 w-full bg-[#f8fafc] lg:bg-[#FBFEFF] py-10 lg:pt-[60px] lg:pb-0 overflow-hidden"
+      className="scroll-mt-20 w-full bg-[#f8fbfe] border-y border-slate-200/70 py-16 sm:py-24 relative"
       data-node-id="218:421"
-      data-name="ChallengesSection"
+      data-name="ChallengesBentoSection"
     >
-      {/* 
-        Section Heading:
-        Mobile (Figma Node 218:422): 24px Bold, #02307D, 12px subtitle
-        Desktop (Figma Node 233:189): 36px Bold, #078BDE, 16px subtitle
-      */}
-      <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 mb-6 lg:mb-10">
-        <div className="max-w-[770px] text-left">
-          <h2 className="text-[24px] lg:text-[36px] font-bold text-[#02307D] lg:text-[#078BDE] tracking-tight leading-normal font-sans">
-            The Challenges Users Face
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Centered Section Header matching other landing sections */}
+        <div className="text-center max-w-[760px] mx-auto mb-12 sm:mb-16 flex flex-col items-center">
+          <h2 className="font-sans font-bold text-[32px] sm:text-[40px] lg:text-[46px] leading-[1.2] text-[#01091e] tracking-tight">
+            Healthcare Data Is Scattered.{" "}
+            <span className="text-[#078bde]">PulseID Brings It Together.</span>
           </h2>
-          <p className="mt-1 lg:mt-2 text-[12px] lg:text-[16px] text-[#41474F] leading-normal font-sans">
-            Every user faces challenges when searching for and accessing
-            healthcare services and information. We identified five key problems
-            through our research and documentation.
+          <p className="mt-4 text-[15px] sm:text-[16px] text-[#41474f] leading-relaxed max-w-[620px]">
+            Today&apos;s healthcare landscape forces patients and doctors to navigate five major systemic roadblocks.
           </p>
         </div>
-      </div>
 
-      {/* 
-        Desktop Cards Frame (Full-width edge-to-edge container, NO space-x)
-        Exact Figma properties matching node 233:193 & 233:195:
-        width: 100% full-width (no space-x / no outer horizontal inset), height: 579px;
-        Sharp container (rounded-none, border-y border-[#D6E2F0]) with authentic sec2-bg-gradient.svg
-        Outer container has NO space-x (spans edge-to-edge full viewport width)
-      */}
-      <div className="hidden lg:block w-full">
-        <div
-          className="w-full min-h-[579px] h-[579px] border-y border-[#D6E2F0] rounded-none bg-gradient-to-b from-[#F4F8FC] via-[#FAF8FF] via-1/2 to-[#EBF1F9] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] relative overflow-hidden py-[49px]"
-          data-node-id="233:193"
-        >
-          {/* Layer 1: Figma Node 233:194 Background ECG grid & hospital silhouette styling */}
-          <div
-            className="absolute inset-0 pointer-events-none select-none z-0"
-            style={{
-              opacity: 0.25,
-              backgroundImage:
-                "linear-gradient(90deg, rgba(191, 199, 211, 0.22) 3.5714%, rgba(191, 199, 211, 0.00) 3.5714%), linear-gradient(180deg, rgba(191, 199, 211, 0.22) 3.5714%, rgba(191, 199, 211, 0.00) 3.5714%)",
-              backgroundSize: "28px 28px",
-            }}
-            data-node-id="233:194"
+        {/* Clean Authentic Bento Grid with Continuous Scrolling & AnimatedList */}
+        <BentoGrid>
+          {/* Card 1: Fragmented Medical History (1 Column, Horizontal Marquee - sharpens cleanly on hover) */}
+          <BentoCard
+            name="Fragmented Medical History"
+            Icon={FileText}
+            description="Disconnected clinics, paper files, and delayed handoffs leave doctors without critical history."
+            className="col-span-3 lg:col-span-1"
+            href="#solutions"
+            cta="See Pulse Record"
+            onCtaClick={() => selectSolutionTab("record")}
+            background={
+              <Marquee
+                pauseOnHover
+                className="absolute top-6 inset-x-0 [mask-image:linear-gradient(to_top,transparent_28%,#000_100%)] [--duration:20s]"
+              >
+                {MEDICAL_FILES.map((f, idx) => (
+                  <figure
+                    key={idx}
+                    className="relative w-40 cursor-pointer overflow-hidden rounded-xl border border-slate-200/90 bg-white/95 p-3.5 shadow-[0_2px_8px_rgba(2,48,125,0.04)] transform-gpu blur-[0.8px] group-hover:blur-none hover:!blur-none hover:border-[#078bde]/40 transition-all duration-300 ease-out"
+                  >
+                    <div className="flex flex-row items-center gap-2">
+                      <FileText className="size-4 text-[#078bde] shrink-0" />
+                      <figcaption className="text-xs font-semibold text-slate-800 truncate">
+                        {f.name}
+                      </figcaption>
+                    </div>
+                    <blockquote className="mt-1.5 text-[11px] text-slate-600 line-clamp-3 leading-snug">
+                      {f.body}
+                    </blockquote>
+                  </figure>
+                ))}
+              </Marquee>
+            }
           />
 
-          {/* Layer 2: Figma Node 233:196 sec2-bg-gradient.svg (Authentic gradients, blurs, and concentric boundaries) */}
-          <div className="absolute inset-0 pointer-events-none select-none flex items-center justify-center overflow-hidden z-0" aria-hidden="true">
-            <div className="relative w-[1214px] h-[501px] shrink-0">
-              <Image
-                src="/sec2-bg-gradient.svg"
-                alt=""
-                fill
-                priority
-                unoptimized
-                className="object-contain pointer-events-none select-none"
-              />
-            </div>
-          </div>
-
-          {/* Layer 3: Background decoration: authentic orbital stage connecting arcs and dot matrix */}
-          <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden rounded-none z-0">
-            <div className="relative w-[1214px] h-[501px] shrink-0">
-              <Image
-                src="/assets/figma/landing/challenges-orbital-stage.svg"
-                alt=""
-                fill
-                className="object-contain pointer-events-none select-none"
-                priority
-              />
-            </div>
-          </div>
-
-          {/* Inner content wrapper max-w-[1214px] mx-auto matching node 233:195 */}
-          <div className="w-full max-w-[1214px] mx-auto h-full flex flex-col justify-between relative z-10" data-node-id="233:195">
-            {/* Top Card: Fragmented Medical History */}
-            <div className="relative z-10 flex justify-center">
-              <div className="w-[448px]">
-                <ChallengeCardDesktop data={topCard} />
+          {/* Card 2: Limited Privacy & Consent (2 Columns, Magic UI AnimatedList) */}
+          <BentoCard
+            name="Limited Privacy & Consent"
+            Icon={Bell}
+            description="Patients lack visibility or auditable control over which clinics, third parties, or staff access and retain their sensitive diagnoses."
+            className="col-span-3 lg:col-span-2"
+            href="#solutions"
+            cta="See Biometric Consent"
+            onCtaClick={() => selectSolutionTab("bio")}
+            background={
+              <div className="absolute top-4 left-5 right-5 h-[225px] overflow-hidden [mask-image:linear-gradient(to_top,transparent_15%,#000_100%)]">
+                <AnimatedList delay={2000} initialCount={3} maxItems={4} className="w-full gap-2.5">
+                  {PRIVACY_EVENTS.map((item, idx) => {
+                    const ItemIcon = item.icon;
+                    return (
+                      <figure
+                        key={idx}
+                        className="relative mx-auto w-full cursor-pointer overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_2px_10px_rgba(2,48,125,0.04)] transition-all duration-200 ease-in-out hover:scale-[1.015] hover:border-[#078bde]/40"
+                      >
+                        <div className="flex flex-row items-center gap-3">
+                          <div className="flex size-9 items-center justify-center rounded-xl bg-[#f0f7ff] text-[#078bde] shrink-0">
+                            <ItemIcon className="size-4" />
+                          </div>
+                          <div className="flex flex-col flex-1 min-w-0">
+                            <figcaption className="flex flex-row items-center justify-between gap-2 text-sm font-semibold text-slate-800">
+                              <span className="truncate">{item.title}</span>
+                              <span className="text-[11px] font-normal text-slate-400 shrink-0">
+                                · {item.time}
+                              </span>
+                            </figcaption>
+                            <p className="text-xs text-slate-500 truncate">
+                              {item.sub}
+                            </p>
+                          </div>
+                        </div>
+                      </figure>
+                    );
+                  })}
+                </AnimatedList>
               </div>
-            </div>
+            }
+          />
 
-            {/* Middle Row with gap: 32px */}
-            <div className="relative z-10 grid grid-cols-12 gap-8 items-center my-auto w-full">
-              {/* Left Column: Time-Consuming Access & Safety & Medication Risks */}
-              <div className="col-span-4 flex flex-col gap-6 max-w-[383px]">
-                <ChallengeCardDesktop data={leftTopCard} />
-                <ChallengeCardDesktop data={leftBottomCard} />
-              </div>
-
-              {/* Center: Authentic Figma Chaos Doctor Illustration (challenges-chaos-physician.png) */}
-              <div className="col-span-4 flex justify-center items-center">
-                <div className="relative w-[448px] h-[332px] transition-transform hover:scale-105 duration-300">
-                  <Image
-                    src="/assets/figma/landing/challenges-chaos-physician.png"
-                    alt="Doctor dealing with chaotic medical record systems"
-                    fill
-                    unoptimized
-                    className="object-contain"
-                    priority
-                  />
-                </div>
-              </div>
-
-              {/* Right Column: Data Fragmentation & Privacy & Limited Medical Insights */}
-              <div className="col-span-4 flex flex-col gap-6 max-w-[383px] ml-auto">
-                <ChallengeCardDesktop data={rightTopCard} />
-                <ChallengeCardDesktop data={rightBottomCard} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 
-        Mobile Version matching Figma lADING MOBAIL (Node 218:421 & 218:430):
-        5 cards stacked in a single column, 358px wide with 16px side margin, with Details ⌄ toggle
-      */}
-      <div className="block lg:hidden w-full max-w-[420px] mx-auto px-4 pb-10 flex flex-col gap-[12px] relative z-10" data-node-id="218:429">
-        {MOBILE_CHALLENGES.map((card) => {
-          const isExpanded = expandedId === card.id;
-          return (
-            <div
-              key={card.id}
-              className="w-full bg-white rounded-[16px] p-3.5 sm:p-4 border border-[#e1eaf5] shadow-[0px_1px_2px_rgba(0,0,0,0.05)] flex gap-2.5 sm:gap-3 items-start transition-all"
-            >
-              {/* Left: 36x36 Icon Container matching Figma 218:432 */}
-              <div className="size-[36px] rounded-[12px] bg-[#fff1f2] border border-[#ffe4e6] flex items-center justify-center shrink-0 p-px">
-                <Image
-                  src={card.iconSrc}
-                  alt=""
-                  width={16}
-                  height={16}
-                  priority
-                  unoptimized
-                  className="size-[16px] object-contain"
-                />
-              </div>
-
-              {/* Right: Content Column matching Figma 218:435 */}
-              <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
-                {/* Header Row: Title + Details Button */}
-                <div className="flex items-center justify-between gap-1.5 w-full">
-                  <h3 className="font-bold text-[#01091e] text-[12px] leading-tight font-sans whitespace-nowrap">
-                    {card.title}
-                  </h3>
-
-                  <button
-                    type="button"
-                    onClick={() => toggleExpand(card.id)}
-                    className="text-[#078bde] hover:text-[#0060a8] text-[11px] font-semibold flex items-center gap-[2px] shrink-0 cursor-pointer"
-                    aria-expanded={isExpanded}
+          {/* Card 3: Unverified Prescriptions (1 Column, Vertical Scrolling Marquee) */}
+          <BentoCard
+            name="Unverified Prescriptions"
+            Icon={Layers}
+            description="Paper prescriptions get misplaced or misread, risking dosage errors and delays."
+            className="col-span-3 lg:col-span-1"
+            href="#solutions"
+            cta="See Smart Prescription & OCR"
+            onCtaClick={() => selectSolutionTab("nlp")}
+            background={
+              <Marquee
+                vertical
+                pauseOnHover
+                className="absolute top-3 inset-x-4 h-[230px] [mask-image:linear-gradient(to_top,transparent_18%,#000_100%)] [--duration:16s] [--gap:0.625rem]"
+              >
+                {PRESCRIPTIONS.map((rx, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_8px_rgba(2,48,125,0.04)] hover:border-[#078bde]/40 transition-colors cursor-pointer"
                   >
-                    <span>Details</span>
-                    <div className={`size-[14px] flex items-center justify-center transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}>
-                      <Image
-                        src="/assets/figma/mobile/chevron-down.svg"
-                        alt=""
-                        width={14}
-                        height={14}
-                        unoptimized
-                      />
+                    <div className="flex justify-between items-center text-xs font-semibold text-slate-800">
+                      <span className="truncate">{rx.name}</span>
+                      <span className="text-[10.5px] font-medium text-slate-500 shrink-0 ml-1">
+                        {rx.dose}
+                      </span>
                     </div>
-                  </button>
-                </div>
-
-                {/* Description alongside the icon */}
-                <p className="font-normal text-[11px] text-[#41474f] leading-[15px] font-sans">
-                  {card.description}
-                </p>
-
-                {/* Accordion detail if expanded */}
-                {isExpanded && (
-                  <div className="mt-2 pt-2 border-t border-[#e1eaf5] text-[11px] text-[#41474f] italic bg-[#f8fafc] p-2 rounded-lg animate-in fade-in duration-200">
-                    <span className="font-semibold text-[#02307d] not-italic block mb-0.5">
-                      Key Impact:
-                    </span>
-                    {card.expandedDetail}
+                    <div className="mt-1 flex justify-between items-center text-[11px] text-slate-500">
+                      <span className="truncate">{rx.clinic}</span>
+                      <span className="text-[#078bde] font-medium shrink-0 ml-1">
+                        {rx.detail}
+                      </span>
+                    </div>
                   </div>
-                )}
+                ))}
+              </Marquee>
+            }
+          />
+
+          {/* Card 4: Redundant Testing (1 Column, Magic UI AnimatedList) */}
+          <BentoCard
+            name="Redundant Testing"
+            Icon={Receipt}
+            description="Patients repeatedly pay for duplicate labs and scans when prior records cannot transfer."
+            className="col-span-3 lg:col-span-1"
+            href="#solutions"
+            cta="See Clinical Analytics"
+            onCtaClick={() => selectSolutionTab("ana")}
+            background={
+              <div className="absolute top-4 left-4 right-4 h-[225px] overflow-hidden [mask-image:linear-gradient(to_top,transparent_18%,#000_100%)]">
+                <AnimatedList delay={2400} initialCount={2} maxItems={3} className="w-full gap-2.5">
+                  {REPEAT_TESTS.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="w-full rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_8px_rgba(2,48,125,0.04)] hover:border-[#078bde]/40 transition-all cursor-pointer"
+                    >
+                      <div className="flex justify-between items-center text-xs font-semibold text-slate-800">
+                        <span className="truncate">{item.test}</span>
+                        <span className="text-[#02307d] font-bold shrink-0 ml-2">
+                          {item.cost}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex justify-between items-center text-[11px] text-slate-500">
+                        <span className="truncate">{item.note}</span>
+                        <span className="text-[10px] text-slate-400 shrink-0 ml-1">
+                          {item.time}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </AnimatedList>
               </div>
-            </div>
-          );
-        })}
+            }
+          />
+
+          {/* Card 5: Scattered Providers (1 Column, Horizontal Reverse Marquee) */}
+          <BentoCard
+            name="Scattered Providers"
+            Icon={Search}
+            description="Patients struggle to find credentialed specialists across fragmented regional registries."
+            className="col-span-3 lg:col-span-1"
+            href="#solutions"
+            cta="See Verified Ecosystem"
+            onCtaClick={() => selectSolutionTab("eco")}
+            background={
+              <Marquee
+                reverse
+                pauseOnHover
+                className="absolute top-8 inset-x-0 [mask-image:linear-gradient(to_top,transparent_24%,#000_100%)] [--duration:18s]"
+              >
+                {PROVIDERS.map((doc, idx) => (
+                  <div
+                    key={idx}
+                    className="w-56 flex items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-[0_2px_8px_rgba(2,48,125,0.04)] hover:border-[#078bde]/40 transition-colors cursor-pointer shrink-0"
+                  >
+                    <div className="size-9 rounded-full bg-[#f0f7ff] text-[#078bde] font-bold text-xs flex items-center justify-center shrink-0">
+                      {doc.initials}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-slate-800 truncate">
+                        {doc.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {doc.spec}
+                      </p>
+                      <p className="text-[10px] text-[#078bde] font-medium truncate">
+                        {doc.source}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </Marquee>
+            }
+          />
+        </BentoGrid>
       </div>
     </section>
-  );
-}
-
-function ChallengeCardDesktop({ data }: { readonly data: ChallengeCardData }) {
-  return (
-    <div
-      className="relative bg-white rounded-[16px] p-6 pl-7 border border-[#DCE4F0] border-l-4 shadow-[0px_4px_6px_-1px_rgba(0,0,0,0.06),0px_2px_4px_-2px_rgba(0,0,0,0.06)] transition-all duration-300 hover:shadow-md"
-      style={{ borderLeftColor: data.accentStroke }}
-    >
-      <div className="relative z-10 flex items-start gap-4">
-        <div className="w-12 h-12 rounded-[8px] bg-[#F0F4FA] flex items-center justify-center shrink-0 drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
-          <Image
-            src={data.iconSrc}
-            alt=""
-            width={22}
-            height={22}
-            className="object-contain"
-          />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h3 className="text-[18px] font-bold text-[#02307D] leading-normal tracking-tight font-heading">
-            {data.title}
-          </h3>
-          <p className="mt-1.5 text-[14px] font-normal text-[#41474F] leading-normal">
-            {data.description}
-          </p>
-        </div>
-      </div>
-    </div>
   );
 }

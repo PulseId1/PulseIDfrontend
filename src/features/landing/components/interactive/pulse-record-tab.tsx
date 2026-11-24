@@ -46,52 +46,36 @@ export function PulseRecordTab() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 lg:gap-8 w-full z-10">
         {/* Node 1: Clinic */}
         <div className="bg-white border-2 border-slate-200 hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
-          <div className="bg-[#f8fbfe] border border-slate-200/80 rounded-[12px] p-3.5 text-slate-900 shadow-inner h-[135px] flex flex-col justify-between">
-            <div>
-              <div className="flex justify-between font-bold text-[11.5px] tracking-wide text-slate-900">
-                <span>CLINIC</span>
-                <span className="text-slate-400 text-[10.5px]">#C-409</span>
-              </div>
-              <span className="text-[#02307d] block mt-1.5 text-[12px] font-bold">
-                Clinical consultation
-              </span>
-            </div>
-            <div className="space-y-2 pb-1">
-              <div className="h-2 bg-slate-200/90 rounded-full w-full" />
-              <div className="h-2 bg-slate-200/80 rounded-full w-4/5" />
-              <div className="h-2 bg-slate-200/70 rounded-full w-3/5" />
-            </div>
+          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white border border-slate-200 shadow-inner group">
+            <Image
+              src="/clinic-consultation.png"
+              alt="Clinical consultation record"
+              fill
+              unoptimized
+              className="object-cover object-top transition-transform duration-300 hover:scale-105"
+            />
           </div>
           <div className="mt-3.5 flex items-center justify-between text-[13.5px] px-1">
             <span className="font-bold text-[#01091e] flex items-center gap-2">
               <StethoscopeIcon className="size-4 text-[#078bde]" />
               <span>Clinic</span>
             </span>
-            <span className="text-amber-700 bg-amber-50 border border-amber-200 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
-              Unverified
+            <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
+              Verified
             </span>
           </div>
         </div>
 
         {/* Node 2: Hospital A */}
         <div className="bg-white border-2 border-slate-200 hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
-          <div className="bg-[#f8fbfe] border border-slate-200/80 rounded-[12px] p-3.5 text-slate-900 shadow-inner h-[135px] flex flex-col justify-between">
-            <div>
-              <div className="flex justify-between font-bold text-[11.5px] tracking-wide text-slate-900">
-                <span>HOSPITAL A</span>
-                <span className="bg-red-500 text-white text-[9.5px] font-bold px-1.5 py-0.5 rounded leading-none">
-                  PDF
-                </span>
-              </div>
-              <span className="text-[#02307d] block mt-1.5 text-[12px] font-bold">
-                Discharge summary
-              </span>
-            </div>
-            <div className="space-y-2 pb-1">
-              <div className="h-2 bg-slate-200/90 rounded-full w-full" />
-              <div className="h-2 bg-slate-200/80 rounded-full w-5/6" />
-              <div className="h-2 bg-slate-200/70 rounded-full w-2/3" />
-            </div>
+          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white border border-slate-200 shadow-inner group">
+            <Image
+              src="/hospital-discharge.png"
+              alt="Hospital discharge summary record"
+              fill
+              unoptimized
+              className="object-cover object-top transition-transform duration-300 hover:scale-105"
+            />
           </div>
           <div className="mt-3.5 flex items-center justify-between text-[13.5px] px-1">
             <span className="font-bold text-[#01091e] flex items-center gap-2">

@@ -7,6 +7,11 @@ import Image from "next/image";
 export function Footer() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [language, setLanguage] = useState<"EN" | "AR">("EN");
+
+  const toggleLanguage = () => {
+    setLanguage((prev) => (prev === "EN" ? "AR" : "EN"));
+  };
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,6 +127,11 @@ export function Footer() {
                   How It Works
                 </Link>
               </li>
+              <li>
+                <Link href="/#our-work" className="hover:text-white transition-colors">
+                  Platform Ecosystem
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -132,23 +142,23 @@ export function Footer() {
             </h5>
             <ul className="flex flex-col gap-2 font-sans text-[13px] text-[#BACFD7]" data-node-id="610:16828">
               <li>
-                <Link href="/#about" className="hover:text-white transition-colors" data-node-id="610:16830">
+                <Link href="/about" className="hover:text-white transition-colors" data-node-id="610:16830">
                   About Us
                 </Link>
               </li>
               <li>
                 <Link href="/#team" className="hover:text-white transition-colors" data-node-id="610:16832">
-                  Team
+                  Leadership Team
                 </Link>
               </li>
               <li>
-                <Link href="/#spark" className="hover:text-white transition-colors" data-node-id="610:16834">
+                <Link href="/spark" className="hover:text-white transition-colors" data-node-id="610:16834">
                   Founders Spark
                 </Link>
               </li>
               <li>
-                <Link href="/#awards" className="hover:text-white transition-colors" data-node-id="610:16836">
-                  Awards
+                <Link href="/awards" className="hover:text-white transition-colors" data-node-id="610:16836">
+                  Awards &amp; Recognition
                 </Link>
               </li>
             </ul>
@@ -171,7 +181,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/privacy#law151" className="hover:text-white transition-colors" data-node-id="610:16846">
+                <Link href="/data-protection" className="hover:text-white transition-colors" data-node-id="610:16846">
                   Data Protection (Law 151/2020)
                 </Link>
               </li>
@@ -185,13 +195,18 @@ export function Footer() {
             </h5>
             <ul className="flex flex-col gap-2 font-sans text-[13px] text-[#BACFD7]" data-node-id="610:16850">
               <li>
-                <Link href="/#contact" className="hover:text-white transition-colors" data-node-id="610:16852">
+                <Link href="/contact" className="hover:text-white transition-colors" data-node-id="610:16852">
                   Contact Us
                 </Link>
               </li>
               <li>
                 <Link href="/#faq" className="hover:text-white transition-colors" data-node-id="610:16854">
-                  FAQ
+                  FAQ &amp; Help Center
+                </Link>
+              </li>
+              <li>
+                <Link href="/auth/login" className="hover:text-white transition-colors">
+                  Account Sign In
                 </Link>
               </li>
             </ul>
@@ -203,51 +218,53 @@ export function Footer() {
               Official Contact
             </h5>
             <a
-              href="mailto:admin@pulseidegypt.com"
+              href="mailto:Admin@pulseideg.com"
               className="text-[13px] font-bold text-[#34D8E1] hover:underline font-sans"
               data-node-id="610:16859"
             >
-              admin@pulseidegypt.com
+              Admin@pulseideg.com
             </a>
             {/* Social Icons row matching Figma 610:16860 */}
             <div className="flex items-center gap-2 pt-2" data-node-id="610:16860">
               <a
-                href="https://facebook.com"
+                href="https://www.facebook.com/share/18GbF7rd25/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all"
-                aria-label="Facebook"
+                className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all hover:border-cyan-400"
+                aria-label="PulseID on Facebook"
                 data-node-id="610:16861"
               >
-                <Image src="/assets/fb.svg" alt="" width={16} height={16} unoptimized className="size-4" />
+                <Image src="/assets/fb.svg" alt="Facebook" width={16} height={16} unoptimized className="size-4" />
               </a>
               <a
-                href="https://linkedin.com"
+                href="https://www.linkedin.com/company/pulseid-tech/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all"
-                aria-label="LinkedIn"
+                className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all hover:border-cyan-400"
+                aria-label="PulseID on LinkedIn"
                 data-node-id="610:16862"
               >
-                <Image src="/assets/in.svg" alt="" width={16} height={16} unoptimized className="size-4" />
+                <Image src="/assets/in.svg" alt="LinkedIn" width={16} height={16} unoptimized className="size-4" />
               </a>
               <a
-                href="https://instagram.com"
+                href="https://www.instagram.com/pulseid.eg?evlk=b3hqdTYwam9qMGs1"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all"
-                aria-label="Instagram"
+                className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all hover:border-cyan-400"
+                aria-label="PulseID on Instagram"
                 data-node-id="610:16863"
               >
-                <Image src="/assets/ig.svg" alt="" width={16} height={16} unoptimized className="size-4" />
+                <Image src="/assets/ig.svg" alt="Instagram" width={16} height={16} unoptimized className="size-4" />
               </a>
               <a
-                href="mailto:admin@pulseidegypt.com"
-                className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all"
-                aria-label="Email admin"
+                href="mailto:Admin@pulseideg.com"
+                className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all hover:border-cyan-400"
+                aria-label="Email Admin"
                 data-node-id="610:16864"
               >
-                <Image src="/assets/tiktok.svg" alt="" width={16} height={16} unoptimized className="size-4" />
+                <svg className="size-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+                </svg>
               </a>
             </div>
           </div>
@@ -275,20 +292,23 @@ export function Footer() {
               •
             </span>
             <a
-              href="mailto:admin@pulseidegypt.com"
+              href="mailto:Admin@pulseideg.com"
               className="text-[#34D8E1] hover:underline"
               data-node-id="610:16876"
             >
-              admin@pulseidegypt.com
+              Admin@pulseideg.com
             </a>
           </div>
 
           <button
             type="button"
-            className="border border-[rgba(112,120,131,0.3)] rounded-[8px] px-[16px] py-[8px] text-[13px] text-[#BFC7D3] hover:text-white hover:border-white/50 transition-colors font-sans cursor-pointer shrink-0"
+            onClick={toggleLanguage}
+            className="border border-[rgba(112,120,131,0.3)] hover:border-cyan-400 bg-white/5 hover:bg-white/10 rounded-[8px] px-[16px] py-[8px] text-[13px] text-[#BFC7D3] hover:text-white transition-colors font-sans cursor-pointer shrink-0 flex items-center gap-2"
             data-node-id="610:16877"
+            aria-label="Switch interface language"
           >
-            <span data-node-id="610:16878">EN / العربية</span>
+            <span className="size-2 rounded-full bg-cyan-400" />
+            <span data-node-id="610:16878">{language === "EN" ? "EN / العربية" : "العربية / EN"}</span>
           </button>
         </div>
       </div>

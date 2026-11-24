@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 
 interface RoleCard {
   id: "doctor" | "patient" | "pharmacist";
@@ -184,14 +185,20 @@ export function ConnectsEveryoneSection() {
               </div>
 
               {/* Text content */}
-              <div className="absolute left-[260px] xl:left-[295px] right-[48px] top-1/2 -translate-y-1/2 flex flex-col gap-6 xl:gap-8 items-start">
+              <div className="absolute left-[260px] xl:left-[295px] right-[48px] top-1/2 -translate-y-1/2 flex flex-col gap-4 xl:gap-5 items-start">
                 <p className="font-sans font-medium text-[15px] xl:text-[16px] text-[#01091e] leading-relaxed">
                   {centerCard.description}
                 </p>
-                <div className="flex items-center gap-2">
-                  <span className="font-sans font-medium text-[16px] xl:text-[17px] text-[#01091e]">
+                <div className="flex flex-col gap-2.5 items-start">
+                  <span className="font-sans font-bold text-[16px] xl:text-[17px] text-[#02307d]">
                     {centerCard.role}
                   </span>
+                  <InteractiveHoverButton
+                    text={`Get Started as ${centerCard.id === "patient" ? "Patient" : centerCard.id === "doctor" ? "Doctor" : "Pharmacist"}`}
+                    href={`/auth/register?role=${centerCard.id}`}
+                    variant="primary"
+                    className="h-[38px] text-[13px] px-4 rounded-[8px] shadow-sm"
+                  />
                 </div>
               </div>
 
@@ -297,9 +304,17 @@ export function ConnectsEveryoneSection() {
                   <p className="font-sans font-medium text-[15px] text-[#01091e] leading-relaxed">
                     {centerCard.description}
                   </p>
-                  <span className="mt-4 font-sans font-medium text-[16px] text-[#01091e] block">
-                    {centerCard.role}
-                  </span>
+                  <div className="mt-4 flex flex-col gap-2.5 items-start">
+                    <span className="font-sans font-bold text-[16px] text-[#02307d] block">
+                      {centerCard.role}
+                    </span>
+                    <InteractiveHoverButton
+                      text={`Get Started as ${centerCard.id === "patient" ? "Patient" : centerCard.id === "doctor" ? "Doctor" : "Pharmacist"}`}
+                      href={`/auth/register?role=${centerCard.id}`}
+                      variant="primary"
+                      className="h-[38px] text-[13px] px-4 rounded-[8px]"
+                    />
+                  </div>
                 </div>
               </motion.div>
             </AnimatePresence>

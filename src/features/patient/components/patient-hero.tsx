@@ -126,7 +126,7 @@ export function PatientHero() {
               <div className="flex items-center gap-[8px]" data-node-id="299:4952">
                 {/* Facebook */}
                 <a
-                  href="https://facebook.com"
+                  href="https://www.facebook.com/share/18GbF7rd25/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#DDE7FF] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[rgba(192,202,227,0.25)] transition-colors"
@@ -147,7 +147,7 @@ export function PatientHero() {
 
                 {/* LinkedIn */}
                 <a
-                  href="https://linkedin.com"
+                  href="https://www.linkedin.com/company/pulseid-tech/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#DDE7FF] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[rgba(192,202,227,0.25)] transition-colors"
@@ -168,7 +168,7 @@ export function PatientHero() {
 
                 {/* Instagram */}
                 <a
-                  href="https://instagram.com"
+                  href="https://www.instagram.com/pulseid.eg?evlk=b3hqdTYwam9qMGs1"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#DDE7FF] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[rgba(192,202,227,0.25)] transition-colors"
