@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: Dockerfile
       target: runner
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://pulseid-api-566271518532.europe-west1.run.app
     container_name: pulseid-app
     restart: unless-stopped
     ports:
