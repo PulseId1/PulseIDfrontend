@@ -3,43 +3,57 @@
 import React from "react";
 import { History, Calendar } from "lucide-react";
 
-export function VisitHistoryTab() {
+export function VisitHistoryTab({ isDemo = false }: { readonly isDemo?: boolean }) {
+  if (!isDemo) {
+    return (
+      <div className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-8 text-center flex flex-col items-center gap-2">
+        <History className="size-6 text-[#078BDE] dark:text-[#34d8e1]" />
+        <h3 className="text-[16px] font-bold text-[#01091E] dark:text-[#fbfeff]">Visit History Unavailable</h3>
+        <p className="text-xs text-[#667085] dark:text-[#bacfd7] max-w-md">
+          No consultation visit timeline endpoint is exposed in Swagger v1 yet. Check Prescriptions &amp; Tests for live clinical records.
+        </p>
+      </div>
+    );
+  }
   const visits = [
     {
       id: "VIS-1028",
-      date: "28 Oct 2026",
+      date: "28 Oct 2026 • 10:30 AM",
+      meta: "VIS-1028 • Dr. Laila Mostafa • Dar Al Fouad Hospital",
       type: "In-person follow-up",
-      symptoms: "Periodic morning fatigue, elevated post-prandial blood glucose.",
-      diagnosis: "Type 2 Diabetes Mellitus • Routine monitoring",
+      symptoms: "Occasional fatigue; no increased thirst or frequent urination.",
+      diagnosis: "Type 2 diabetes mellitus • Vitamin D deficiency",
       clinicalNotes:
-        "HbA1c levels remain elevated at 7.2%. Adjusted Metformin dosage to 500mg BID. Recommended dietary referral.",
-      recommendations: "Repeat HbA1c in 3 months. Schedule dietary consultation.",
+        "Glucose control has improved. HbA1c 6.8%; BP 124/78 mmHg. Continue the current diabetes plan and begin vitamin D replacement.",
+      recommendations: "Continue daily glucose tracking. Repeat HbA1c and attend nutrition counseling.",
       nextAppointment: "28 Jan 2027 • 10:30 AM",
-      status: "Upcoming Follow-up",
+      footerNote: "Metformin continued • Cholecalciferol prescribed • HbA1c & nutrition referral requested",
     },
     {
       id: "VIS-0715",
-      date: "15 Jul 2026",
+      date: "15 Jul 2026 • 11:00 AM",
+      meta: "VIS-0715 • Dr. Laila Mostafa • Dar Al Fouad Hospital",
       type: "In-person follow-up",
-      symptoms: "Mild neck swelling, routine annual wellness review.",
-      diagnosis: "Thyroid Nodule Assessment • Benign appearance",
+      symptoms: "Fatigue improving; mild neck fullness reported.",
+      diagnosis: "Type 2 diabetes mellitus",
       clinicalNotes:
-        "Thyroid ultrasound confirmed stable 1.1cm nodule. TSH within normal limits. Continue annual observation.",
-      recommendations: "Annual routine endocrine check. Re-check ultrasound in 12 months.",
-      nextAppointment: "Completed",
-      status: "Completed",
+        "Home glucose readings are improving. Metformin is well tolerated. Thyroid ultrasound requested for reported neck fullness; no palpable nodule.",
+      recommendations: "Continue metformin and balanced meals. Complete the thyroid ultrasound before the next review.",
+      nextAppointment: "28 Oct 2026 • 10:30 AM",
+      footerNote: "Thyroid ultrasound requested • Completed 22 Jul 2026; no abnormality reported",
     },
     {
       id: "VIS-0408",
-      date: "8 Apr 2026",
+      date: "8 Apr 2026 • 09:00 AM",
+      meta: "VIS-0408 • Dr. Laila Mostafa • Dar Al Fouad Hospital",
       type: "Initial consultation",
-      symptoms: "Initial referral from General Practice for metabolic assessment.",
-      diagnosis: "Pre-diabetes / Early Type 2 Diabetes",
+      symptoms: "Increased thirst, frequent urination, and persistent fatigue.",
+      diagnosis: "Type 2 diabetes mellitus — first diagnosis",
       clinicalNotes:
-        "Initiated lifestyle modifications and baseline metabolic panel. Patient educated on carb counting and medication titration.",
-      recommendations: "Follow up in 3 months with repeat labs and fasting blood sugar diary.",
-      nextAppointment: "Completed",
-      status: "Completed",
+        "HbA1c 7.4% and fasting glucose 148 mg/dL reviewed. Discussed diagnosis, medication use, nutrition, and home glucose monitoring.",
+      recommendations: "Start metformin with meals. Record fasting glucose daily and return in three months.",
+      nextAppointment: "15 Jul 2026 • 11:00 AM",
+      footerNote: "Metformin prescribed • Home glucose monitoring explained",
     },
   ];
 
@@ -48,98 +62,109 @@ export function VisitHistoryTab() {
       {/* Section heading matching Figma Node 583:5640 */}
       <div className="flex items-start justify-between gap-[12px] min-h-[56px]" data-node-id="583:5640">
         <div className="flex items-start gap-[12px]">
-          <div className="size-[23px] text-[#078BDE] shrink-0 mt-1" data-node-id="583:5641">
+          <div className="size-[23px] text-[#078BDE] dark:text-[#34d8e1] shrink-0 mt-1" data-node-id="583:5641">
             <History className="size-[23px]" />
           </div>
           <div className="flex flex-col gap-[6px] text-left" data-node-id="583:5643">
-            <h2 className="text-[24px] font-bold text-[#01091E] font-heading leading-[1.25]">
+            <h2 className="text-[24px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-[1.25]">
               Visit History
             </h2>
-            <p className="text-[13px] font-normal text-[#41474F] font-sans leading-[1.5]">
-              A chronological record of every in-person consultation and clinical follow-up.
+            <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans leading-[1.5]">
+              Your complete consultation timeline with Dr. Laila Mostafa. Newest visits first.
             </p>
           </div>
         </div>
-        <div className="bg-[#EFF8FE] px-[12px] py-[5px] rounded-[100px] shrink-0" data-node-id="583:5646">
-          <span className="text-[13px] font-bold text-[#02307D] leading-normal">
+        <div className="bg-[#EFF8FE] dark:bg-[#078bde]/15 px-[12px] py-[5px] rounded-[100px] shrink-0" data-node-id="583:5646">
+          <span className="text-[13px] font-bold text-[#02307D] dark:text-[#7cc1f3] leading-normal">
             {visits.length}
           </span>
         </div>
       </div>
 
-      {/* Chronological Visit Timeline (Figma Node 583:5648) */}
+      {/* Chronological Visit Timeline with Left Vertical Rail (Figma Node 583:5648) */}
       <div className="flex flex-col gap-[20px] w-full" data-node-id="583:5648">
         {visits.map((v, idx) => (
-          <div
-            key={v.id}
-            className="bg-white border border-[#D8DFEB] rounded-[8px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col gap-[16px] text-left w-full"
-            data-node-id={`583:${5649 + idx * 29}`}
-          >
-            {/* Header: Date + Badge + Ref ID */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#D8DFEB]">
-              <div className="flex items-center gap-[12px]">
-                <span className="text-[16px] font-bold text-[#01091E] font-heading">
-                  {v.date}
-                </span>
-                <span className="bg-[#EFF8FE] text-[#02307D] text-[12px] font-semibold px-[10px] py-[3px] rounded-[100px]">
+          <div key={v.id} className="relative flex items-stretch gap-5" data-node-id={`583:${5649 + idx * 29}`}>
+            {/* Left Blue Timeline Rail */}
+            <div className="hidden sm:flex flex-col items-center pt-5 shrink-0" data-node-id="583:5650">
+              <span className="size-[11px] rounded-full bg-[#078BDE] ring-4 ring-[#EFF8FE] dark:ring-[#078bde]/20 shrink-0 z-10" />
+              {idx < visits.length - 1 && (
+                <span className="w-[2px] flex-1 bg-[#B8DDFB] dark:bg-[#078bde]/30 mt-2 -mb-9" />
+              )}
+            </div>
+
+            <div className="flex-1 bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col gap-[16px] text-left w-full">
+              {/* Header: Date + Meta + Type Pill */}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[17px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading">
+                    {v.date}
+                  </span>
+                  <span className="text-[11px] text-[#667085] dark:text-[#8b8b8b] font-medium">
+                    {v.meta}
+                  </span>
+                </div>
+                <span className="bg-[#EFF8FE] dark:bg-[#078bde]/15 text-[#02307D] dark:text-[#7cc1f3] text-[12px] font-semibold px-[12px] py-[4px] rounded-[100px]">
                   {v.type}
                 </span>
               </div>
-              <span className="text-[11px] font-mono text-[#667085] font-medium">
-                {v.id}
-              </span>
-            </div>
 
-            {/* Symptoms & Diagnosis */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
-              <div className="flex flex-col gap-[3px]">
-                <span className="text-[11px] font-bold text-[#667085] uppercase tracking-wider font-sans">
-                  RECORDED SYMPTOMS
-                </span>
-                <p className="text-[13px] text-[#41474F] font-normal leading-[1.5]">
-                  {v.symptoms}
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-[3px]">
-                <span className="text-[11px] font-bold text-[#667085] uppercase tracking-wider font-sans">
-                  DIAGNOSIS
-                </span>
-                <p className="text-[13px] text-[#01091E] font-semibold leading-[1.5]">
-                  {v.diagnosis}
-                </p>
-              </div>
-            </div>
-
-            {/* Clinical Notes */}
-            <div className="flex flex-col gap-[3px] bg-[#F5F8FC] p-[14px] rounded-[6px] border border-[#D8DFEB]/60">
-              <span className="text-[11px] font-bold text-[#667085] uppercase tracking-wider font-sans">
-                CLINICAL NOTES
-              </span>
-              <p className="text-[13px] text-[#41474F] font-normal leading-[1.6]">
-                {v.clinicalNotes}
-              </p>
-            </div>
-
-            {/* Recommendations & Next Appointment */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px] pt-1">
-              <div className="flex flex-col gap-[3px]">
-                <span className="text-[11px] font-bold text-[#667085] uppercase tracking-wider font-sans">
-                  FOLLOW-UP RECOMMENDATIONS
-                </span>
-                <p className="text-[13px] text-[#41474F] font-normal leading-[1.5]">
-                  {v.recommendations}
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-[3px]">
-                <span className="text-[11px] font-bold text-[#667085] uppercase tracking-wider font-sans">
-                  NEXT APPOINTMENT
-                </span>
-                <div className="flex items-center gap-[6px] text-[13px] font-semibold text-[#02307D]">
-                  <Calendar className="size-[14px] text-[#078BDE]" />
-                  <span>{v.nextAppointment}</span>
+              {/* Symptoms & Diagnosis */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
+                <div className="flex flex-col gap-[4px]">
+                  <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider font-sans">
+                    RECORDED SYMPTOMS
+                  </span>
+                  <p className="text-[13px] text-[#01091E] dark:text-[#fbfeff] font-semibold leading-[1.5]">
+                    {v.symptoms}
+                  </p>
                 </div>
+
+                <div className="flex flex-col gap-[4px]">
+                  <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider font-sans">
+                    DIAGNOSIS
+                  </span>
+                  <p className="text-[13px] text-[#01091E] dark:text-[#fbfeff] font-semibold leading-[1.5]">
+                    {v.diagnosis}
+                  </p>
+                </div>
+              </div>
+
+              {/* Clinical Notes */}
+              <div className="flex flex-col gap-[4px] bg-[#F5F8FC] dark:bg-[#2b2b2b] p-[14px] rounded-[8px]">
+                <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider font-sans">
+                  CLINICAL NOTES
+                </span>
+                <p className="text-[13px] text-[#41474F] dark:text-[#bacfd7] font-normal leading-[1.6]">
+                  {v.clinicalNotes}
+                </p>
+              </div>
+
+              {/* Recommendations & Next Appointment */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px] pt-1">
+                <div className="flex flex-col gap-[4px]">
+                  <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider font-sans">
+                    FOLLOW-UP RECOMMENDATIONS
+                  </span>
+                  <p className="text-[13px] text-[#41474F] dark:text-[#bacfd7] font-normal leading-[1.5]">
+                    {v.recommendations}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-[4px]">
+                  <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider font-sans">
+                    NEXT APPOINTMENT
+                  </span>
+                  <div className="flex items-center gap-[6px] text-[13px] font-bold text-[#02307D] dark:text-[#7cc1f3]">
+                    <Calendar className="size-[14px] text-[#078BDE] dark:text-[#34d8e1] sm:hidden" />
+                    <span>{v.nextAppointment}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Summary Footer Line */}
+              <div className="pt-3 border-t border-[#E6ECF5] dark:border-[#292b2f] text-[12px] text-[#667085] dark:text-[#8b8b8b]">
+                {v.footerNote}
               </div>
             </div>
           </div>

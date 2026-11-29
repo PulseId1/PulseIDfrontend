@@ -29,12 +29,13 @@ export default function PatientProfilePage() {
     handleAddEmergencyContact,
     handleUpdateEmergencyContact,
     handleDeleteEmergencyContact,
+    contactError,
   } = usePatientProfile();
 
   const patientIdentity = mapProfileToPatientIdentity(profile, isDemo);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBFEFF] text-slate-900 selection:bg-[#0080DF]/30 selection:text-[#0080DF]">
+    <div className="min-h-screen flex flex-col bg-[#FBFEFF] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] selection:bg-[#0080DF]/30 selection:text-[#0080DF] transition-colors">
       {/* 1. Header Navigation matching Figma Node 353:10098 (Desktop) & 364:4446 (Mobile) */}
       <PatientNavbar />
 
@@ -42,10 +43,10 @@ export default function PatientProfilePage() {
       <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 flex flex-col gap-6 lg:gap-8">
         {/* Page Introduction matching Figma Node 299:6581 */}
         <div className="flex flex-col gap-1.5 text-left">
-          <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#01091E] tracking-tight font-heading">
+          <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#01091E] dark:text-[#fbfeff] tracking-tight font-heading">
             Patient Information
           </h1>
-          <p className="text-sm sm:text-base text-[#41474F] leading-normal font-sans">
+          <p className="text-sm sm:text-base text-[#41474F] dark:text-[#bacfd7] leading-normal font-sans">
             Manage your personal details and emergency contact information securely.
           </p>
         </div>
@@ -64,9 +65,16 @@ export default function PatientProfilePage() {
           <ContactInfoCard profile={profile} />
         </div>
 
+        {contactError && !isDemo && (
+          <div className="bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 rounded-[10px] px-4 py-3 text-xs sm:text-sm text-amber-800 dark:text-amber-300 font-medium">
+            {contactError}
+          </div>
+        )}
+
         {/* Emergency Contact Section matching Exact Figma Node 299:6649 */}
         <EmergencyContactSection
           emergencyContacts={profile.emergencyContacts}
+          isDemo={isDemo}
           onAddContact={() => setIsAddContactModalOpen(true)}
           onEditContact={(contact) => setEditingContact(contact)}
           onDeleteContact={handleDeleteEmergencyContact}

@@ -138,37 +138,37 @@ export function PatientHealthInfoModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
       <div
-        className="w-full sm:max-w-2xl bg-white rounded-t-[28px] sm:rounded-[24px] max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl border border-slate-100 flex flex-col gap-6 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
+        className="w-full sm:max-w-2xl bg-white dark:bg-[#3f4042] rounded-t-[28px] sm:rounded-[24px] max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col gap-6 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
         data-node-id="299:5297"
       >
         {/* Mobile Drag Indicator matching Figma 365:1747 */}
-        <div className="sm:hidden w-12 h-1.5 bg-slate-300 rounded-full mx-auto -mt-2 mb-2 shrink-0" />
+        <div className="sm:hidden w-12 h-1.5 bg-slate-300 dark:bg-[#4b5563] rounded-full mx-auto -mt-2 mb-2 shrink-0" />
 
         {/* Modal Header */}
-        <div className="flex items-start justify-between border-b border-slate-100 pb-4">
+        <div className="flex items-start justify-between border-b border-slate-100 dark:border-[#292b2f] pb-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <h2 className="text-xl sm:text-2xl font-bold text-[#01091E] font-heading">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#01091E] dark:text-[#fbfeff] font-heading">
                 Patient Health Information
               </h2>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                 submissionStatus === "submitted"
-                  ? "bg-emerald-100 text-emerald-800"
-                  : "bg-slate-100 text-slate-700"
+                  ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+                  : "bg-slate-100 dark:bg-[#2b2b2b] text-slate-700 dark:text-[#bacfd7]"
               }`}>
                 {submissionStatus === "submitted" ? "Submitted" : "Pending Submission"}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-[#41474F] mt-1 font-sans">
+            <p className="text-xs sm:text-sm text-[#41474F] dark:text-[#bacfd7] mt-1 font-sans">
               Update and manage your medical details easily.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition-colors cursor-pointer"
+            className="text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#fbfeff] p-1 rounded-lg transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -177,21 +177,21 @@ export function PatientHealthInfoModal({
 
         {/* Validation Error Banner */}
         {validationError && (
-          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2 animate-in fade-in">
-            <span className="font-bold text-red-600">✕</span>
+          <div className="p-3.5 rounded-xl bg-red-50 dark:bg-rose-950/60 border border-red-200 dark:border-rose-800/60 text-red-700 dark:text-rose-300 text-xs flex items-center gap-2 animate-in fade-in">
+            <span className="font-bold text-red-600 dark:text-rose-400">✕</span>
             <span>{validationError}</span>
           </div>
         )}
 
         {/* AI Clinical Validation Status Banner */}
-        <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-900 text-[11px] sm:text-xs flex items-start gap-2.5">
-          <span className="font-bold text-amber-600 shrink-0 mt-0.5">ℹ</span>
+        <div className="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-[11px] sm:text-xs flex items-start gap-2.5">
+          <span className="font-bold text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">ℹ</span>
           <div className="space-y-0.5">
-            <p className="font-semibold text-amber-950">
+            <p className="font-semibold text-amber-950 dark:text-amber-100">
               AI Clinical Validation: Pending (Backend AI Validation Service Contract Required)
             </p>
-            <p className="text-amber-800/90 leading-relaxed">
-              Standard demographic and clinical fields are validated locally before profile synchronization. Automated AI contraindication extraction and verification are classified as <code className="font-mono bg-amber-100/80 px-1 rounded text-[10px]">BACKEND_UNSUPPORTED</code> in API v1 and await a backend service contract.
+            <p className="text-amber-800/90 dark:text-amber-200/90 leading-relaxed">
+              Standard demographic and clinical fields are validated locally before profile synchronization. Automated AI contraindication extraction and verification are classified as <code className="font-mono bg-amber-100/80 dark:bg-amber-900/60 px-1 rounded text-[10px]">BACKEND_UNSUPPORTED</code> in API v1 and await a backend service contract.
             </p>
           </div>
         </div>
@@ -201,7 +201,7 @@ export function PatientHealthInfoModal({
           {/* Row 1: Date of Birth & Blood Type */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#02307D] uppercase tracking-wider mb-2 font-sans">
+              <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
                 Date of Birth
               </label>
               <div className="relative">
@@ -209,20 +209,20 @@ export function PatientHealthInfoModal({
                   type="date"
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-800 dark:text-[#fbfeff] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#02307D] uppercase tracking-wider mb-2 font-sans">
+              <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
                 Blood Type
               </label>
               <div className="relative">
                 <select
                   value={bloodType}
                   onChange={(e) => setBloodType(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-slate-800 text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-800 dark:text-[#fbfeff] text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
                 >
                   <option value="O+ (Positive)">O+ (Positive)</option>
                   <option value="O- (Negative)">O- (Negative)</option>
@@ -233,14 +233,14 @@ export function PatientHealthInfoModal({
                   <option value="AB+ (Positive)">AB+ (Positive)</option>
                   <option value="AB- (Negative)">AB- (Negative)</option>
                 </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-3.5 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-slate-400 dark:text-[#8b8b8b] absolute right-3 top-3.5 pointer-events-none" />
               </div>
             </div>
           </div>
 
           {/* Section: Chronic Conditions */}
           <div>
-            <label className="block text-xs font-semibold text-[#02307D] uppercase tracking-wider mb-2 font-sans">
+            <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
               Chronic Conditions
             </label>
             <div className="flex gap-2 mb-2.5">
@@ -255,12 +255,12 @@ export function PatientHealthInfoModal({
                     handleAddCondition(e);
                   }
                 }}
-                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-800 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
               />
               <button
                 type="button"
                 onClick={handleAddCondition}
-                className="px-4 py-2.5 bg-[#EAEDF6] hover:bg-[#DCE3F3] text-[#02307D] font-bold text-sm rounded-xl transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
+                className="px-4 py-2.5 bg-[#EAEDF6] dark:bg-[#078bde]/20 hover:bg-[#DCE3F3] dark:hover:bg-[#078bde]/30 text-[#02307D] dark:text-[#7cc1f3] font-bold text-sm rounded-xl transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add
@@ -270,13 +270,13 @@ export function PatientHealthInfoModal({
               {chronicConditions.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-[#00609B] text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 dark:bg-[#078bde]/15 border border-sky-200 dark:border-[#078bde]/30 text-[#00609B] dark:text-[#7cc1f3] text-xs font-semibold"
                 >
                   {item}
                   <button
                     type="button"
                     onClick={() => handleRemoveCondition(item)}
-                    className="hover:text-red-600 transition-colors cursor-pointer"
+                    className="hover:text-red-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -287,7 +287,7 @@ export function PatientHealthInfoModal({
 
           {/* Section: Allergies */}
           <div>
-            <label className="block text-xs font-semibold text-[#02307D] uppercase tracking-wider mb-2 font-sans">
+            <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
               Allergies
             </label>
             <div className="flex gap-2 mb-2.5">
@@ -302,12 +302,12 @@ export function PatientHealthInfoModal({
                     handleAddAllergy(e);
                   }
                 }}
-                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-800 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
               />
               <button
                 type="button"
                 onClick={handleAddAllergy}
-                className="px-4 py-2.5 bg-[#EAEDF6] hover:bg-[#DCE3F3] text-[#02307D] font-bold text-sm rounded-xl transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
+                className="px-4 py-2.5 bg-[#EAEDF6] dark:bg-[#078bde]/20 hover:bg-[#DCE3F3] dark:hover:bg-[#078bde]/30 text-[#02307D] dark:text-[#7cc1f3] font-bold text-sm rounded-xl transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add
@@ -317,13 +317,13 @@ export function PatientHealthInfoModal({
               {allergies.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-[#BA1A1A] text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-[#BA1A1A] dark:text-rose-300 text-xs font-semibold"
                 >
                   {item}
                   <button
                     type="button"
                     onClick={() => handleRemoveAllergy(item)}
-                    className="hover:text-red-700 transition-colors cursor-pointer"
+                    className="hover:text-red-700 dark:hover:text-rose-200 transition-colors cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -334,7 +334,7 @@ export function PatientHealthInfoModal({
 
           {/* Section: Current Medications */}
           <div>
-            <label className="block text-xs font-semibold text-[#02307D] uppercase tracking-wider mb-2 font-sans">
+            <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
               Current Medications
             </label>
             <div className="flex gap-2 mb-2.5">
@@ -349,12 +349,12 @@ export function PatientHealthInfoModal({
                     handleAddMedication(e);
                   }
                 }}
-                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-800 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
               />
               <button
                 type="button"
                 onClick={handleAddMedication}
-                className="px-4 py-2.5 bg-[#EAEDF6] hover:bg-[#DCE3F3] text-[#02307D] font-bold text-sm rounded-xl transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
+                className="px-4 py-2.5 bg-[#EAEDF6] dark:bg-[#078bde]/20 hover:bg-[#DCE3F3] dark:hover:bg-[#078bde]/30 text-[#02307D] dark:text-[#7cc1f3] font-bold text-sm rounded-xl transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add
@@ -364,13 +364,13 @@ export function PatientHealthInfoModal({
               {medications.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs font-semibold"
                 >
                   {item}
                   <button
                     type="button"
                     onClick={() => handleRemoveMedication(item)}
-                    className="hover:text-red-600 transition-colors cursor-pointer"
+                    className="hover:text-red-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -381,7 +381,7 @@ export function PatientHealthInfoModal({
 
           {/* Section: Previous Medical History */}
           <div>
-            <label className="block text-xs font-semibold text-[#02307D] uppercase tracking-wider mb-2 font-sans">
+            <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
               Previous Medical History
             </label>
             <textarea
@@ -389,17 +389,17 @@ export function PatientHealthInfoModal({
               placeholder="Enter previous medical conditions or relevant history."
               value={medicalHistory}
               onChange={(e) => setMedicalHistory(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-800 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
             />
           </div>
         </div>
 
         {/* Modal Footer Actions matching Figma 299:5389 & 299:5394 */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-[#292b2f]">
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors cursor-pointer"
+            className="px-6 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] text-slate-700 dark:text-[#bacfd7] font-semibold text-sm hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
           >
             Cancel
           </button>

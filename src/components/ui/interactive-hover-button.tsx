@@ -29,16 +29,16 @@ export const InteractiveHoverButton = React.forwardRef<
   ) => {
     const label = children || text;
 
-    // Theme variations tailored for PulseID light mode & hero accents
+    // Theme variations tailored for PulseID light & dark mode & hero accents
     const variantStyles = {
       primary:
         "border-[#078bde] bg-[#078bde] text-white hover:border-[#02307d] shadow-md shadow-[#078bde]/20",
       light:
-        "border-[#dde7ff] bg-white text-[#02307d] hover:border-[#078bde] shadow-sm",
+        "border-[#dde7ff] dark:border-[#292b2f] bg-white dark:bg-[#3f4042] text-[#02307d] dark:text-[#fbfeff] hover:border-[#078bde] shadow-sm",
       white:
         "border-white/40 bg-white/10 backdrop-blur-md text-white hover:border-white shadow-lg",
       outline:
-        "border-[#02307d] bg-transparent text-[#02307d] hover:border-[#078bde]",
+        "border-[#02307d] dark:border-[#078bde] bg-transparent text-[#02307d] dark:text-[#fbfeff] hover:border-[#078bde]",
     }[variant];
 
     const dotStyles = {

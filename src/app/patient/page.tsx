@@ -17,7 +17,7 @@ export const metadata = {
 export default function PatientHomePage() {
   return (
     <div
-      className="min-h-screen flex flex-col bg-[#FBFEFF] text-slate-900 selection:bg-[#078BDE]/30 selection:text-[#078BDE]"
+      className="min-h-screen flex flex-col bg-[#FBFEFF] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] selection:bg-[#078BDE]/30 selection:text-[#078BDE] transition-colors"
       data-node-id="299:4931"
       data-name="Home Patient ff"
     >

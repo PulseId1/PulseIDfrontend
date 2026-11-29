@@ -8,6 +8,13 @@ export interface ValidationResult {
 }
 
 /**
+ * Validates Egyptian 11-digit mobile numbers (010, 011, 012, 015).
+ */
+export function isEgyptianMobile(phone: string): boolean {
+  return /^01[0125]\d{8}$/.test(phone.trim());
+}
+
+/**
  * Validates mobile phone number against selected country specifications
  */
 export function validatePhoneNumber(

@@ -51,23 +51,19 @@ public/refrence
 scratch/
 *.tsbuildinfo
 
-# Local agent configuration
+# Local agent & editor configuration
 .agents/
+.vscode/
 
-# Temporary local inspection, dump, and capture scripts
-scripts/analyze-*
-scripts/approve-*
-scripts/capture-*
-scripts/copy-*
-scripts/download-*
-scripts/dump-*
-scripts/find-*
-scripts/get-*
-scripts/inspect-*
-scripts/list-*
-scripts/parse-*
-scripts/update-*
-scripts/verify-*
+# Development audits, backend handoff, database seeding docs, and audit tests
+docs/backend-audit/
+docs/backend-handoff/
+docs/database/
+docs/full-audit/
+tests/audit/
+
+# Temporary local inspection, dump, capture, and seed scripts
+scripts/*
+!scripts/generate-previews.mjs
+!scripts/test-demo-e2e.mjs
 !scripts/verify-http-routes.mjs
-scripts/*.py
-scripts/*.xml

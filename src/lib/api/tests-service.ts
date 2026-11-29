@@ -10,7 +10,7 @@ import { LabTestsDTO, RadiologyTestsDTO, PaginatedResult } from "./types";
 
 export class LabTestsService {
   /**
-   * Fetches laboratory tests with optional patientId or doctorId filter.
+   * Fetches laboratory tests for a patient (Swagger v2 requires top-level PatientId).
    * Endpoint: GET /api/v1/LabTests/GetAll
    */
   static async getAll(
@@ -19,26 +19,24 @@ export class LabTestsService {
     pageNumber: number = 1,
     pageSize: number = 20
   ): Promise<PaginatedResult<LabTestsDTO>> {
+    if (!patientId || !patientId.trim()) {
+      return { pageNumber, pageSize, totalCount: 0, result: [] };
+    }
     const params = new URLSearchParams({
       PageNumber: String(pageNumber),
       PageSize: String(pageSize),
+      PatientId: patientId.trim(),
     });
 
-    if (patientId && patientId.trim()) {
-      params.append("Filter.PatientId", patientId.trim());
-    }
+    const response = await apiClient.get<PaginatedResult<LabTestsDTO>>(
+      `/api/v1/LabTests/GetAll?${params.toString()}`
+    );
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    let filtered = (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim());
     if (doctorId && doctorId.trim()) {
-      params.append("Filter.DoctorId", doctorId.trim());
+      filtered = filtered.filter((r) => r.doctorId === doctorId.trim());
     }
-
-    try {
-      const response = await apiClient.get<PaginatedResult<LabTestsDTO>>(
-        `/api/v1/LabTests/GetAll?${params.toString()}`
-      );
-      return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
-    } catch {
-      return { pageNumber, pageSize, totalCount: 0, result: [] };
-    }
+    return { ...data, result: filtered };
   }
 
   static async getById(id: number): Promise<LabTestsDTO | null> {
@@ -100,7 +98,7 @@ export class LabTestsService {
 
 export class RadiologyTestsService {
   /**
-   * Fetches radiology tests with optional patientId or doctorId filter.
+   * Fetches radiology tests for a patient (Swagger v2 requires top-level PatientId).
    * Endpoint: GET /api/v1/RadiologyTests/GetAll
    */
   static async getAll(
@@ -109,26 +107,24 @@ export class RadiologyTestsService {
     pageNumber: number = 1,
     pageSize: number = 20
   ): Promise<PaginatedResult<RadiologyTestsDTO>> {
+    if (!patientId || !patientId.trim()) {
+      return { pageNumber, pageSize, totalCount: 0, result: [] };
+    }
     const params = new URLSearchParams({
       PageNumber: String(pageNumber),
       PageSize: String(pageSize),
+      PatientId: patientId.trim(),
     });
 
-    if (patientId && patientId.trim()) {
-      params.append("Filter.PatientId", patientId.trim());
-    }
+    const response = await apiClient.get<PaginatedResult<RadiologyTestsDTO>>(
+      `/api/v1/RadiologyTests/GetAll?${params.toString()}`
+    );
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    let filtered = (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim());
     if (doctorId && doctorId.trim()) {
-      params.append("Filter.DoctorId", doctorId.trim());
+      filtered = filtered.filter((r) => r.doctorId === doctorId.trim());
     }
-
-    try {
-      const response = await apiClient.get<PaginatedResult<RadiologyTestsDTO>>(
-        `/api/v1/RadiologyTests/GetAll?${params.toString()}`
-      );
-      return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
-    } catch {
-      return { pageNumber, pageSize, totalCount: 0, result: [] };
-    }
+    return { ...data, result: filtered };
   }
 
   static async getById(id: number): Promise<RadiologyTestsDTO | null> {

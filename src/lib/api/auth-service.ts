@@ -4,12 +4,9 @@
  * Implements real backend communication for Login and Registration via the centralized ApiClient.
  *
  * Ground Rules:
- * - Single centralized login endpoint: POST /api/v1/Users/Login for ALL user roles.
+ * - Single centralized login endpoint: POST /api/v1/Users/Login for ALL user roles (requires loginType: 1|2|3).
  * - Role is derived from backend response (typeId 1 = patient, 2 = doctor, 3 = pharmacist).
- * - Registration endpoints are role-specific:
- *   - Patient: POST /api/v1/Patient/Create (application/json)
- *   - Doctor: POST /api/v1/Doctor/Create (multipart/form-data, TypeId: 2)
- *   - Pharmacist: POST /api/v1/Doctor/Create (multipart/form-data, TypeId: 3)
+ * - Registration endpoint: POST /api/v1/Registration/Registration (multipart/form-data for all roles; legacy /Patient/Create removed in v2).
  * - NO mock token generation or fake fallbacks.
  */
 
@@ -30,8 +27,11 @@ export interface RegisterFormPayload {
   password: string;
   nationalId: string;
   phone: string;
+  birthDate?: string;
   gender: "male" | "female";
+  bloodTypeId?: number;
   country: string;
+  countryId?: number;
   state: string;
   city: string;
   address?: string;
@@ -82,9 +82,12 @@ export const AuthService = {
    */
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
     try {
+      const loginType =
+        credentials.loginType ?? mapRoleToTypeId(credentials.role);
       const response = await apiClient.post<Record<string, unknown>>(
         "/api/v1/Users/Login",
         {
+          loginType,
           userName: credentials.userName,
           password: credentials.password,
         },
@@ -113,7 +116,7 @@ export const AuthService = {
         };
       }
 
-      // Extract role strictly from backend response properties; do NOT trust client-selected role
+      // Extract role & user identity directly from data envelope (backend returns user fields on data, not data.user)
       const dataObj = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
       const resultObj = typeof dataObj.result === "object" && dataObj.result !== null ? (dataObj.result as Record<string, unknown>) : {};
       const userObj = typeof dataObj.user === "object" && dataObj.user !== null ? (dataObj.user as Record<string, unknown>) : {};
@@ -121,14 +124,38 @@ export const AuthService = {
       const candidateTypeId =
         (dataObj.typeId as number | undefined) ??
         (userObj.typeId as number | undefined) ??
-        (resultObj.typeId as number | undefined);
+        (resultObj.typeId as number | undefined) ??
+        loginType;
+
+      const resolvedId =
+        (userObj.id as string | undefined) ||
+        (dataObj.userId as string | undefined) ||
+        (dataObj.id as string | undefined) ||
+        (resultObj.userId as string | undefined) ||
+        (resultObj.id as string | undefined);
+
+      const resolvedUser: UserAddUpdateDTO | undefined =
+        Object.keys(userObj).length > 0
+          ? (userObj as unknown as UserAddUpdateDTO)
+          : resolvedId || dataObj.nameEn || dataObj.email || dataObj.userName
+          ? {
+              id: resolvedId,
+              userId: (dataObj.userId as string | undefined) ?? resolvedId,
+              nameEn: (dataObj.nameEn as string | undefined) ?? null,
+              nameAr: (dataObj.nameAr as string | undefined) ?? null,
+              email: (dataObj.email as string | undefined) ?? null,
+              phone: (dataObj.phone as string | undefined) ?? null,
+              userName: (dataObj.userName as string | undefined) ?? credentials.userName,
+              typeId: candidateTypeId,
+            }
+          : undefined;
 
       const backendRole = mapTypeIdToRole(candidateTypeId);
 
       return {
         success: true,
         token,
-        user: (dataObj.user as UserAddUpdateDTO) || undefined,
+        user: resolvedUser,
         role: backendRole,
       };
     } catch (err: unknown) {
@@ -149,48 +176,56 @@ export const AuthService = {
 
   /**
    * Real Backend Patient Registration
-   * Endpoint: POST /api/v1/Patient/Create
-   *
-   * Submits UserAddUpdateDTO with typeId: 1 (Patient).
-   * Note: Required clinical array collections are passed as [] to satisfy ASP.NET model validation.
-   * bloodTypeId is intentionally undefined unless mapped to a confirmed backend record.
+   * Endpoint: POST /api/v1/Registration/Registration (multipart/form-data, TypeId: 1)
+   * Note: Legacy POST /api/v1/Patient/Create was removed (404) in Swagger v2.
    */
   async registerPatient(formData: Omit<RegisterFormPayload, "role">): Promise<AuthResponse> {
-    const payload: UserAddUpdateDTO = {
-      id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `usr-${Date.now()}`,
-      nameEn: formData.fullName,
-      nameAr: formData.fullName,
-      email: formData.email,
-      phone: formData.phone,
-      password: formData.password,
-      userName: formData.phone || formData.email,
-      nationalId: formData.nationalId,
-      genderTypeId: formData.gender === "male" ? 1 : 2,
-      typeId: 1, // Patient
-      address: formData.address || `${formData.city}, ${formData.state}, ${formData.country}`,
-      birthDate: "1994-05-12T00:00:00.000Z",
-      bloodTypeId: undefined, // Do not submit unseeded fallback IDs
-      allergyMenu: [],
-      chronicDiseases: [],
-      currentMedications: [],
-      pastMedicalHistory: [],
-      previousSurgicalProcedures: [],
-    };
+    const fd = new FormData();
+    const dob = formData.birthDate
+      ? formData.birthDate.includes("T")
+        ? formData.birthDate
+        : `${formData.birthDate}T00:00:00.000Z`
+      : "1995-01-01T00:00:00.000Z";
+
+    fd.append("NameEn", formData.fullName);
+    fd.append("NameAr", formData.fullName);
+    fd.append("BirthDate", dob);
+    fd.append("GenderTypeId", String(formData.gender === "male" ? 1 : 2));
+    fd.append("TypeId", "1"); // Patient
+    fd.append("Email", formData.email);
+    fd.append("NationalId", formData.nationalId);
+    fd.append("Address", formData.address || `${formData.city}, ${formData.state}, ${formData.country}`);
+    fd.append("Phone", formData.phone);
+    // Align UserName with phone for loginType=1 compatibility
+    fd.append("UserName", formData.phone || formData.email);
+    fd.append("Password", formData.password);
+
+    if (typeof formData.bloodTypeId === "number" && formData.bloodTypeId > 0) {
+      fd.append("BloodTypeId", String(formData.bloodTypeId));
+    }
+    if (typeof formData.countryId === "number" && formData.countryId > 0) {
+      fd.append("CountryId", String(formData.countryId));
+    }
+    if (typeof formData.stateId === "number" && formData.stateId > 0) {
+      fd.append("StateId", String(formData.stateId));
+    }
+    if (typeof formData.cityId === "number" && formData.cityId > 0) {
+      fd.append("CityId", String(formData.cityId));
+    }
 
     try {
-      const response = await apiClient.post<Record<string, unknown>>(
-        "/api/v1/Patient/Create",
-        payload,
-        { skipAuth: true }
+      const response = await apiClient.post<UserAddUpdateDTO & { token?: string }>(
+        "/api/v1/Registration/Registration",
+        fd,
+        { skipAuth: true, timeoutMs: 25000 }
       );
 
       const data = response.data;
-      const token = typeof data === "string" ? data : (data?.token as string | undefined);
-
+      // Registration must remain strictly unauthenticated; never expose or persist tokens here.
       return {
         success: true,
-        token,
-        user: payload,
+        token: undefined,
+        user: typeof data === "object" && data !== null ? data : undefined,
         role: "patient",
       };
     } catch (err: unknown) {
@@ -252,10 +287,10 @@ export const AuthService = {
 
   /**
    * Universal Registration Dispatcher
-   * Routes to the appropriate role-specific endpoint:
-   * - Patient -> POST /api/v1/Patient/Create
-   * - Doctor -> POST /api/v1/Doctor/Create (TypeId: 2, multipart/form-data)
-   * - Pharmacist -> POST /api/v1/Doctor/Create (TypeId: 3, multipart/form-data)
+   * Routes all roles through POST /api/v1/Registration/Registration (multipart/form-data):
+   * - Patient (TypeId: 1)
+   * - Doctor (TypeId: 2)
+   * - Pharmacist (TypeId: 3)
    */
   async register(formData: RegisterFormPayload): Promise<AuthResponse> {
     if (formData.role === "patient") {

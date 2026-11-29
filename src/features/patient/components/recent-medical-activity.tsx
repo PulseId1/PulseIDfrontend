@@ -1,8 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useAuth } from "@/lib/auth/auth-context";
+import { PatientService } from "@/lib/api";
 
 interface ActivityItem {
   readonly id: string;
@@ -69,10 +71,59 @@ const RECENT_ACTIVITIES: readonly ActivityItem[] = [
 ];
 
 export function RecentMedicalActivity() {
+  const { isDemo, userId } = useAuth();
+  const [liveActivities, setLiveActivities] = useState<ActivityItem[]>([]);
+  const [activityError, setActivityError] = useState<string | null>(null);
+
+  const resetKey = `${isDemo}:${userId ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setLiveActivities([]);
+    setActivityError(null);
+  }
+
+  useEffect(() => {
+    if (isDemo || !userId) return;
+    let active = true;
+    PatientService.getMedicalActivityDashboard(userId)
+      .then((res) => {
+        if (!active || !res) return;
+        setActivityError(null);
+        const rows = Array.isArray(res) ? res : [];
+        setLiveActivities(
+          rows.slice(0, 4).map((entry, idx) => ({
+            id: `live-act-${idx}`,
+            title: String(entry.type || entry.title || "Clinical Record"),
+            subtitle: String(entry.name || entry.description || "Recent health update"),
+            time: entry.date ? String(entry.date).slice(0, 10) : "Recent",
+            provider: String(entry.doctorName || entry.facility || "PulseID Network"),
+            iconSrc: "/assets/patient-home/activity-prescription.svg",
+            iconWidth: 21,
+            iconHeight: 23,
+            href: "/patient/records",
+            nodeId: `live-act-${idx}`,
+          }))
+        );
+      })
+      .catch((err) => {
+        if (active) {
+          setActivityError(
+            err instanceof Error ? err.message : "Unable to load recent medical activity."
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [isDemo, userId]);
+
+  const activities = isDemo ? RECENT_ACTIVITIES : liveActivities;
+
   return (
     <section
       id="recent-activity"
-      className="w-full bg-white py-[80px]"
+      className="w-full bg-white dark:bg-[#0B192B] py-[80px] transition-colors"
       data-node-id="299:5018"
     >
       <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8" data-node-id="299:5019">
@@ -80,13 +131,13 @@ export function RecentMedicalActivity() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-[48px] w-full" data-node-id="299:5020">
           <div className="flex flex-col gap-[8px] items-start max-w-[683px]" data-node-id="299:5021">
             <h2
-              className="font-heading font-bold text-[30px] sm:text-[36px] text-[#02307D] leading-normal"
+              className="font-heading font-bold text-[30px] sm:text-[36px] text-[#02307D] dark:text-[#fbfeff] leading-normal"
               data-node-id="299:5023"
             >
               Recent Medical Activity
             </h2>
             <p
-              className="font-sans font-normal text-[15px] sm:text-[16px] text-[#41474F] leading-normal"
+              className="font-sans font-normal text-[15px] sm:text-[16px] text-[#41474F] dark:text-[#bacfd7] leading-normal"
               data-node-id="299:5025"
             >
               Seamlessly synchronizing diagnostic evaluations, digital lab releases, and clinical consults.
@@ -95,7 +146,7 @@ export function RecentMedicalActivity() {
 
           <Link
             href="/patient/records"
-            className="flex items-center gap-[6px] text-[#078BDE] hover:text-[#056AA8] font-bold text-[14px] leading-normal transition-colors group shrink-0"
+            className="flex items-center gap-[6px] text-[#078BDE] dark:text-[#7cc1f3] hover:text-[#056AA8] dark:hover:text-[#34d8e1] font-bold text-[14px] leading-normal transition-colors group shrink-0"
             data-node-id="299:5026"
           >
             <span data-node-id="299:5028">See All Activity</span>
@@ -113,20 +164,30 @@ export function RecentMedicalActivity() {
         </div>
 
         {/* 4 Cards Grid matching Figma Node 299:5031 */}
+        {!isDemo && activityError && (
+          <div className="mb-6 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-amber-800 dark:text-amber-300">
+            {activityError}
+          </div>
+        )}
+        {!isDemo && activities.length === 0 ? (
+          <div className="bg-[#F8FBFF] dark:bg-[#2b2b2b] border border-dashed border-[#D0DEFF] dark:border-[#292b2f] rounded-[16px] p-8 text-center text-sm text-[#41474F] dark:text-[#bacfd7]">
+            No recent medical activity recorded yet for your account.
+          </div>
+        ) : (
         <div
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[24px] items-stretch justify-center w-full"
           data-node-id="299:5031"
         >
-          {RECENT_ACTIVITIES.map((item) => (
+          {activities.map((item) => (
             <Link
               key={item.id}
               href={item.href}
-              className="bg-white border border-[#D0DEFF] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] rounded-[16px] p-[25px] flex flex-col justify-between hover:border-[#078BDE] hover:shadow-md transition-all transform hover:-translate-y-1 group"
+              className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] rounded-[16px] p-[25px] flex flex-col justify-between hover:border-[#078BDE] dark:hover:border-[#34d8e1] hover:shadow-md transition-all transform hover:-translate-y-1 group"
               data-node-id={item.nodeId}
             >
               {/* Top Row: Icon Badge + Time Badge */}
               <div className="flex items-center justify-between pb-[24px] w-full">
-                <div className="bg-[rgba(142,191,222,0.2)] rounded-[16px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] size-[56px] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <div className="bg-[rgba(142,191,222,0.2)] dark:bg-[#078bde]/15 rounded-[16px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] size-[56px] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <div
                     className="relative shrink-0"
                     style={{ width: `${item.iconWidth}px`, height: `${item.iconHeight}px` }}
@@ -142,8 +203,8 @@ export function RecentMedicalActivity() {
                   </div>
                 </div>
 
-                <div className="bg-[#EAEDF6] border border-[#D0DEFF] rounded-[12px] px-[11px] py-[5px] shrink-0">
-                  <span className="font-sans font-semibold text-[12px] text-[#02307D] leading-normal whitespace-nowrap">
+                <div className="bg-[#EAEDF6] dark:bg-[#2b2b2b] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[12px] px-[11px] py-[5px] shrink-0">
+                  <span className="font-sans font-semibold text-[12px] text-[#02307D] dark:text-[#bacfd7] leading-normal whitespace-nowrap">
                     {item.time}
                   </span>
                 </div>
@@ -151,18 +212,18 @@ export function RecentMedicalActivity() {
 
               {/* Middle: Title + Subtitle */}
               <div className="flex flex-col gap-[4px] items-start w-full">
-                <h3 className="font-heading font-bold text-[16px] text-[#02307D] leading-normal w-full">
+                <h3 className="font-heading font-bold text-[16px] text-[#02307D] dark:text-[#fbfeff] leading-normal w-full">
                   {item.title}
                 </h3>
-                <p className="font-sans font-normal text-[12px] text-[#41474F] leading-normal w-full">
+                <p className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-normal w-full">
                   {item.subtitle}
                 </p>
               </div>
 
               {/* Bottom: Provider Link + Chevron */}
               <div className="pt-[16px] w-full">
-                <div className="border-t border-[#DDE7FF] pt-[17px] flex items-center justify-between w-full">
-                  <span className="font-sans font-semibold text-[12px] text-[#078BDE] leading-normal whitespace-nowrap group-hover:underline">
+                <div className="border-t border-[#DDE7FF] dark:border-[#292b2f] pt-[17px] flex items-center justify-between w-full">
+                  <span className="font-sans font-semibold text-[12px] text-[#078BDE] dark:text-[#7cc1f3] leading-normal whitespace-nowrap group-hover:underline">
                     {item.provider}
                   </span>
                   <div className="w-[5px] h-[8px] relative shrink-0 group-hover:translate-x-1 transition-transform">
@@ -180,6 +241,7 @@ export function RecentMedicalActivity() {
             </Link>
           ))}
         </div>
+        )}
       </div>
     </section>
   );

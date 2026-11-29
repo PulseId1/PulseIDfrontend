@@ -12,7 +12,7 @@ export function CtaBannerSection() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
-      className="w-full bg-white py-12 sm:py-20"
+      className="w-full bg-white dark:bg-[#01091e] py-12 sm:py-20 transition-colors duration-200"
       data-node-id="665:3864"
       data-name="CtaBannerSection"
     >

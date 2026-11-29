@@ -74,7 +74,7 @@ export function Footer() {
             data-name="Form"
           >
             <div
-              className="bg-white border border-[#BFC7D3] rounded-[4px] px-[17px] py-[10px] w-full sm:w-[320px] flex items-center"
+              className="bg-white dark:bg-[#2b2b2b] border border-[#BFC7D3] dark:border-[#292b2f] rounded-[4px] px-[17px] py-[10px] w-full sm:w-[320px] flex items-center"
               data-node-id="610:16809"
             >
               <input
@@ -82,7 +82,7 @@ export function Footer() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
-                className="w-full text-[13px] text-[#41474F] placeholder:text-[#41474F] bg-transparent outline-none font-sans"
+                className="w-full text-[13px] text-[#41474F] dark:text-[#fbfeff] placeholder:text-[#41474F] dark:placeholder:text-[#8b8b8b] bg-transparent outline-none font-sans"
                 required
                 aria-label="Email address for announcements"
                 data-node-id="610:16811"
@@ -147,7 +147,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#team" className="hover:text-white transition-colors" data-node-id="610:16832">
+                <Link href="/about#team" className="hover:text-white transition-colors" data-node-id="610:16832">
                   Leadership Team
                 </Link>
               </li>

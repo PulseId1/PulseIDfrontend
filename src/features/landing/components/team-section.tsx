@@ -61,7 +61,7 @@ export function TeamSection() {
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
       id="about"
-      className="scroll-mt-20 w-full bg-white py-16 sm:py-24 border-t border-slate-100 relative"
+      className="scroll-mt-20 w-full bg-white dark:bg-[#01091e] py-16 sm:py-24 border-t border-slate-100 dark:border-[#292b2f] relative transition-colors duration-200"
       data-name="TeamSection"
     >
       <div id="team" className="absolute -top-20" />
@@ -69,10 +69,10 @@ export function TeamSection() {
       <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
         {/* Section Header matching Investor Pitch Slide */}
         <div className="max-w-[800px] mb-12 sm:mb-16">
-          <h2 className="font-sans font-bold text-[36px] sm:text-[44px] lg:text-[48px] text-[#01091e] tracking-tight leading-tight">
+          <h2 className="font-sans font-bold text-[36px] sm:text-[44px] lg:text-[48px] text-[#01091e] dark:text-[#fbfeff] tracking-tight leading-tight">
             Team
           </h2>
-          <p className="mt-3 text-[16px] sm:text-[18px] text-[#5c6063] font-normal leading-relaxed">
+          <p className="mt-3 text-[16px] sm:text-[18px] text-[#5c6063] dark:text-[#bacfd7] font-normal leading-relaxed">
             A 17-member team across AI, engineering, security, medicine, pharmacy and business.
           </p>
         </div>
@@ -85,7 +85,7 @@ export function TeamSection() {
               className="flex flex-col group transition-transform duration-300 hover:-translate-y-1"
             >
               {/* Photo Box */}
-              <div className="w-full aspect-[4/5] sm:h-[300px] lg:h-[290px] relative rounded-[10px] overflow-hidden border border-slate-200/90 shadow-sm bg-slate-100">
+              <div className="w-full aspect-[4/5] sm:h-[300px] lg:h-[290px] relative rounded-[10px] overflow-hidden border border-slate-200/90 dark:border-[#292b2f] shadow-sm bg-slate-100 dark:bg-[#3f4042]">
                 <Image
                   src={founder.photoUrl}
                   alt={founder.name}
@@ -100,7 +100,7 @@ export function TeamSection() {
 
               {/* Details */}
               <div className="mt-4 flex flex-col flex-1">
-                <h3 className="font-sans font-bold text-[18px] sm:text-[19px] text-[#01091e]">
+                <h3 className="font-sans font-bold text-[18px] sm:text-[19px] text-[#01091e] dark:text-[#fbfeff]">
                   {founder.name}
                 </h3>
 
@@ -108,12 +108,12 @@ export function TeamSection() {
                   {founder.role}
                 </span>
 
-                <p className="mt-2.5 text-[13px] sm:text-[13.5px] text-[#5c6063] leading-relaxed flex-1">
+                <p className="mt-2.5 text-[13px] sm:text-[13.5px] text-[#5c6063] dark:text-[#bacfd7] leading-relaxed flex-1">
                   {founder.bio}
                 </p>
 
                 {/* LinkedIn Link with subtle divider */}
-                <div className="mt-4 pt-3 border-t border-slate-200/80 flex items-center gap-1.5 text-[12.5px] text-slate-500">
+                <div className="mt-4 pt-3 border-t border-slate-200/80 dark:border-[#292b2f] flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-[#bacfd7]/80">
                   <span>LinkedIn:</span>
                   <a
                     href={founder.linkedinUrl}
@@ -130,7 +130,7 @@ export function TeamSection() {
         </div>
 
         {/* Slide Footer Notes */}
-        <div className="mt-14 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[12.5px] text-slate-400">
+        <div className="mt-14 pt-6 border-t border-slate-100 dark:border-[#292b2f] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[12.5px] text-slate-400 dark:text-[#bacfd7]/70">
           <p>
             Supported by AI engineers, developers, cybersecurity specialists and a clinical and pharmacy review team. Full team:{" "}
             <a

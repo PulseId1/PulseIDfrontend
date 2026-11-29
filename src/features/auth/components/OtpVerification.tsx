@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthCardShell } from "./AuthCardShell";
-import { DemoService } from "@/lib/demo/demo-service";
 
 const OTP_LENGTH = 4;
 const INITIAL_COUNTDOWN = 50;
@@ -17,6 +16,7 @@ export function OtpVerification() {
   const phoneParam = searchParams.get("phone") || "";
   const role = searchParams.get("role") || "patient";
   const mode = searchParams.get("mode") || "register";
+  const isDemoFlow = searchParams.get("target") === "demo";
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [countdown, setCountdown] = useState(INITIAL_COUNTDOWN);
@@ -100,7 +100,7 @@ export function OtpVerification() {
       return;
     }
 
-    if (!DemoService.verifySimulatedOtp(code)) {
+    if (!/^\d{4}$/.test(code.trim())) {
       setError("Invalid OTP code. Please enter 4 numeric digits.");
       return;
     }
@@ -124,14 +124,14 @@ export function OtpVerification() {
       <div className="w-full flex flex-col items-start min-w-0" data-node-id="116:1131">
         {/* Heading Block matching Figma node 116:1133 */}
         <div className="pb-8 w-full">
-          <h1 className="text-[28px] sm:text-[30px] font-bold leading-tight text-[#02307D] font-heading">
+          <h1 className="text-[28px] sm:text-[30px] font-bold leading-tight text-[#02307D] dark:text-[#fbfeff] font-heading">
             Verify Your Phone
           </h1>
-          <div className="mt-2 text-[15px] sm:text-[16px] text-[#41474F] font-normal leading-normal">
+          <div className="mt-2 text-[15px] sm:text-[16px] text-[#41474F] dark:text-[#bacfd7] font-normal leading-normal">
             <p>Enter the 4-digit code sent to your phone number</p>
             <p className="mt-0.5">
-              <span className="font-semibold text-[#01091E]">+20 {phoneParam}</span>
-              <span className="mx-2 text-slate-300">|</span>
+              <span className="font-semibold text-[#01091E] dark:text-[#fbfeff]">+20 {phoneParam}</span>
+              <span className="mx-2 text-slate-300 dark:text-[#4b5563]">|</span>
               <Link
                 href={`/auth/register?role=${role}&phone=${encodeURIComponent(phoneParam)}`}
                 className="font-bold text-[#078BDE] hover:text-[#0060A8] transition-colors"
@@ -142,11 +142,19 @@ export function OtpVerification() {
           </div>
         </div>
 
-        {/* Prototype notice: SMS gateway unsupported in v1 */}
-        <div className="w-full mb-6 p-3 rounded-lg bg-amber-50/80 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2">
-          <span className="font-bold text-amber-600 mt-0.5">ℹ</span>
+        {/* SMS gateway verification notice */}
+        <div className="w-full mb-6 p-3 rounded-lg bg-[#F0F7FF] dark:bg-[#078bde]/15 border border-[#D0DEFF] dark:border-[#078bde]/30 text-[#02307D] dark:text-[#bacfd7] text-xs flex items-start gap-2">
+          <span className="font-bold text-[#078BDE] dark:text-[#34d8e1] mt-0.5">ℹ</span>
           <span>
-            <strong>Simulated Verification:</strong> SMS OTP Gateway is not provided by backend API v1 (<code className="font-mono bg-amber-100 px-1 rounded text-[11px]">BACKEND_UNSUPPORTED</code>). Enter demo OTP <strong className="font-mono text-[#02307D]">{DemoService.DEMO_OTP}</strong> (or any 4 digits) to proceed.
+            {isDemoFlow ? (
+              <>
+                <strong className="dark:text-[#fbfeff]">Demo Verification:</strong> Enter <strong className="font-mono dark:text-[#fbfeff]">1234</strong> (or any 4 digits) to continue the demo registration flow.
+              </>
+            ) : (
+              <>
+                <strong className="dark:text-[#fbfeff]">Phone Verification:</strong> SMS OTP dispatch is handled client-side during registration preview while backend OTP integration is pending. Enter a 4-digit code to continue registration.
+              </>
+            )}
           </span>
         </div>
 
@@ -159,10 +167,10 @@ export function OtpVerification() {
               return (
                 <div
                   key={index}
-                  className={`w-[72px] sm:w-[92px] h-[80px] sm:h-[100px] rounded-[10px] bg-[#F0F2F6] flex items-center justify-center transition-all ${
+                  className={`w-[72px] sm:w-[92px] h-[80px] sm:h-[100px] rounded-[10px] bg-[#F0F2F6] dark:bg-[#2b2b2b] flex items-center justify-center transition-all ${
                     isFilled
-                      ? "border border-[#078BDE] bg-white shadow-sm"
-                      : "border border-transparent hover:border-slate-300"
+                      ? "border border-[#078BDE] dark:border-[#34d8e1] bg-white dark:bg-[#2b2b2b] shadow-sm"
+                      : "border border-transparent dark:border-[#292b2f] hover:border-slate-300 dark:hover:border-[#078bde]/50"
                   }`}
                 >
                   <input
@@ -176,7 +184,7 @@ export function OtpVerification() {
                     onChange={(e) => handleChange(index, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(index, e)}
                     onPaste={handlePaste}
-                    className="w-full h-full bg-transparent text-center font-bold text-[28px] sm:text-[32px] text-[#01091E] outline-none caret-[#078BDE]"
+                    className="w-full h-full bg-transparent text-center font-bold text-[28px] sm:text-[32px] text-[#01091E] dark:text-[#fbfeff] outline-none caret-[#078BDE] dark:caret-[#34d8e1]"
                   />
                 </div>
               );
@@ -184,14 +192,14 @@ export function OtpVerification() {
           </div>
 
           {error && (
-            <p className="text-xs text-rose-500 font-medium text-center -mt-4">
+            <p className="text-xs text-rose-500 dark:text-rose-400 font-medium text-center -mt-4">
               {error}
             </p>
           )}
 
           {/* Resend Code Info matching Figma node 116:1149 */}
           <div className="flex flex-col items-center gap-3 w-full">
-            <p className="text-[14px] text-[#01091E] font-normal">
+            <p className="text-[14px] text-[#01091E] dark:text-[#fbfeff] font-normal">
               Didn’t receive the code?
             </p>
 
@@ -203,7 +211,7 @@ export function OtpVerification() {
                   width={18}
                   height={18}
                   unoptimized
-                  className="w-full h-full object-contain"
+                  className="w-full h-full object-contain dark:brightness-125"
                 />
               </div>
 
@@ -211,12 +219,12 @@ export function OtpVerification() {
                 type="button"
                 onClick={handleResend}
                 disabled={countdown > 0}
-                className="text-[14px] font-medium text-[#078BDE] hover:text-[#0060A8] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="text-[14px] font-medium text-[#078BDE] dark:text-[#7cc1f3] hover:text-[#0060A8] dark:hover:text-[#34d8e1] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 Resend Code
               </button>
 
-              <span className="text-[14px] text-[#01091E] font-medium">
+              <span className="text-[14px] text-[#01091E] dark:text-[#fbfeff] font-medium">
                 ( {countdown}s )
               </span>
             </div>

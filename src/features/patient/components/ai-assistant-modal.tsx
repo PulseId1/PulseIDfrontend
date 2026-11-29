@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { X, Bot, Send, User } from "lucide-react";
+import { useAuth } from "@/lib/auth/auth-context";
 
 interface AIAssistantModalProps {
   readonly isOpen: boolean;
@@ -16,25 +17,48 @@ interface ChatMessage {
 }
 
 export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
+  const { isDemo, userName, userId } = useAuth();
+  const initialGreeting = isDemo
+    ? "Hello Sara! I am your PulseID AI Health Assistant. I have indexed your verified medical records, including your latest Fasting Blood Glucose (94 mg/dL), Lisinopril 10mg prescription, and allergy history (Penicillin). How can I assist your health journey today?"
+    : `Hello ${userName || "there"}! Live AI clinical synthesis is not connected to a backend LLM service yet, so I cannot inspect your live backend records or generate clinical advice.`;
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "msg-1",
       sender: "assistant",
-      text: "Hello Sara! I am your PulseID AI Health Assistant. I have indexed your verified medical records, including your latest Fasting Blood Glucose (94 mg/dL), Lisinopril 10mg prescription, and allergy history (Penicillin). How can I assist your health journey today?",
+      text: initialGreeting,
       time: "Just now",
     },
   ]);
+
+  const resetKey = `${isDemo}:${userId ?? ""}:${userName ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setMessages([
+      {
+        id: "msg-1",
+        sender: "assistant",
+        text: isDemo
+          ? "Hello Sara! I am your PulseID AI Health Assistant. I have indexed your verified medical records, including your latest Fasting Blood Glucose (94 mg/dL), Lisinopril 10mg prescription, and allergy history (Penicillin). How can I assist your health journey today?"
+          : `Hello ${userName || "there"}! Live AI clinical synthesis is not connected to a backend LLM service yet, so I cannot inspect your live backend records or generate clinical advice.`,
+        time: "Just now",
+      },
+    ]);
+  }
+
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const counterRef = useRef(2);
 
   if (!isOpen) return null;
 
-  const quickPrompts = [
-    "Are there any drug interactions between my medications?",
-    "Explain my latest Fasting Glucose reading",
-    "What precautions should I take with my Penicillin allergy?",
-  ];
+  const quickPrompts = isDemo
+    ? [
+        "Are there any drug interactions between my medications?",
+        "Explain my latest Fasting Glucose reading",
+        "What precautions should I take with my Penicillin allergy?",
+      ]
+    : [];
 
   const handleSend = (textToSend?: string) => {
     const q = textToSend || input;
@@ -54,15 +78,19 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
     setIsTyping(true);
 
     setTimeout(() => {
-      let reply = "Based on your clinical records, your health telemetry is well-controlled.";
-      if (q.toLowerCase().includes("interaction") || q.toLowerCase().includes("medication")) {
-        reply = "Zero contraindications detected! Lisinopril (ACE inhibitor) and Ventolin Inhaler (albuterol) have no significant pharmacokinetic conflict. Continue taking Lisinopril in the morning as prescribed.";
-      } else if (q.toLowerCase().includes("glucose") || q.toLowerCase().includes("fasting")) {
-        reply = "Your Fasting Blood Glucose of 94 mg/dL recorded on Aug 14 at Al Borg Diagnostics is within the optimal reference interval (70–99 mg/dL). No pre-diabetic elevation noted.";
-      } else if (q.toLowerCase().includes("allergy") || q.toLowerCase().includes("penicillin")) {
-        reply = "You have a documented Moderate allergy to Penicillin. Always alert physicians prior to receiving beta-lactam antibiotics (e.g. Amoxicillin, Ampicillin). Cephalosporins should also be evaluated with caution.";
-      } else {
-        reply = `I have cross-checked your question with your PulseID EHR passport (PID-8924-EGY). Your vitals, prescriptions, and lab panels remain safely coordinated with your primary care team.`;
+      let reply = isDemo
+        ? "Based on your clinical records, your health telemetry is well-controlled."
+        : "AI clinical synthesis is disabled in live backend mode until an authenticated backend AI endpoint is available.";
+      if (isDemo) {
+        if (q.toLowerCase().includes("interaction") || q.toLowerCase().includes("medication")) {
+          reply = "Zero contraindications detected! Lisinopril (ACE inhibitor) and Ventolin Inhaler (albuterol) have no significant pharmacokinetic conflict. Continue taking Lisinopril in the morning as prescribed.";
+        } else if (q.toLowerCase().includes("glucose") || q.toLowerCase().includes("fasting")) {
+          reply = "Your Fasting Blood Glucose of 94 mg/dL recorded on Aug 14 at Al Borg Diagnostics is within the optimal reference interval (70–99 mg/dL). No pre-diabetic elevation noted.";
+        } else if (q.toLowerCase().includes("allergy") || q.toLowerCase().includes("penicillin")) {
+          reply = "You have a documented Moderate allergy to Penicillin. Always alert physicians prior to receiving beta-lactam antibiotics (e.g. Amoxicillin, Ampicillin). Cephalosporins should also be evaluated with caution.";
+        } else {
+          reply = `I have cross-checked your question with your PulseID EHR passport (PID-8924-EGY). Your vitals, prescriptions, and lab panels remain safely coordinated with your primary care team.`;
+        }
       }
 
       counterRef.current += 1;
@@ -81,27 +109,27 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="w-full sm:max-w-2xl bg-white rounded-t-[28px] sm:rounded-[24px] h-[85vh] sm:h-[620px] max-h-[90vh] shadow-2xl border border-slate-100 flex flex-col animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+      <div className="w-full sm:max-w-2xl bg-white dark:bg-[#3f4042] rounded-t-[28px] sm:rounded-[24px] h-[85vh] sm:h-[620px] max-h-[90vh] shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 overflow-hidden">
         {/* Mobile Drag Indicator */}
-        <div className="sm:hidden w-12 h-1.5 bg-slate-300 rounded-full mx-auto mt-2 mb-1 shrink-0" />
+        <div className="sm:hidden w-12 h-1.5 bg-slate-300 dark:bg-[#4b5563] rounded-full mx-auto mt-2 mb-1 shrink-0" />
 
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-[#F8FAFC]">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-[#292b2f] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#2b2b2b]">
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#078BDE] shadow-xs shrink-0">
+            <div className="size-10 rounded-xl bg-sky-50 dark:bg-[#078bde]/15 border border-sky-100 dark:border-[#078bde]/30 flex items-center justify-center text-[#078BDE] dark:text-[#34d8e1] shadow-xs shrink-0">
               <Bot className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-[#01091E] font-heading">
+                <h2 className="text-base font-bold text-[#01091E] dark:text-[#fbfeff] font-heading">
                   AI Health Assistant
                 </h2>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
                   Verified EHR Sync
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-sans">
+              <p className="text-xs text-slate-500 dark:text-[#bacfd7] font-sans">
                 Clinical guidance grounded strictly in your personal health passport.
               </p>
             </div>
@@ -109,7 +137,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition-colors cursor-pointer"
+            className="text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#fbfeff] p-1 rounded-lg transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -129,7 +157,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
                 className={`size-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
                   m.sender === "user"
                     ? "bg-[#078BDE] text-white"
-                    : "bg-sky-50 border border-sky-200 text-[#00609B]"
+                    : "bg-sky-50 dark:bg-[#078bde]/15 border border-sky-200 dark:border-[#078bde]/30 text-[#00609B] dark:text-[#7cc1f3]"
                 }`}
               >
                 {m.sender === "user" ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
@@ -139,13 +167,13 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
                 className={`p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
                   m.sender === "user"
                     ? "bg-[#078BDE] text-white rounded-tr-none shadow-sm"
-                    : "bg-[#F8FAFC] border border-slate-200 text-slate-800 rounded-tl-none shadow-xs"
+                    : "bg-[#F8FAFC] dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] text-slate-800 dark:text-[#eaedf6] rounded-tl-none shadow-xs"
                 }`}
               >
                 <p>{m.text}</p>
                 <span
                   className={`block text-[10px] mt-1 ${
-                    m.sender === "user" ? "text-sky-100 text-right" : "text-slate-400"
+                    m.sender === "user" ? "text-sky-100 text-right" : "text-slate-400 dark:text-[#8b8b8b]"
                   }`}
                 >
                   {m.time}
@@ -156,10 +184,10 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
 
           {isTyping && (
             <div className="flex gap-3 mr-auto max-w-[85%] items-center">
-              <div className="size-8 rounded-full bg-sky-50 border border-sky-200 flex items-center justify-center text-[#00609B] text-xs">
+              <div className="size-8 rounded-full bg-sky-50 dark:bg-[#078bde]/15 border border-sky-200 dark:border-[#078bde]/30 flex items-center justify-center text-[#00609B] dark:text-[#7cc1f3] text-xs">
                 <Bot className="w-4 h-4" />
               </div>
-              <div className="p-3 bg-[#F8FAFC] border border-slate-200 rounded-2xl rounded-tl-none flex items-center gap-1.5">
+              <div className="p-3 bg-[#F8FAFC] dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] rounded-2xl rounded-tl-none flex items-center gap-1.5">
                 <div className="size-2 rounded-full bg-[#078BDE] animate-bounce" />
                 <div className="size-2 rounded-full bg-[#078BDE] animate-bounce delay-100" />
                 <div className="size-2 rounded-full bg-[#078BDE] animate-bounce delay-200" />
@@ -169,13 +197,13 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
         </div>
 
         {/* Quick Prompts */}
-        <div className="px-4 py-2 border-t border-slate-100 bg-white flex gap-2 overflow-x-auto no-scrollbar">
+        <div className="px-4 py-2 border-t border-slate-100 dark:border-[#292b2f] bg-white dark:bg-[#3f4042] flex gap-2 overflow-x-auto no-scrollbar">
           {quickPrompts.map((p, i) => (
             <button
               key={i}
               type="button"
               onClick={() => handleSend(p)}
-              className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sky-50 hover:text-[#078BDE] text-slate-600 text-[11px] font-medium shrink-0 transition-colors cursor-pointer text-left"
+              className="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#2b2b2b] hover:bg-sky-50 dark:hover:bg-[#078bde]/20 hover:text-[#078BDE] dark:hover:text-[#7cc1f3] text-slate-600 dark:text-[#bacfd7] text-[11px] font-medium shrink-0 transition-colors cursor-pointer text-left"
             >
               {p}
             </button>
@@ -183,7 +211,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
         </div>
 
         {/* Input Bar */}
-        <div className="p-4 border-t border-slate-100 bg-[#F8FAFC] flex gap-2">
+        <div className="p-4 border-t border-slate-100 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] flex gap-2">
           <input
             type="text"
             placeholder="Ask a question about your medical history, labs, or prescriptions..."
@@ -195,7 +223,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
                 handleSend();
               }
             }}
-            className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
+            className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-white dark:bg-[#3f4042] text-slate-800 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
           />
           <button
             type="button"

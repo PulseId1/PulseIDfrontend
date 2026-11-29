@@ -45,8 +45,8 @@ export function PulseRecordTab() {
       {/* Top Row: Clinic, Hospital A, Laboratory */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 lg:gap-8 w-full z-10">
         {/* Node 1: Clinic */}
-        <div className="bg-white border-2 border-slate-200 hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
-          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white border border-slate-200 shadow-inner group">
+        <div className="bg-white dark:bg-[#3f4042] border-2 border-slate-200 dark:border-[#292b2f] hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
+          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] shadow-inner group">
             <Image
               src="/clinic-consultation.png"
               alt="Clinical consultation record"
@@ -56,19 +56,19 @@ export function PulseRecordTab() {
             />
           </div>
           <div className="mt-3.5 flex items-center justify-between text-[13.5px] px-1">
-            <span className="font-bold text-[#01091e] flex items-center gap-2">
+            <span className="font-bold text-[#01091e] dark:text-[#fbfeff] flex items-center gap-2">
               <StethoscopeIcon className="size-4 text-[#078bde]" />
               <span>Clinic</span>
             </span>
-            <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
+            <span className="text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
               Verified
             </span>
           </div>
         </div>
 
         {/* Node 2: Hospital A */}
-        <div className="bg-white border-2 border-slate-200 hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
-          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white border border-slate-200 shadow-inner group">
+        <div className="bg-white dark:bg-[#3f4042] border-2 border-slate-200 dark:border-[#292b2f] hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
+          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] shadow-inner group">
             <Image
               src="/hospital-discharge.png"
               alt="Hospital discharge summary record"
@@ -78,19 +78,19 @@ export function PulseRecordTab() {
             />
           </div>
           <div className="mt-3.5 flex items-center justify-between text-[13.5px] px-1">
-            <span className="font-bold text-[#01091e] flex items-center gap-2">
+            <span className="font-bold text-[#01091e] dark:text-[#fbfeff] flex items-center gap-2">
               <HospitalIcon className="size-4 text-[#078bde]" />
               <span>Hospital A</span>
             </span>
-            <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
+            <span className="text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
               Verified
             </span>
           </div>
         </div>
 
         {/* Node 3: Laboratory */}
-        <div className="bg-white border-2 border-slate-200 hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
-          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white border border-slate-200 shadow-inner">
+        <div className="bg-white dark:bg-[#3f4042] border-2 border-slate-200 dark:border-[#292b2f] hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
+          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] shadow-inner">
             <Image
               src="/alsafa.jpeg"
               alt="Lab Report"
@@ -100,11 +100,11 @@ export function PulseRecordTab() {
             />
           </div>
           <div className="mt-3.5 flex items-center justify-between text-[13.5px] px-1">
-            <span className="font-bold text-[#01091e] flex items-center gap-2">
+            <span className="font-bold text-[#01091e] dark:text-[#fbfeff] flex items-center gap-2">
               <LabFlaskIcon className="size-4 text-[#078bde]" />
               <span>Laboratory</span>
             </span>
-            <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
+            <span className="text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
               Verified
             </span>
           </div>
@@ -132,8 +132,8 @@ export function PulseRecordTab() {
       {/* Bottom Row: Radiology Center & Pharmacy */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 lg:gap-8 max-w-[840px] mx-auto w-full z-10">
         {/* Node 4: Radiology Center */}
-        <div className="bg-white border-2 border-slate-200 hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
-          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white border border-slate-200 shadow-inner">
+        <div className="bg-white dark:bg-[#3f4042] border-2 border-slate-200 dark:border-[#292b2f] hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
+          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] shadow-inner">
             <Image
               src="/xray.jpeg"
               alt="Chest X-Ray"
@@ -143,19 +143,19 @@ export function PulseRecordTab() {
             />
           </div>
           <div className="mt-3.5 flex items-center justify-between text-[13.5px] px-1">
-            <span className="font-bold text-[#01091e] flex items-center gap-2">
+            <span className="font-bold text-[#01091e] dark:text-[#fbfeff] flex items-center gap-2">
               <RadiologyScanIcon className="size-4 text-[#078bde]" />
               <span>Radiology center</span>
             </span>
-            <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
+            <span className="text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
               Verified
             </span>
           </div>
         </div>
 
         {/* Node 5: Pharmacy */}
-        <div className="bg-white border-2 border-slate-200 hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
-          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white border border-slate-200 shadow-inner">
+        <div className="bg-white dark:bg-[#3f4042] border-2 border-slate-200 dark:border-[#292b2f] hover:border-[#078bde]/60 rounded-[18px] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:shadow-md flex flex-col justify-between">
+          <div className="relative h-[135px] rounded-[12px] overflow-hidden bg-white dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] shadow-inner">
             <Image
               src="/IMG-20261120-WA0013.jpg"
               alt="Pharmacy Prescription"
@@ -165,11 +165,11 @@ export function PulseRecordTab() {
             />
           </div>
           <div className="mt-3.5 flex items-center justify-between text-[13.5px] px-1">
-            <span className="font-bold text-[#01091e] flex items-center gap-2">
+            <span className="font-bold text-[#01091e] dark:text-[#fbfeff] flex items-center gap-2">
               <PillIcon className="size-4 text-[#078bde]" />
               <span>Pharmacy</span>
             </span>
-            <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
+            <span className="text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-[10.5px] font-bold px-2.5 py-0.5 rounded">
               Verified
             </span>
           </div>

@@ -1,24 +1,27 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
+import { useAuth } from "@/lib/auth/auth-context";
+import { PatientService } from "@/lib/api";
 
 export default function PharmacistPatientMedicalOverviewPage() {
   const searchParams = useSearchParams();
+  const { isDemo } = useAuth();
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
   const [changePatientModalOpen, setChangePatientModalOpen] = useState(false);
   const [patientSearch, setPatientSearch] = useState("");
+  const [liveError, setLiveError] = useState<string | null>(null);
 
-  const patientIdQuery = searchParams.get("id") || "PT-10482";
+  const patientIdQuery = searchParams.get("id") || (isDemo ? "PT-10482" : "");
 
-  // Data fixtures for Ahmed Hassan PT-10482 (Figma Node 609:10593 / 609:10636)
-  const patient = {
-    id: patientIdQuery,
+  const demoPatient = {
+    id: patientIdQuery || "PT-10482",
     name: "Ahmed Hassan",
     nationalId: "••••••••••4821",
     age: 48,
@@ -36,16 +39,110 @@ export default function PharmacistPatientMedicalOverviewPage() {
     surgeries: "Appendectomy • 2014. No other surgeries shared.",
   };
 
-  const alternatePatients = [
-    { id: "PT-10482", name: "Ahmed Hassan", nid: "••••••••••4821", age: "48 years", gender: "Male" },
-    { id: "PT-10635", name: "Salma Adel", nid: "••••••••••3390", age: "42 years", gender: "Female" },
-    { id: "PT-10819", name: "Tarek Ibrahim", nid: "••••••••••7721", age: "55 years", gender: "Male" },
-    { id: "PT-10901", name: "Mona Selim", nid: "••••••••••1209", age: "39 years", gender: "Female" },
-  ];
+  const [livePatient, setLivePatient] = useState({
+    id: patientIdQuery || "—",
+    name: patientIdQuery ? `Patient ${patientIdQuery}` : "Select a Patient",
+    nationalId: "Not provided",
+    age: 0,
+    gender: "Not recorded",
+    bloodType: "Not recorded",
+    bloodNote: "Requires backend patient record",
+    allergies: "None recorded",
+    allergyNote: "No live allergy warnings loaded",
+    chronicDiseases: "None recorded",
+    currentMedications: [] as { name: string; freq: string }[],
+    medicalHistory: "No live medical history loaded.",
+    surgeries: "No live surgical history loaded.",
+  });
+
+  const resetKey = `${isDemo}:${patientIdQuery ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setLiveError(null);
+    setLivePatient({
+      id: patientIdQuery || "—",
+      name: patientIdQuery ? `Patient ${patientIdQuery}` : "Select a Patient",
+      nationalId: "Not provided",
+      age: 0,
+      gender: "Not recorded",
+      bloodType: "Not recorded",
+      bloodNote: "Requires backend patient record",
+      allergies: "None recorded",
+      allergyNote: "No live allergy warnings loaded",
+      chronicDiseases: "None recorded",
+      currentMedications: [],
+      medicalHistory: "No live medical history loaded.",
+      surgeries: "No live surgical history loaded.",
+    });
+  }
+
+  useEffect(() => {
+    if (isDemo || !patientIdQuery) return;
+    let active = true;
+    PatientService.getPatientProfile(patientIdQuery)
+      .then((p) => {
+        if (!active || !p) return;
+        setLiveError(null);
+        setLivePatient((prev) => ({
+          ...prev,
+          id: p.id ? String(p.id) : patientIdQuery,
+          name: p.nameEn || p.nameAr || `Patient ${patientIdQuery}`,
+          nationalId: p.nationalId ? `••••••${String(p.nationalId).slice(-4)}` : "Not provided",
+          gender: p.genderTypeId === 2 ? "Female" : p.genderTypeId === 1 ? "Male" : "Not recorded",
+          bloodType: p.bloodTypeId ? `Blood Type #${p.bloodTypeId}` : "Not recorded",
+          bloodNote: "Loaded from PulseID backend",
+          allergies:
+            p.allergyMenu && p.allergyMenu.length > 0
+              ? p.allergyMenu.map((a) => a.name).filter(Boolean).join(", ")
+              : "None recorded",
+          chronicDiseases:
+            p.chronicDiseases && p.chronicDiseases.length > 0
+              ? p.chronicDiseases.map((c) => c.name).filter(Boolean).join(" | ")
+              : "None recorded",
+          currentMedications:
+            p.currentMedications && p.currentMedications.length > 0
+              ? p.currentMedications.map((m) => ({
+                  name: m.name || "Medication",
+                  freq: m.dosage || m.instructions || "As prescribed",
+                }))
+              : [],
+          medicalHistory:
+            p.pastMedicalHistory && p.pastMedicalHistory.length > 0
+              ? p.pastMedicalHistory.map((h) => h.name).filter(Boolean).join(", ")
+              : "None recorded",
+          surgeries:
+            p.previousSurgicalProcedures && p.previousSurgicalProcedures.length > 0
+              ? p.previousSurgicalProcedures.map((s) => s.name).filter(Boolean).join(", ")
+              : "None recorded",
+        }));
+      })
+      .catch((err) => {
+        if (active) {
+          setLiveError(
+            err instanceof Error ? err.message : "Failed to load patient medical overview."
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [isDemo, patientIdQuery]);
+
+  const patient = isDemo ? demoPatient : livePatient;
+
+  const alternatePatients = isDemo
+    ? [
+        { id: "PT-10482", name: "Ahmed Hassan", nid: "••••••••••4821", age: "48 years", gender: "Male" },
+        { id: "PT-10635", name: "Salma Adel", nid: "••••••••••3390", age: "42 years", gender: "Female" },
+        { id: "PT-10819", name: "Tarek Ibrahim", nid: "••••••••••7721", age: "55 years", gender: "Male" },
+        { id: "PT-10901", name: "Mona Selim", nid: "••••••••••1209", age: "39 years", gender: "Female" },
+      ]
+    : [];
 
   return (
     <div
-      className="min-h-screen bg-white text-[#41474f] flex flex-col font-sans selection:bg-[#078bde]/30 selection:text-[#078bde]"
+      className="min-h-screen bg-white dark:bg-[#01091e] text-[#41474f] dark:text-[#bacfd7] flex flex-col font-sans selection:bg-[#078bde]/30 selection:text-[#078bde]"
       data-node-id="609:10593"
       data-name="02 • Patient Medical Overview"
     >
@@ -63,7 +160,7 @@ export default function PharmacistPatientMedicalOverviewPage() {
           {/* Breadcrumb Navigation matching Figma Node 609:10637 */}
           <nav aria-label="Breadcrumb" className="w-full">
             <p
-              className="break-words font-['Inter'] font-semibold leading-[20px] text-[#01091e] text-[14px] whitespace-pre-wrap"
+              className="break-words font-['Inter'] font-semibold leading-[20px] text-[#01091e] dark:text-[#fbfeff] text-[14px] whitespace-pre-wrap"
               data-node-id="609:10637"
             >
               <Link href="/pharmacist" className="hover:text-[#078bde] transition-colors">
@@ -80,7 +177,7 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
           {/* Heading matching Figma Node 609:10638 */}
           <h1
-            className="break-words font-['Inter'] font-semibold leading-[36px] text-[#02307d] text-[28px]"
+            className="break-words font-['Inter'] font-semibold leading-[36px] text-[#02307d] dark:text-[#7cc1f3] text-[28px]"
             data-node-id="609:10638"
           >
             Patient Medical Overview
@@ -88,15 +185,21 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
           {/* Subtitle matching Figma Node 609:10639 */}
           <p
-            className="break-words font-['Inter'] font-normal leading-[20px] text-[#727272] text-[14px]"
+            className="break-words font-['Inter'] font-normal leading-[20px] text-[#727272] dark:text-[#8b8b8b] text-[14px]"
             data-node-id="609:10639"
           >
             {patient.name} • {patient.id}
           </p>
 
+          {liveError && !isDemo && (
+            <div className="bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-amber-800 dark:text-amber-300 font-medium w-full">
+              {liveError}
+            </div>
+          )}
+
           {/* Patient Result Card matching Figma Node 609:10640 */}
           <div
-            className="bg-white border border-[#dde7ff] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col items-start p-[24px] relative rounded-[16px] shrink-0 w-full"
+            className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col items-start p-[24px] relative rounded-[16px] shrink-0 w-full"
             data-node-id="609:10640"
             data-name="Patient result • Ahmed Hassan"
           >
@@ -127,19 +230,19 @@ export default function PharmacistPatientMedicalOverviewPage() {
                   data-name="Identity details"
                 >
                   <p
-                    className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] text-[18px] w-full"
+                    className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] dark:text-[#7cc1f3] text-[18px] w-full"
                     data-node-id="609:10644"
                   >
                     {patient.name}
                   </p>
                   <p
-                    className="font-['Inter'] font-normal leading-[20px] text-[#727272] text-[12px] w-full whitespace-pre-wrap"
+                    className="font-['Inter'] font-normal leading-[20px] text-[#727272] dark:text-[#8b8b8b] text-[12px] w-full whitespace-pre-wrap"
                     data-node-id="609:10645"
                   >
                     {`Patient ID: ${patient.id}   •   National ID: ${patient.nationalId}`}
                   </p>
                   <p
-                    className="font-['Inter'] font-normal leading-[20px] text-[#41474f] text-[12px] w-full"
+                    className="font-['Inter'] font-normal leading-[20px] text-[#41474f] dark:text-[#bacfd7] text-[12px] w-full"
                     data-node-id="609:10646"
                   >
                     {patient.gender} • {patient.age} years • Identity verified
@@ -183,18 +286,18 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
           {/* Authorized pharmacy access Card matching Figma Node 609:10648 */}
           <div
-            className="break-words bg-white border border-[#dde7ff] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[4px] items-start leading-[20px] not-italic p-[24px] relative rounded-[16px] shrink-0 text-[14px] w-full"
+            className="break-words bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[4px] items-start leading-[20px] not-italic p-[24px] relative rounded-[16px] shrink-0 text-[14px] w-full"
             data-node-id="609:10648"
             data-name="Authorized pharmacy access"
           >
             <p
-              className="font-['Inter'] font-semibold text-[#01091e] w-full"
+              className="font-['Inter'] font-semibold text-[#01091e] dark:text-[#fbfeff] w-full"
               data-node-id="609:10649"
             >
               Authorized pharmacy access
             </p>
             <p
-              className="font-['Inter'] font-normal text-[#41474f] w-full"
+              className="font-['Inter'] font-normal text-[#41474f] dark:text-[#bacfd7] w-full"
               data-node-id="609:10650"
             >
               Patient consent active • Shared clinical summary and prescriptions only. Private notes and unrelated records are not shown.
@@ -209,18 +312,18 @@ export default function PharmacistPatientMedicalOverviewPage() {
           >
             {/* Basic Patient Information matching Figma Node 609:10652 */}
             <div
-              className="bg-white border border-[#dde7ff] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] relative rounded-[16px] w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] relative rounded-[16px] w-full"
               data-node-id="609:10652"
               data-name="Basic Patient Information"
             >
               <p
-                className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] text-[16px] w-full"
+                className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] dark:text-[#7cc1f3] text-[16px] w-full"
                 data-node-id="609:10653"
               >
                 Basic Patient Information
               </p>
               <div
-                className="font-['Inter'] font-normal text-[#41474f] text-[14px] w-full space-y-0"
+                className="font-['Inter'] font-normal text-[#41474f] dark:text-[#bacfd7] text-[14px] w-full space-y-0"
                 data-node-id="609:10654"
               >
                 <p className="leading-[20px] mb-0">{patient.name}</p>
@@ -231,18 +334,18 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
             {/* Blood Type matching Figma Node 609:10655 */}
             <div
-              className="bg-white border border-[#dde7ff] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] relative rounded-[16px] w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] relative rounded-[16px] w-full"
               data-node-id="609:10655"
               data-name="Blood Type"
             >
               <p
-                className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] text-[16px] w-full"
+                className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] dark:text-[#7cc1f3] text-[16px] w-full"
                 data-node-id="609:10656"
               >
                 Blood Type
               </p>
               <div
-                className="font-['Inter'] font-normal text-[#41474f] text-[14px] w-full space-y-0"
+                className="font-['Inter'] font-normal text-[#41474f] dark:text-[#bacfd7] text-[14px] w-full space-y-0"
                 data-node-id="609:10657"
               >
                 <p className="leading-[20px] mb-0">{patient.bloodType}</p>
@@ -252,18 +355,18 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
             {/* Known Allergies matching Figma Node 609:10658 */}
             <div
-              className="bg-white border border-[#dde7ff] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] relative rounded-[16px] w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] relative rounded-[16px] w-full"
               data-node-id="609:10658"
               data-name="Known Allergies"
             >
               <p
-                className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] text-[16px] w-full"
+                className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] dark:text-[#7cc1f3] text-[16px] w-full"
                 data-node-id="609:10659"
               >
                 Known Allergies
               </p>
               <div
-                className="font-['Inter'] font-normal text-[#ef4444] text-[14px] w-full space-y-0"
+                className="font-['Inter'] font-normal text-[#ef4444] dark:text-rose-400 text-[14px] w-full space-y-0"
                 data-node-id="609:10660"
               >
                 <p className="leading-[20px] mb-0">{patient.allergies}</p>
@@ -274,19 +377,19 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
           {/* Shared medical information matching Figma Node 609:10661 */}
           <div
-            className="break-words bg-white border border-[#dde7ff] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start not-italic p-[24px] relative rounded-[16px] shrink-0 w-full"
+            className="break-words bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start not-italic p-[24px] relative rounded-[16px] shrink-0 w-full"
             data-node-id="609:10661"
             data-name="Shared medical information"
           >
             {/* Chronic Diseases */}
             <p
-              className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] text-[16px] w-full"
+              className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] dark:text-[#7cc1f3] text-[16px] w-full"
               data-node-id="609:10662"
             >
               Chronic Diseases
             </p>
             <p
-              className="font-['Inter'] font-normal leading-[20px] text-[#41474f] text-[14px] w-full whitespace-pre-wrap"
+              className="font-['Inter'] font-normal leading-[20px] text-[#41474f] dark:text-[#bacfd7] text-[14px] w-full whitespace-pre-wrap"
               data-node-id="609:10663"
             >
               {patient.chronicDiseases}
@@ -294,13 +397,13 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
             {/* Current Medications */}
             <p
-              className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] text-[16px] w-full"
+              className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] dark:text-[#7cc1f3] text-[16px] w-full"
               data-node-id="609:10664"
             >
               Current Medications
             </p>
             <div
-              className="font-['Inter'] font-normal text-[#41474f] text-[14px] w-full space-y-0"
+              className="font-['Inter'] font-normal text-[#41474f] dark:text-[#bacfd7] text-[14px] w-full space-y-0"
               data-node-id="609:10665"
             >
               {patient.currentMedications.map((med, idx) => (
@@ -312,13 +415,13 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
             {/* Previous Medical History */}
             <p
-              className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] text-[16px] w-full"
+              className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] dark:text-[#7cc1f3] text-[16px] w-full"
               data-node-id="609:10666"
             >
               Previous Medical History
             </p>
             <p
-              className="font-['Inter'] font-normal leading-[20px] text-[#41474f] text-[14px] w-full"
+              className="font-['Inter'] font-normal leading-[20px] text-[#41474f] dark:text-[#bacfd7] text-[14px] w-full"
               data-node-id="609:10667"
             >
               {patient.medicalHistory}
@@ -326,13 +429,13 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
             {/* Previous Surgeries */}
             <p
-              className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] text-[16px] w-full"
+              className="font-['Inter'] font-semibold leading-[26px] text-[#02307d] dark:text-[#7cc1f3] text-[16px] w-full"
               data-node-id="609:10668"
             >
               Previous Surgeries
             </p>
             <p
-              className="font-['Inter'] font-normal leading-[20px] text-[#41474f] text-[14px] w-full"
+              className="font-['Inter'] font-normal leading-[20px] text-[#41474f] dark:text-[#bacfd7] text-[14px] w-full"
               data-node-id="609:10669"
             >
               {patient.surgeries}
@@ -354,12 +457,13 @@ export default function PharmacistPatientMedicalOverviewPage() {
             </p>
           </Link>
 
-          {/* Illustrative patient data footer note matching Figma Node 609:10671 */}
           <p
-            className="break-words font-['Inter'] font-normal leading-[20px] min-w-full not-italic relative shrink-0 text-[#727272] text-[12px] w-[min-content] whitespace-pre-wrap"
+            className="break-words font-['Inter'] font-normal leading-[20px] min-w-full not-italic relative shrink-0 text-[#727272] dark:text-[#8b8b8b] text-[12px] w-[min-content] whitespace-pre-wrap"
             data-node-id="609:10671"
           >
-            {`Pulse ID  •  Pharmacy workspace  •  Illustrative patient data`}
+            {isDemo
+              ? "Pulse ID  •  Pharmacy workspace  •  Illustrative patient data"
+              : "Pulse ID  •  Pharmacy workspace  •  Live backend view"}
           </p>
         </div>
       </main>
@@ -367,15 +471,15 @@ export default function PharmacistPatientMedicalOverviewPage() {
       {/* Interactive Change Patient Modal */}
       {changePatientModalOpen && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-[16px] p-6 max-w-lg w-full border border-[#dde7ff] shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-['Inter'] font-semibold text-[18px] text-[#02307d]">
+          <div className="bg-white dark:bg-[#3f4042] rounded-[16px] p-6 max-w-lg w-full border border-[#dde7ff] dark:border-[#292b2f] shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#292b2f] pb-3">
+              <h3 className="font-['Inter'] font-semibold text-[18px] text-[#02307d] dark:text-[#7cc1f3]">
                 Select Patient
               </h3>
               <button
                 type="button"
                 onClick={() => setChangePatientModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer font-bold"
+                className="text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#bacfd7] text-lg cursor-pointer font-bold"
               >
                 ✕
               </button>
@@ -385,10 +489,25 @@ export default function PharmacistPatientMedicalOverviewPage() {
               placeholder="Search by name, Patient ID, or National ID..."
               value={patientSearch}
               onChange={(e) => setPatientSearch(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-[8px] border border-[#dde7ff] text-[14px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#078bde]"
+              className="w-full px-4 py-2.5 rounded-[8px] border bg-white dark:bg-[#2b2b2b] border-[#dde7ff] dark:border-[#292b2f] text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078bde]"
             />
             <div className="space-y-2 max-h-60 overflow-y-auto">
-              {alternatePatients
+                {!isDemo && alternatePatients.length === 0 ? (
+                  <div className="p-4 border border-dashed border-[#dde7ff] dark:border-[#292b2f] rounded-xl text-center space-y-2">
+                    <p className="text-xs text-slate-600 dark:text-[#bacfd7]">
+                      Enter an exact Patient ID / Pulse ID above and press Select to load their backend profile.
+                    </p>
+                    {patientSearch.trim() && (
+                      <Link
+                        href={`/pharmacist/patient?id=${encodeURIComponent(patientSearch.trim())}`}
+                        onClick={() => setChangePatientModalOpen(false)}
+                        className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#078bde] text-white text-xs font-bold hover:bg-[#0074bc]"
+                      >
+                        Load Patient {patientSearch.trim()} →
+                      </Link>
+                    )}
+                  </div>
+                ) : alternatePatients
                 .filter(
                   (p) =>
                     p.name.toLowerCase().includes(patientSearch.toLowerCase()) ||
@@ -400,11 +519,11 @@ export default function PharmacistPatientMedicalOverviewPage() {
                     key={p.id}
                     href={`/pharmacist/patient?id=${p.id}`}
                     onClick={() => setChangePatientModalOpen(false)}
-                    className="flex items-center justify-between p-3 rounded-[10px] hover:bg-sky-50/60 border border-transparent hover:border-sky-100 transition-colors"
+                    className="flex items-center justify-between p-3 rounded-[10px] hover:bg-sky-50/60 dark:hover:bg-[#078bde]/15 border border-transparent hover:border-sky-100 transition-colors"
                   >
                     <div>
-                      <p className="font-semibold text-[14px] text-[#02307d]">{p.name}</p>
-                      <p className="text-[12px] text-[#727272]">
+                      <p className="font-semibold text-[14px] text-[#02307d] dark:text-[#7cc1f3]">{p.name}</p>
+                      <p className="text-[12px] text-[#727272] dark:text-[#8b8b8b]">
                         {p.id} • {p.nid} • {p.gender}, {p.age}
                       </p>
                     </div>

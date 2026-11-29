@@ -52,7 +52,9 @@ export function PulseLogo({
       {!showSymbolOnly && (
         <span
           className={`font-bold font-sans ${textClasses} ${
-            theme === "dark" ? "text-[#002D62]" : "text-white"
+            theme === "dark"
+              ? "text-[#002D62] dark:text-[#fbfeff]"
+              : "text-white"
           } uppercase tracking-wider flex items-center leading-none`}
         >
           PULSEID

@@ -74,6 +74,8 @@ export const RECORD_CATEGORIES: readonly CategoryMeta[] = [
 interface RecordsSidebarProps {
   readonly activeTab: RecordCategory;
   readonly onSelectTab: (tab: RecordCategory) => void;
+  readonly categoryCounts?: Partial<Record<RecordCategory, number>>;
+  readonly isDemo?: boolean;
 }
 
 /**
@@ -83,10 +85,12 @@ interface RecordsSidebarProps {
 export function RecordsSidebar({
   activeTab,
   onSelectTab,
+  categoryCounts,
+  isDemo = false,
 }: RecordsSidebarProps) {
   return (
     <aside
-      className="lg:col-span-4 bg-white border border-[rgba(191,199,211,0.6)] rounded-[8px] p-[11px] drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[4px] w-full"
+      className="lg:col-span-4 bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.6)] dark:border-[#292b2f] rounded-[8px] p-[11px] drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[4px] w-full"
       data-node-id="299:3843"
       data-name="Aside - Left Column: Master Subcategory Selector"
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
@@ -94,7 +98,7 @@ export function RecordsSidebar({
       {/* Header (Figma Node 299:3845) */}
       <div className="flex items-center justify-between px-[12px] py-[8px] w-full" data-node-id="299:3845">
         <span
-          className="text-[12px] font-medium text-[#41474F] uppercase tracking-wider font-sans select-none"
+          className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] uppercase tracking-wider font-sans select-none"
           data-node-id="299:3847"
         >
           DIAGNOSTICS SUBCATEGORIES
@@ -106,7 +110,7 @@ export function RecordsSidebar({
             width={8}
             height={11}
             unoptimized
-            className="w-[8.17px] h-[11.08px] block"
+            className="w-[8.17px] h-[11.08px] block dark:invert"
           />
         </div>
       </div>
@@ -122,8 +126,8 @@ export function RecordsSidebar({
               onClick={() => onSelectTab(cat.id)}
               className={`w-full text-left p-[12px] rounded-[4px] transition-all flex items-center justify-between cursor-pointer ${
                 isActive
-                  ? "bg-[#F1F3FF] border border-[rgba(0,96,155,0.2)]"
-                  : "hover:bg-slate-50 border border-transparent"
+                  ? "bg-[#F1F3FF] dark:bg-[#078bde]/15 border border-[rgba(0,96,155,0.2)] dark:border-[#078bde]/40"
+                  : "hover:bg-slate-50 dark:hover:bg-[#2b2b2b] border border-transparent"
               }`}
               data-node-id={isActive ? "299:3850" : undefined}
             >
@@ -145,14 +149,14 @@ export function RecordsSidebar({
                 <div className="flex flex-col text-left">
                   <span
                     className={`text-[14px] font-bold leading-normal ${
-                      isActive ? "text-[#02307D]" : "text-[#01091E]"
+                      isActive ? "text-[#02307D] dark:text-[#fbfeff]" : "text-[#01091E] dark:text-[#fbfeff]"
                     }`}
                   >
                     {cat.name}
                   </span>
                   <span
                     className={`text-[12px] font-normal leading-normal ${
-                      isActive ? "text-[#41474F]" : "text-[#404751]"
+                      isActive ? "text-[#41474F] dark:text-[#bacfd7]" : "text-[#404751] dark:text-[#bacfd7]"
                     }`}
                   >
                     {cat.subtitle}
@@ -163,12 +167,12 @@ export function RecordsSidebar({
               <div
                 className={`px-[8px] py-[2px] rounded-[12px] shrink-0 ${
                   isActive
-                    ? "bg-[#00609B] text-white"
-                    : "bg-[#E9EDFF] text-[#404751]"
+                    ? "bg-[#00609B] dark:bg-[#078bde] text-white"
+                    : "bg-[#E9EDFF] dark:bg-[#2b2b2b] text-[#404751] dark:text-[#bacfd7]"
                 }`}
               >
                 <span className="text-[12px] font-medium leading-normal">
-                  {cat.count}
+                  {categoryCounts?.[cat.id] !== undefined ? categoryCounts[cat.id] : isDemo ? cat.count : 0}
                 </span>
               </div>
             </button>

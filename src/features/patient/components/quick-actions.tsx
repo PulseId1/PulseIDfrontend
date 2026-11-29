@@ -55,25 +55,26 @@ const QUICK_ACTIONS: readonly QuickActionItem[] = [
 
 export function QuickActions() {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   return (
     <>
       <section
         id="quick-actions"
-        className="w-full bg-[#FBFEFF] py-8 lg:py-[64px]"
+        className="w-full bg-[#FBFEFF] dark:bg-[#01091e] py-8 lg:py-[64px] transition-colors"
         data-node-id="299:4957"
       >
         <div className="w-full max-w-[1216px] mx-auto px-4 sm:px-6 lg:px-8" data-node-id="299:4958">
           {/* Section Heading matching Figma Node 299:4959 (Desktop) & 364:4495 (Mobile) */}
           <div className="flex flex-col gap-2 items-start max-w-[672px] mb-6 lg:mb-[40px] text-left" data-node-id="299:4960">
             <h2
-              className="font-heading font-bold text-[24px] lg:text-[36px] text-[#078BDE] leading-tight"
+              className="font-heading font-bold text-[24px] lg:text-[36px] text-[#078BDE] dark:text-[#34d8e1] leading-tight"
               data-node-id="299:4962"
             >
               Quick Actions
             </h2>
             <p
-              className="font-sans font-normal text-[12px] lg:text-[16px] text-[#41474F] leading-normal"
+              className="font-sans font-normal text-[12px] lg:text-[16px] text-[#41474F] dark:text-[#bacfd7] leading-normal"
               data-node-id="299:4964"
             >
               Direct access to essential healthcare workflows, identity verification, and patient intelligence tools.
@@ -90,7 +91,7 @@ export function QuickActions() {
                 <>
                   {/* Top Row: Icon Badge + Card Arrow */}
                   <div className="flex items-center justify-between pb-4 lg:pb-[24px] w-full">
-                    <div className="bg-[rgba(142,191,222,0.2)] rounded-[16px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] size-[48px] lg:size-[56px] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <div className="bg-[rgba(142,191,222,0.2)] dark:bg-[#078bde]/15 rounded-[16px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] size-[48px] lg:size-[56px] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                       <div
                         className="relative shrink-0"
                         style={{ width: `${action.iconWidth}px`, height: `${action.iconHeight}px` }}
@@ -113,17 +114,17 @@ export function QuickActions() {
                         width={13}
                         height={13}
                         unoptimized
-                        className="w-full h-full object-contain"
+                        className="w-full h-full object-contain dark:brightness-125"
                       />
                     </div>
                   </div>
 
                   {/* Bottom: Title + Description */}
                   <div className="flex flex-col gap-1 lg:gap-[6px] items-start w-full text-left">
-                    <h3 className="font-heading font-bold text-[16px] lg:text-[18px] text-[#02307D] leading-tight lg:leading-[28px] w-full">
+                    <h3 className="font-heading font-bold text-[16px] lg:text-[18px] text-[#02307D] dark:text-[#fbfeff] leading-tight lg:leading-[28px] w-full">
                       {action.title}
                     </h3>
-                    <p className="font-sans font-normal text-[12px] text-[#41474F] leading-[19.5px] w-full">
+                    <p className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-[19.5px] w-full">
                       {action.description}
                     </p>
                   </div>
@@ -131,7 +132,7 @@ export function QuickActions() {
               );
 
               const cardClasses =
-                "bg-white border border-[#DDE7FF] shadow-[0px_1px_2px_rgba(0,0,0,0.05)] rounded-[16px] p-5 lg:p-[25px] flex flex-col justify-between hover:border-[#078BDE] hover:shadow-md transition-all transform hover:-translate-y-0.5 group cursor-pointer w-full";
+                "bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] shadow-[0px_1px_2px_rgba(0,0,0,0.05)] rounded-[16px] p-5 lg:p-[25px] flex flex-col justify-between hover:border-[#078BDE] dark:hover:border-[#34d8e1] hover:shadow-md transition-all transform hover:-translate-y-0.5 group cursor-pointer w-full";
 
               if (action.modalTrigger === "upload") {
                 return (
@@ -167,9 +168,15 @@ export function QuickActions() {
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}
         onSaveSuccess={() => {
-          alert("Prescription scanned and saved to your verified medical records.");
+          setToastMsg("Prescription scanned and saved to your verified medical records.");
+          setTimeout(() => setToastMsg(null), 4000);
         }}
       />
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-50 bg-[#02307D] text-white px-4 py-3 rounded-xl shadow-2xl border border-sky-400/30 text-xs sm:text-sm font-medium">
+          ✓ {toastMsg}
+        </div>
+      )}
     </>
   );
 }

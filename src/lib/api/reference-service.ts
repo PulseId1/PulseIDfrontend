@@ -16,91 +16,246 @@
  */
 
 import { apiClient } from "./client";
-import { BloodTypeDTO, StatesDTO, CitysDTO, PaginatedResult } from "./types";
+import {
+  BloodTypeDTO,
+  CountriesDTO,
+  PlacesDTO,
+  PlacesTypeDTO,
+  RequestsStatusTypeDTO,
+  StatesDTO,
+  CitysDTO,
+  PaginatedResult,
+} from "./types";
 import { DEMO_EGYPTIAN_STATES, DEMO_EGYPTIAN_CITIES } from "@/lib/demo/demo-data";
+
+function isPlaceholderText(v?: string | null): boolean {
+  if (!v) return true;
+  const trimmed = v.trim().toLowerCase();
+  return !trimmed || trimmed === "string" || trimmed === "ff";
+}
 
 export class ReferenceService {
   /**
-   * Fetches blood types from backend.
-   * Endpoint: GET /api/v1/BloodType/GetAll
-   *
-   * In demo mode or if remote backend fails, falls back to presentation blood types.
+   * Fetches valid (non-placeholder) blood types from backend.
+   * Endpoint: GET /api/v1/BloodType/GetAll (added in Swagger v2).
+   * Returns empty array + isLive flag helper cleanly rather than submitting fake IDs when DB has placeholder rows only.
    */
-  static async getBloodTypes(): Promise<BloodTypeDTO[]> {
+  static async getBloodTypesWithStatus(): Promise<{ items: BloodTypeDTO[]; isLiveSeeded: boolean }> {
     try {
       const response = await apiClient.get<PaginatedResult<BloodTypeDTO> | BloodTypeDTO[]>(
-        "/api/v1/BloodType/GetAll"
+        "/api/v1/BloodType/GetAll?PageNumber=1&PageSize=50"
       );
-
-      if (Array.isArray(response.data) && response.data.length > 0) {
-        return response.data;
-      }
-
-      if (response.data && "result" in response.data && Array.isArray(response.data.result) && response.data.result.length > 0) {
-        return response.data.result;
+      const raw = Array.isArray(response.data)
+        ? response.data
+        : response.data && "result" in response.data && Array.isArray(response.data.result)
+        ? response.data.result
+        : [];
+      const valid = raw.filter(
+        (b) => !isPlaceholderText(b.nameEn || b.nameAr) && /^(A|B|AB|O)[+-]?(\s|\(|$)/i.test((b.nameEn || "").trim())
+      );
+      if (valid.length > 0) {
+        return { items: valid, isLiveSeeded: true };
       }
     } catch {
-      // Offline / demo fallback
+      // Backend unavailable
     }
-
-    return ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES;
+    return { items: ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES, isLiveSeeded: false };
   }
 
-  /**
-   * Fetches states / governorates from backend.
-   * Endpoint: GET /api/v1/States/GetAll?PageNumber=1&PageSize=100
-   *
-   * In demo mode or if remote backend fails, seamlessly provides local Egyptian states.
-   */
-  static async getStates(): Promise<StatesDTO[]> {
+  static async getBloodTypes(): Promise<BloodTypeDTO[]> {
+    const res = await ReferenceService.getBloodTypesWithStatus();
+    return res.items;
+  }
+
+  static async getCountries(): Promise<CountriesDTO[]> {
     try {
-      const response = await apiClient.get<PaginatedResult<StatesDTO>>(
-        "/api/v1/States/GetAll?PageNumber=1&PageSize=100"
+      const response = await apiClient.get<PaginatedResult<CountriesDTO>>(
+        "/api/v1/Countries/GetAll?PageNumber=1&PageSize=100"
       );
-
-      if (response.data && Array.isArray(response.data.result) && response.data.result.length > 0) {
-        return response.data.result;
-      }
+      const list = response.data?.result || [];
+      return list.filter((c) => !isPlaceholderText(c.nameEn || c.nameAr));
     } catch {
-      // Offline / demo fallback
+      return [];
     }
-
-    return DEMO_EGYPTIAN_STATES;
   }
 
-  /**
-   * Fetches cities from backend with optional stateId filtering.
-   * Endpoint: GET /api/v1/Citys/GetAll?PageNumber=1&PageSize=500
-   *
-   * In demo mode or if remote backend fails, seamlessly provides local Egyptian cities.
-   */
-  static async getCities(stateId?: number): Promise<CitysDTO[]> {
-    let cities: CitysDTO[] = [];
+  static async getRequestStatusTypes(): Promise<RequestsStatusTypeDTO[]> {
+    try {
+      const response = await apiClient.get<PaginatedResult<RequestsStatusTypeDTO>>(
+        "/api/v1/RequestsStatusType/GetAll?PageNumber=1&PageSize=50"
+      );
+      return response.data?.result || [];
+    } catch {
+      return [];
+    }
+  }
+
+  static async getPlaces(typeId?: number): Promise<PlacesDTO[]> {
     try {
       const qs =
-        stateId !== undefined && stateId !== null
-          ? `?PageNumber=1&PageSize=500&Filter.StateId=${encodeURIComponent(stateId)}`
-          : "?PageNumber=1&PageSize=500";
-      const response = await apiClient.get<PaginatedResult<CitysDTO>>(
-        `/api/v1/Citys/GetAll${qs}`
+        typeId !== undefined && typeId !== null
+          ? `?PageNumber=1&PageSize=50&TypeId=${encodeURIComponent(typeId)}`
+          : "?PageNumber=1&PageSize=50";
+      const response = await apiClient.get<PaginatedResult<PlacesDTO> | null>(
+        `/api/v1/Places/GetAll${qs}`
       );
-
-      if (response.data && Array.isArray(response.data.result) && response.data.result.length > 0) {
-        cities = response.data.result;
-      }
+      return response.data?.result || [];
     } catch {
-      // Offline / demo fallback
+      return [];
     }
+  }
 
-    if (cities.length === 0) {
-      cities = DEMO_EGYPTIAN_CITIES;
+  static async getPlacesTypes(): Promise<PlacesTypeDTO[]> {
+    try {
+      const response = await apiClient.get<PaginatedResult<PlacesTypeDTO> | null>(
+        "/api/v1/PlacesType/GetAll?PageNumber=1&PageSize=50"
+      );
+      return response.data?.result || [];
+    } catch {
+      return [];
     }
+  }
 
-    if (stateId !== undefined && stateId !== null) {
-      return cities.filter((c) => c.stateId === stateId);
+  /**
+   * Fetches states / governorates from backend with full pagination, reporting whether items are real seeded DB records.
+   * In backend mode (allowDemoFallback = false), errors throw and empty results stay empty without demo fallbacks.
+   */
+  static async getStatesWithStatus(options?: {
+    signal?: AbortSignal;
+    allowDemoFallback?: boolean;
+  }): Promise<{ items: StatesDTO[]; isLiveSeeded: boolean }> {
+    const allowDemoFallback = options?.allowDemoFallback ?? false;
+    const pageSize = 100;
+    const maxPages = 20;
+    const seenIds = new Set<number>();
+    const allRaw: StatesDTO[] = [];
+
+    try {
+      for (let page = 1; page <= maxPages; page++) {
+        const response = await apiClient.get<PaginatedResult<StatesDTO> | StatesDTO[]>(
+          `/api/v1/States/GetAll?PageNumber=${page}&PageSize=${pageSize}`,
+          { signal: options?.signal, skipAuth: true }
+        );
+        const batch = Array.isArray(response.data)
+          ? response.data
+          : response.data && "result" in response.data && Array.isArray(response.data.result)
+          ? response.data.result
+          : [];
+
+        for (const item of batch) {
+          if (typeof item.id === "number" && !seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            allRaw.push(item);
+          }
+        }
+
+        const totalCount =
+          !Array.isArray(response.data) && response.data && typeof response.data.totalCount === "number"
+            ? response.data.totalCount
+            : 0;
+
+        if (batch.length === 0 || (totalCount > 0 && seenIds.size >= totalCount) || batch.length < pageSize) {
+          break;
+        }
+      }
+
+      const valid = allRaw.filter(
+        (s) => !isPlaceholderText(s.nameEn) || !isPlaceholderText(s.nameAr)
+      );
+      return { items: valid, isLiveSeeded: valid.length > 0 };
+    } catch (err) {
+      if (allowDemoFallback) {
+        return { items: DEMO_EGYPTIAN_STATES, isLiveSeeded: false };
+      }
+      throw err;
     }
+  }
 
-    return cities;
+  static async getStates(options?: {
+    signal?: AbortSignal;
+    allowDemoFallback?: boolean;
+  }): Promise<StatesDTO[]> {
+    const res = await ReferenceService.getStatesWithStatus(options);
+    return res.items;
+  }
+
+  /**
+   * Fetches cities from backend for a specific state (Filter.StateId) with full pagination,
+   * excluding placeholder junk ("ff", "string") and filtering strictly by stateId client-side as well
+   * in case the backend ignores Filter.StateId.
+   * Never returns demo cities unless allowDemoFallback is explicitly true.
+   */
+  static async getCitiesWithStatus(
+    stateId?: number,
+    options?: { signal?: AbortSignal; allowDemoFallback?: boolean }
+  ): Promise<{ items: CitysDTO[]; isLiveSeeded: boolean }> {
+    const allowDemoFallback = options?.allowDemoFallback ?? false;
+    const pageSize = 100;
+    const maxPages = 20;
+    const seenIds = new Set<number>();
+    const allRaw: CitysDTO[] = [];
+
+    try {
+      for (let page = 1; page <= maxPages; page++) {
+        const qs =
+          stateId !== undefined && stateId !== null
+            ? `?PageNumber=${page}&PageSize=${pageSize}&Filter.StateId=${encodeURIComponent(stateId)}`
+            : `?PageNumber=${page}&PageSize=${pageSize}`;
+
+        const response = await apiClient.get<PaginatedResult<CitysDTO> | CitysDTO[]>(
+          `/api/v1/Citys/GetAll${qs}`,
+          { signal: options?.signal, skipAuth: true }
+        );
+        const batch = Array.isArray(response.data)
+          ? response.data
+          : response.data && "result" in response.data && Array.isArray(response.data.result)
+          ? response.data.result
+          : [];
+
+        for (const item of batch) {
+          if (typeof item.id === "number" && !seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            allRaw.push(item);
+          }
+        }
+
+        const totalCount =
+          !Array.isArray(response.data) && response.data && typeof response.data.totalCount === "number"
+            ? response.data.totalCount
+            : 0;
+
+        if (batch.length === 0 || (totalCount > 0 && seenIds.size >= totalCount) || batch.length < pageSize) {
+          break;
+        }
+      }
+
+      const valid = allRaw.filter(
+        (c) => !isPlaceholderText(c.nameEn) || !isPlaceholderText(c.nameAr)
+      );
+      const filtered =
+        stateId !== undefined && stateId !== null
+          ? valid.filter((c) => Number(c.stateId) === Number(stateId))
+          : valid;
+
+      return { items: filtered, isLiveSeeded: filtered.length > 0 };
+    } catch (err) {
+      if (allowDemoFallback) {
+        const fallback =
+          stateId !== undefined && stateId !== null
+            ? DEMO_EGYPTIAN_CITIES.filter((c) => c.stateId === stateId)
+            : DEMO_EGYPTIAN_CITIES;
+        return { items: fallback, isLiveSeeded: false };
+      }
+      throw err;
+    }
+  }
+
+  static async getCities(
+    stateId?: number,
+    options?: { signal?: AbortSignal; allowDemoFallback?: boolean }
+  ): Promise<CitysDTO[]> {
+    const res = await ReferenceService.getCitiesWithStatus(stateId, options);
+    return res.items;
   }
 
   // ==========================================================================

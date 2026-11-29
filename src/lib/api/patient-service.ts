@@ -10,7 +10,7 @@
  * - Seed data for Figma UI demonstration is explicitly isolated and marked.
  */
 
-import { apiClient, AUTH_USER_ID_KEY, TokenStorage, ApiError } from "./client";
+import { apiClient, AUTH_USER_ID_KEY, TokenStorage, ApiError, isDemoModeActive } from "./client";
 import { ReferenceService } from "./reference-service";
 import { DemoService } from "@/lib/demo/demo-service";
 import {
@@ -37,10 +37,10 @@ export class PatientService {
    */
   static async getPatientProfile(
     patientId?: string,
-    options?: { allowDemoPreview?: boolean }
+    _options?: { allowDemoPreview?: boolean }
   ): Promise<UIPatientProfile> {
-    // 1. Isolated Demo Session: If demo session is active, read from DemoService
-    if (typeof window !== "undefined" && localStorage.getItem("pulseid_demo_session")) {
+    // 1. Isolated Demo Session: Only active when explicit Demo Mode is selected (never with a real token)
+    if (isDemoModeActive()) {
       return DemoService.getPatientProfile(patientId);
     }
 
@@ -52,28 +52,21 @@ export class PatientService {
     if (token && id && id.trim()) {
       try {
         const response = await apiClient.get<UserAddUpdateDTO>(
-          `/api/v1/Patient/getById?id=${encodeURIComponent(id)}`
+          `/api/v1/Patient/getById?Id=${encodeURIComponent(id)}`
         );
         if (response.data) return response.data as UIPatientProfile;
       } catch (err) {
         if (err instanceof ApiError) {
-          // Rule: 401 UNAUTHENTICATED is an authoritative auth rejection: clear stored token
           if (err.statusCode === 401) {
             TokenStorage.clear();
           }
-          // Rule: 403 FORBIDDEN and 500 SERVER_ERROR must NOT clear the token
         }
         // Never mask an authenticated failure with synthetic prototype data
         throw err;
       }
     }
 
-    // Unauthenticated access: Only return demo preview if explicitly opted in and NOT in production
-    if (options?.allowDemoPreview && process.env.NODE_ENV !== "production") {
-      return DEMO_PATIENT_PROFILE;
-    }
-
-    // Default safe empty profile for initial page state and unauthenticated views
+    // Backend / unauthenticated default: strictly empty profile (never auto-switches to demo)
     return EMPTY_PATIENT_PROFILE;
   }
 
@@ -89,8 +82,8 @@ export class PatientService {
   static async updatePatientProfile(
     profile: UIPatientProfile | UserAddUpdateDTO
   ): Promise<UIPatientProfile> {
-    // 1. Isolated Demo Session: If demo session is active, update in DemoService
-    if (typeof window !== "undefined" && localStorage.getItem("pulseid_demo_session")) {
+    // 1. Isolated Demo Session: Only active when explicit Demo Mode is selected
+    if (isDemoModeActive()) {
       return DemoService.updatePatientProfile(profile as Partial<UIPatientProfile>);
     }
 
@@ -175,26 +168,76 @@ export class PatientService {
   }
 
   /**
-   * Lists patients with pagination (Staff / Provider role).
+   * Searches patients using the updated Swagger v2 contract (`SearchWord`).
+   * Endpoint: GET /api/v1/Patient/GetAll?SearchWord=...
+   */
+  static async searchPatients(searchWord: string = ""): Promise<UserAddUpdateDTO[]> {
+    const qs = searchWord.trim() ? `?SearchWord=${encodeURIComponent(searchWord.trim())}` : "";
+    const response = await apiClient.get<UserAddUpdateDTO[] | PaginatedResult<UserAddUpdateDTO>>(
+      `/api/v1/Patient/GetAll${qs}`
+    );
+    const d = response.data;
+    if (Array.isArray(d)) return d;
+    if (d && typeof d === "object" && "result" in d && Array.isArray(d.result)) {
+      return d.result;
+    }
+    return [];
+  }
+
+  /**
+   * Lists patients with pagination wrapper (maps SearchWord contract from Swagger v2).
    * Endpoint: GET /api/v1/Patient/GetAll
    */
   static async getAllPatients(
-    params: UsersFilterBaseParam = { pageNumber: 1, pageSize: 10 }
+    params: UsersFilterBaseParam & { searchWord?: string } = { pageNumber: 1, pageSize: 10 }
   ): Promise<PaginatedResult<UserAddUpdateDTO>> {
     const pageNumber = params.pageNumber || 1;
     const pageSize = params.pageSize || 10;
-    const response = await apiClient.get<PaginatedResult<UserAddUpdateDTO>>(
-      `/api/v1/Patient/GetAll?PageNumber=${pageNumber}&PageSize=${pageSize}`
-    );
+    const result = await PatientService.searchPatients(params.searchWord || "");
+    return {
+      pageNumber,
+      pageSize,
+      totalCount: result.length,
+      result,
+    };
+  }
 
-    return (
-      response.data || {
-        pageNumber,
-        pageSize,
-        totalCount: 0,
-        result: [],
-      }
+  /**
+   * Retrieves all patient access requests via Swagger v2 Patient endpoint.
+   * Endpoint: GET /api/v1/Patient/GetPatientsRequetsAll?PatientId={patientId}
+   */
+  static async getPatientRequestsAll(patientId: string): Promise<Record<string, unknown>[]> {
+    if (!patientId?.trim()) return [];
+    const response = await apiClient.get<Record<string, unknown>[] | { result?: Record<string, unknown>[] }>(
+      `/api/v1/Patient/GetPatientsRequetsAll?PatientId=${encodeURIComponent(patientId.trim())}`
     );
+    const d = response.data;
+    if (Array.isArray(d)) return d;
+    if (d && typeof d === "object" && Array.isArray(d.result)) return d.result;
+    return [];
+  }
+
+  /**
+   * Retrieves patient medical activity dashboard summary via Swagger v2 Patient endpoint.
+   * Endpoint: GET /api/v1/Patient/PatientMedicalActivityDashBoard?PatientId={patientId}
+   */
+  static async getMedicalActivityDashboard(patientId: string): Promise<Record<string, unknown> | null> {
+    if (!patientId?.trim()) return null;
+    const response = await apiClient.get<Record<string, unknown>>(
+      `/api/v1/Patient/PatientMedicalActivityDashBoard?PatientId=${encodeURIComponent(patientId.trim())}`
+    );
+    return response.data || null;
+  }
+
+  /**
+   * Deletes a patient account using updated HTTP DELETE verb in Swagger v2.
+   * Endpoint: DELETE /api/v1/Patient/delete?id={id}
+   */
+  static async deletePatient(id: string): Promise<boolean> {
+    const response = await apiClient.delete(
+      `/api/v1/Patient/delete?id=${encodeURIComponent(id)}`
+    );
+    return response.success;
   }
 
   // ==========================================================================
@@ -214,44 +257,42 @@ export class PatientService {
    * Prototype Access Requests (BACKEND_UNSUPPORTED in API v1)
    */
   static getDemoAccessRequests(): AccessRequestItem[] {
-    if (typeof window !== "undefined" && localStorage.getItem("pulseid_demo_session")) {
+    if (isDemoModeActive()) {
       return DemoService.getAccessRequests();
     }
     return DEMO_ACCESS_REQUESTS;
   }
 
   static getAccessRequests(): AccessRequestItem[] {
-    if (typeof window !== "undefined" && localStorage.getItem("pulseid_demo_session")) {
+    if (isDemoModeActive()) {
       return DemoService.getAccessRequests();
     }
-    return DEMO_ACCESS_REQUESTS;
+    return [];
   }
 
   static updateAccessRequestStatus(
     id: string,
     status: "approved" | "rejected" | "revoked"
   ): AccessRequestItem[] {
-    if (typeof window !== "undefined" && localStorage.getItem("pulseid_demo_session")) {
+    if (isDemoModeActive()) {
       return DemoService.respondToAccessRequest(id, status === "approved" ? "approve" : "reject");
     }
-    return DEMO_ACCESS_REQUESTS.map((req) =>
-      req.id === id ? { ...req, status } : req
-    );
+    return [];
   }
 
   /**
-   * Prototype Medical Records (BACKEND_UNSUPPORTED in API v1)
+   * Demo-only Medical Records (never returned in backend mode)
    */
   static getDemoMedicalRecords(category?: string): MedicalRecordItem[] {
-    let records = DEMO_MEDICAL_RECORDS;
-    if (typeof window !== "undefined" && localStorage.getItem("pulseid_demo_session")) {
-      records = DemoService.getMedicalRecords();
-    }
+    const records = isDemoModeActive() ? DemoService.getMedicalRecords() : DEMO_MEDICAL_RECORDS;
     if (!category || category === "all") return records;
     return records.filter((r) => r.category === category);
   }
 
   static getMedicalRecords(category?: string): MedicalRecordItem[] {
+    if (!isDemoModeActive()) {
+      return [];
+    }
     return PatientService.getDemoMedicalRecords(category);
   }
 }

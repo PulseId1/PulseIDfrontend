@@ -12,13 +12,21 @@ interface RoleGuardProps {
 
 export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const router = useRouter();
-  const { isAuthenticated, userRole, isLoading, status } = useAuth();
+  const { isAuthenticated, userRole, isLoading, status, mode, isDevPreview } = useAuth();
+
+  // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+  const isActiveDevPreview =
+    process.env.NODE_ENV === "development" &&
+    mode === "demo" &&
+    isDevPreview &&
+    Boolean(userRole);
+  const canAccessWorkspace = isAuthenticated || isActiveDevPreview;
 
   useEffect(() => {
     if (isLoading || status === "initializing") return;
 
-    // 1. Unauthenticated users cannot access protected dashboards
-    if (!isAuthenticated) {
+    // 1. Unauthenticated users cannot access protected dashboards (unless local dev preview)
+    if (!canAccessWorkspace) {
       router.replace("/auth/login");
       return;
     }
@@ -28,14 +36,14 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
       const targetDashboard = getDashboardPathForRole(userRole);
       router.replace(targetDashboard);
     }
-  }, [isAuthenticated, userRole, isLoading, status, allowedRoles, router]);
+  }, [canAccessWorkspace, userRole, isLoading, status, allowedRoles, router]);
 
   // Loading state matching PulseID UI system
   if (isLoading || status === "initializing") {
     return (
-      <div className="min-h-screen bg-[#FBFEFF] flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-[#FBFEFF] dark:bg-[#01091e] flex flex-col items-center justify-center p-6">
         <div className="w-12 h-12 border-4 border-[#078BDE]/20 border-t-[#078BDE] rounded-full animate-spin mb-4" />
-        <p className="text-sm font-medium text-[#41474F] font-sans">
+        <p className="text-sm font-medium text-[#41474F] dark:text-[#bacfd7] font-sans">
           Verifying healthcare credentials...
         </p>
       </div>
@@ -43,17 +51,17 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   }
 
   // If unauthenticated or role mismatch while redirect is in flight
-  if (!isAuthenticated || (userRole && !allowedRoles.includes(userRole))) {
+  if (!canAccessWorkspace || (userRole && !allowedRoles.includes(userRole))) {
     return (
-      <div className="min-h-screen bg-[#FBFEFF] flex flex-col items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center">
-          <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3 text-xl font-bold">
+      <div className="min-h-screen bg-[#FBFEFF] dark:bg-[#01091e] flex flex-col items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white dark:bg-[#3f4042] rounded-2xl p-6 border border-slate-200 dark:border-[#292b2f] shadow-sm text-center">
+          <div className="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto mb-3 text-xl font-bold">
             !
           </div>
-          <h2 className="text-lg font-bold text-[#02307D] mb-1 font-heading">
+          <h2 className="text-lg font-bold text-[#02307D] dark:text-[#fbfeff] mb-1 font-heading">
             Access Authorization
           </h2>
-          <p className="text-sm text-slate-600 mb-4">
+          <p className="text-sm text-slate-600 dark:text-[#bacfd7] mb-4">
             Redirecting to your authorized healthcare portal...
           </p>
         </div>
@@ -63,7 +71,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
 
   return (
     <>
-      <DemoModeBanner />
+      {mode === "demo" && <DemoModeBanner />}
       {children}
     </>
   );

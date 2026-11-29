@@ -1,20 +1,78 @@
-import React from "react";
+"use client";
 
-export function PersonalContactInfoCards() {
+import React, { useState } from "react";
+import { X } from "lucide-react";
+
+export interface PersonalContactInfoCardsProps {
+  readonly isDemo?: boolean;
+  readonly initialPersonal?: {
+    fullName?: string;
+    dob?: string;
+    gender?: string;
+    nationalId?: string;
+    address?: string;
+  };
+  readonly initialContact?: {
+    phone?: string;
+    email?: string;
+  };
+  readonly onSaveLive?: (updated: {
+    fullName?: string;
+    address?: string;
+    phone?: string;
+    email?: string;
+  }) => Promise<void>;
+}
+
+export function PersonalContactInfoCards({
+  isDemo = true,
+  initialPersonal,
+  initialContact,
+  onSaveLive,
+}: PersonalContactInfoCardsProps = {}) {
+  const [personal, setPersonal] = useState({
+    fullName: initialPersonal?.fullName || (isDemo ? "Dr. Ahmed Hassan" : "Signed-in Pharmacist"),
+    dob: initialPersonal?.dob || (isDemo ? "15 March 1992" : "Not provided"),
+    gender: initialPersonal?.gender || (isDemo ? "Male" : "Not provided"),
+    nationalId: initialPersonal?.nationalId || (isDemo ? "29203150101234" : "Not provided"),
+    address:
+      initialPersonal?.address ||
+      (isDemo ? "24 El Nozha Street, Heliopolis, Cairo, Egypt" : "Not provided"),
+  });
+  const [contact, setContact] = useState({
+    phone: initialContact?.phone || (isDemo ? "+20 100 123 4567" : "Not provided"),
+    email: initialContact?.email || (isDemo ? "Ahmed.mostafa@gmail.com" : "Not provided"),
+  });
+  const [editingModal, setEditingModal] = useState<"personal" | "contact" | null>(null);
+  const [draftPersonal, setDraftPersonal] = useState(personal);
+  const [draftContact, setDraftContact] = useState(contact);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showSaved = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
+  };
+
   return (
-    <div
-      className="flex flex-col lg:flex-row gap-[24px] items-start w-full"
-      data-node-id="609:12314"
-      data-name="Personal and contact information"
-    >
+    <>
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-50 bg-[#02307D] text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium">
+          ✓ {toastMsg}
+        </div>
+      )}
+      <div
+        className="flex flex-col lg:flex-row gap-[24px] items-start w-full"
+        data-node-id="609:12314"
+        data-name="Personal and contact information"
+      >
       {/* Left Card: Personal Information */}
       <div
-        className="bg-white border border-[rgba(191,199,211,0.7)] flex flex-col gap-[24px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] w-full lg:w-[744px] shrink-0"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] flex flex-col gap-[24px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] w-full lg:w-[744px] shrink-0"
         data-node-id="609:12315"
         data-name="Personal Information"
       >
         <div
-          className="border-b border-[rgba(191,199,211,0.3)] flex items-center justify-between pb-[16px] relative shrink-0 w-full"
+          className="border-b border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] flex items-center justify-between pb-[16px] relative shrink-0 w-full"
           data-node-id="609:12316"
           data-name="Card heading"
         >
@@ -24,7 +82,7 @@ export function PersonalContactInfoCards() {
             data-name="Section identity"
           >
             <div
-              className="bg-[#f1f3ff] flex items-center justify-center rounded-[8px] shrink-0 size-[36px]"
+              className="bg-[#f1f3ff] dark:bg-[#078bde]/15 flex items-center justify-center rounded-[8px] shrink-0 size-[36px]"
               data-node-id="609:12318"
               data-name="Section symbol"
             >
@@ -41,7 +99,7 @@ export function PersonalContactInfoCards() {
               </div>
             </div>
             <p
-              className="font-bold leading-[26px] text-[20px] text-[#01091e] whitespace-nowrap"
+              className="font-bold leading-[26px] text-[20px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
               data-node-id="609:12321"
             >
               Personal Information
@@ -49,7 +107,11 @@ export function PersonalContactInfoCards() {
           </div>
           <button
             type="button"
-            className="bg-white border border-[#d0deff] flex gap-[8px] items-center px-[16px] py-[9px] rounded-[8px] shrink-0 hover:bg-slate-50 transition-colors cursor-pointer"
+            onClick={() => {
+              setDraftPersonal(personal);
+              setEditingModal("personal");
+            }}
+            className="bg-white dark:bg-[#3f4042] border border-[#d0deff] dark:border-[#292b2f] flex gap-[8px] items-center px-[16px] py-[9px] rounded-[8px] shrink-0 hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
             data-node-id="609:12322"
             data-name="Action"
           >
@@ -65,7 +127,7 @@ export function PersonalContactInfoCards() {
               />
             </div>
             <span
-              className="font-bold leading-[18px] text-[13px] text-[#01091e] whitespace-nowrap"
+              className="font-bold leading-[18px] text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
               data-node-id="609:12325"
             >
               Edit
@@ -85,16 +147,16 @@ export function PersonalContactInfoCards() {
             data-name="Information field"
           >
             <p
-              className="font-normal leading-[18px] text-[13px] text-[#41474f] w-full"
+              className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
               data-node-id="609:12328"
             >
               Full Name
             </p>
             <p
-              className="font-semibold leading-[21px] text-[15px] text-[#01091e] w-full"
+              className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
               data-node-id="609:12329"
             >
-              Dr. Ahmed Hassan
+              {personal.fullName}
             </p>
           </div>
           <div
@@ -103,16 +165,16 @@ export function PersonalContactInfoCards() {
             data-name="Information field"
           >
             <p
-              className="font-normal leading-[18px] text-[13px] text-[#41474f] w-full"
+              className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
               data-node-id="609:12331"
             >
               Date of Birth
             </p>
             <p
-              className="font-semibold leading-[21px] text-[15px] text-[#01091e] w-full"
+              className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
               data-node-id="609:12332"
             >
-              15 March 1992
+              {personal.dob}
             </p>
           </div>
         </div>
@@ -129,16 +191,16 @@ export function PersonalContactInfoCards() {
             data-name="Information field"
           >
             <p
-              className="font-normal leading-[18px] text-[13px] text-[#41474f] w-full"
+              className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
               data-node-id="609:12335"
             >
               Gender
             </p>
             <p
-              className="font-semibold leading-[21px] text-[15px] text-[#01091e] w-full"
+              className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
               data-node-id="609:12336"
             >
-              Male
+              {personal.gender}
             </p>
           </div>
           <div
@@ -147,16 +209,16 @@ export function PersonalContactInfoCards() {
             data-name="Information field"
           >
             <p
-              className="font-normal leading-[18px] text-[13px] text-[#41474f] w-full"
+              className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
               data-node-id="609:12338"
             >
               National ID
             </p>
             <p
-              className="font-semibold leading-[21px] text-[15px] text-[#01091e] w-full"
+              className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
               data-node-id="609:12339"
             >
-              29203150101234
+              {personal.nationalId}
             </p>
           </div>
         </div>
@@ -168,28 +230,28 @@ export function PersonalContactInfoCards() {
           data-name="Information field"
         >
           <p
-            className="font-normal leading-[18px] text-[13px] text-[#41474f] w-full"
+            className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12341"
           >
             Address
           </p>
           <p
-            className="font-semibold leading-[21px] text-[15px] text-[#01091e] w-full"
+            className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
             data-node-id="609:12342"
           >
-            24 El Nozha Street, Heliopolis, Cairo, Egypt
+            {personal.address}
           </p>
         </div>
       </div>
 
       {/* Right Card: Contact Information */}
       <div
-        className="bg-white border border-[rgba(191,199,211,0.7)] flex flex-1 flex-col gap-[24px] items-start min-w-px overflow-hidden p-[24px] relative rounded-[8px] self-stretch shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] w-full"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] flex flex-1 flex-col gap-[24px] items-start min-w-px overflow-hidden p-[24px] relative rounded-[8px] self-stretch shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] w-full"
         data-node-id="609:12343"
         data-name="Contact Information"
       >
         <div
-          className="border-b border-[rgba(191,199,211,0.3)] flex items-center justify-between pb-[16px] relative shrink-0 w-full"
+          className="border-b border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] flex items-center justify-between pb-[16px] relative shrink-0 w-full"
           data-node-id="609:12344"
           data-name="Card heading"
         >
@@ -199,7 +261,7 @@ export function PersonalContactInfoCards() {
             data-name="Section identity"
           >
             <div
-              className="bg-[#f1f3ff] flex items-center justify-center rounded-[8px] shrink-0 size-[36px]"
+              className="bg-[#f1f3ff] dark:bg-[#078bde]/15 flex items-center justify-center rounded-[8px] shrink-0 size-[36px]"
               data-node-id="609:12346"
               data-name="Section symbol"
             >
@@ -216,7 +278,7 @@ export function PersonalContactInfoCards() {
               </div>
             </div>
             <p
-              className="font-bold leading-[26px] text-[20px] text-[#01091e] whitespace-nowrap"
+              className="font-bold leading-[26px] text-[20px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
               data-node-id="609:12349"
             >
               Contact Information
@@ -224,7 +286,11 @@ export function PersonalContactInfoCards() {
           </div>
           <button
             type="button"
-            className="bg-white border border-[#d0deff] flex gap-[8px] items-center px-[16px] py-[9px] rounded-[8px] shrink-0 hover:bg-slate-50 transition-colors cursor-pointer"
+            onClick={() => {
+              setDraftContact(contact);
+              setEditingModal("contact");
+            }}
+            className="bg-white dark:bg-[#3f4042] border border-[#d0deff] dark:border-[#292b2f] flex gap-[8px] items-center px-[16px] py-[9px] rounded-[8px] shrink-0 hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
             data-node-id="609:12350"
             data-name="Action"
           >
@@ -240,7 +306,7 @@ export function PersonalContactInfoCards() {
               />
             </div>
             <span
-              className="font-bold leading-[18px] text-[13px] text-[#01091e] whitespace-nowrap"
+              className="font-bold leading-[18px] text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
               data-node-id="609:12353"
             >
               Edit
@@ -255,16 +321,16 @@ export function PersonalContactInfoCards() {
           data-name="Information field"
         >
           <p
-            className="font-normal leading-[18px] text-[13px] text-[#41474f] w-full"
+            className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12355"
           >
             Phone Number
           </p>
           <p
-            className="font-semibold leading-[21px] text-[15px] text-[#01091e] w-full"
+            className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
             data-node-id="609:12356"
           >
-            +20 100 123 4567
+            {contact.phone}
           </p>
         </div>
 
@@ -275,22 +341,22 @@ export function PersonalContactInfoCards() {
           data-name="Information field"
         >
           <p
-            className="font-normal leading-[18px] text-[13px] text-[#41474f] w-full"
+            className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12358"
           >
             Professional Email Address
           </p>
           <p
-            className="font-semibold leading-[21px] text-[15px] text-[#01091e] w-full"
+            className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
             data-node-id="609:12359"
           >
-            Ahmed.mostafa@gmail.com
+            {contact.email}
           </p>
         </div>
 
         {/* Privacy Note */}
         <div
-          className="border-t border-[rgba(191,199,211,0.3)] flex gap-[8px] items-center pt-[16px] w-full mt-auto"
+          className="border-t border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] flex gap-[8px] items-center pt-[16px] w-full mt-auto"
           data-node-id="609:12360"
           data-name="Privacy note"
         >
@@ -306,7 +372,7 @@ export function PersonalContactInfoCards() {
             />
           </div>
           <p
-            className="flex-1 font-normal leading-[18px] text-[12px] text-[#41474f]"
+            className="flex-1 font-normal leading-[18px] text-[12px] text-[#41474f] dark:text-[#bacfd7]"
             data-node-id="609:12363"
           >
             Your contact details are kept private and secure.
@@ -314,5 +380,179 @@ export function PersonalContactInfoCards() {
         </div>
       </div>
     </div>
+
+      {/* Edit Modal */}
+      {editingModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#3f4042] rounded-xl border border-[#d0deff] dark:border-[#292b2f] shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 bg-[#02307D] text-white flex items-center justify-between">
+              <h3 className="text-sm font-bold">
+                {editingModal === "personal" ? "Edit Personal Information" : "Edit Contact Information"}
+              </h3>
+              <button type="button" onClick={() => setEditingModal(null)} className="cursor-pointer">
+                <X className="size-4" />
+              </button>
+            </div>
+            {editingModal === "personal" ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!isDemo && onSaveLive) {
+                    try {
+                      await onSaveLive({
+                        fullName: draftPersonal.fullName,
+                        address: draftPersonal.address,
+                        phone: contact.phone !== "Not provided" ? contact.phone : undefined,
+                        email: contact.email !== "Not provided" ? contact.email : undefined,
+                      });
+                    } catch (err) {
+                      showSaved(
+                        err instanceof Error
+                          ? err.message
+                          : "Failed to save pharmacist personal info to backend."
+                      );
+                      return;
+                    }
+                  }
+                  setPersonal(draftPersonal);
+                  setEditingModal(null);
+                  showSaved("Pharmacist personal information updated.");
+                }}
+                className="p-5 space-y-3"
+              >
+                <div>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={draftPersonal.fullName}
+                    onChange={(e) => setDraftPersonal({ ...draftPersonal, fullName: e.target.value })}
+                    className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Date of Birth</label>
+                    <input
+                      type="text"
+                      value={draftPersonal.dob}
+                      onChange={(e) => setDraftPersonal({ ...draftPersonal, dob: e.target.value })}
+                      className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Gender</label>
+                    <select
+                      value={draftPersonal.gender}
+                      onChange={(e) => setDraftPersonal({ ...draftPersonal, gender: e.target.value })}
+                      className="w-full h-9 px-3 rounded-lg border border-[#d0deff] dark:border-[#292b2f] text-sm dark:text-[#fbfeff] bg-white dark:bg-[#2b2b2b]"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">National ID</label>
+                  <input
+                    type="text"
+                    value={draftPersonal.nationalId}
+                    onChange={(e) => setDraftPersonal({ ...draftPersonal, nationalId: e.target.value })}
+                    className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Address</label>
+                  <input
+                    type="text"
+                    value={draftPersonal.address}
+                    onChange={(e) => setDraftPersonal({ ...draftPersonal, address: e.target.value })}
+                    className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-[#292b2f]">
+                  <button
+                    type="button"
+                    onClick={() => setEditingModal(null)}
+                    className="px-4 h-9 rounded-lg border border-[#d0deff] dark:border-[#292b2f] text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 h-9 rounded-lg bg-[#078bde] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!isDemo && onSaveLive) {
+                    try {
+                      await onSaveLive({
+                        fullName: personal.fullName,
+                        address: personal.address !== "Not provided" ? personal.address : undefined,
+                        phone: draftContact.phone,
+                        email: draftContact.email,
+                      });
+                    } catch (err) {
+                      showSaved(
+                        err instanceof Error
+                          ? err.message
+                          : "Failed to save pharmacist contact info to backend."
+                      );
+                      return;
+                    }
+                  }
+                  setContact(draftContact);
+                  setEditingModal(null);
+                  showSaved("Pharmacist contact details updated.");
+                }}
+                className="p-5 space-y-3"
+              >
+                <div>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Phone Number</label>
+                  <input
+                    type="tel"
+                    required
+                    value={draftContact.phone}
+                    onChange={(e) => setDraftContact({ ...draftContact, phone: e.target.value })}
+                    className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Professional Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={draftContact.email}
+                    onChange={(e) => setDraftContact({ ...draftContact, email: e.target.value })}
+                    className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-[#292b2f]">
+                  <button
+                    type="button"
+                    onClick={() => setEditingModal(null)}
+                    className="px-4 h-9 rounded-lg border border-[#d0deff] dark:border-[#292b2f] text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 h-9 rounded-lg bg-[#078bde] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 }

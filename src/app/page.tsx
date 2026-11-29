@@ -8,7 +8,6 @@ import {
   HowItWorksSection,
   ConnectsEveryoneSection,
   FaqSection,
-  TeamSection,
   CtaBannerSection,
   LandingFooter,
 } from "@/features/landing";
@@ -21,7 +20,7 @@ export const metadata = {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900 selection:bg-[#078bde]/30 selection:text-[#078bde] w-full">
+    <div className="min-h-screen flex flex-col bg-white dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] selection:bg-[#078bde]/30 selection:text-[#078bde] w-full transition-colors duration-200">
       {/* 1. Header (Figma 665:3519) */}
       <Navbar />
 
@@ -50,14 +49,11 @@ export default function LandingPage() {
         {/* 8. Frequently Asked Questions (Figma 665:3789) */}
         <FaqSection />
 
-        {/* 8b. Leadership Team (Investor Pitch Slide) */}
-        <TeamSection />
-
         {/* 9. Call to Action Banner: "Your Health Data. Your Control. Your PulseID." (Figma 665:3864) */}
         <CtaBannerSection />
 
         {/* 10. Subtle horizontal divider (Figma 665:3873) */}
-        <div className="w-full max-w-[1120px] mx-auto border-t border-slate-200" />
+        <div className="w-full max-w-[1120px] mx-auto border-t border-slate-200 dark:border-[#292b2f]" />
       </main>
 
       {/* 11. Authentic PulseID Footer (Figma 665:3875) */}

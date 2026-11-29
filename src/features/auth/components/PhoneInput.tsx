@@ -45,22 +45,22 @@ export function PhoneInput({
       {label && (
         <label
           htmlFor={id}
-          className="block text-xs font-semibold text-slate-700 mb-1.5"
+          className="block text-xs font-semibold text-slate-700 dark:text-[#bacfd7] mb-1.5"
         >
           {label}
-          {isRequired && <span className="text-[#0080DF] ms-1">*</span>}
+          {isRequired && <span className="text-[#0080DF] dark:text-[#34d8e1] ms-1">*</span>}
         </label>
       )}
 
       <div
-        className={`relative flex items-center bg-[#F8FAFC] border rounded-xl transition-all duration-200 px-3.5 h-12 ${
+        className={`relative flex items-center bg-[#F8FAFC] dark:bg-[#2b2b2b] border rounded-xl transition-all duration-200 px-3.5 h-12 ${
           error
-            ? "border-red-400 ring-2 ring-red-400/10"
-            : "border-slate-200 hover:border-slate-300 focus-within:border-[#0080DF] focus-within:ring-2 focus-within:ring-[#0080DF]/20"
-        } ${disabled ? "opacity-60 cursor-not-allowed bg-slate-100" : ""}`}
+            ? "border-red-400 dark:border-rose-500 ring-2 ring-red-400/10"
+            : "border-slate-200 dark:border-[#292b2f] hover:border-slate-300 dark:hover:border-[#078bde]/50 focus-within:border-[#0080DF] dark:focus-within:border-[#34d8e1] focus-within:ring-2 focus-within:ring-[#0080DF]/20"
+        } ${disabled ? "opacity-60 cursor-not-allowed bg-slate-100 dark:bg-[#2b2b2b]/60" : ""}`}
       >
         {/* Phone icon */}
-        <div className="text-slate-400 shrink-0 me-2.5">
+        <div className="text-slate-400 dark:text-[#8b8b8b] shrink-0 me-2.5">
           <svg
             className="w-4 h-4"
             fill="none"
@@ -94,7 +94,7 @@ export function PhoneInput({
           aria-describedby={
             error ? errorId : helperText ? helperId : undefined
           }
-          className="flex-1 min-w-0 w-0 bg-transparent text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm outline-none font-medium"
+          className="flex-1 min-w-0 w-0 bg-transparent text-slate-900 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] text-xs sm:text-sm outline-none font-medium"
         />
 
         {/* Country Picker embedded pill */}
@@ -111,7 +111,7 @@ export function PhoneInput({
         <p
           id={errorId}
           role="alert"
-          className="mt-1.5 text-xs text-red-500 flex items-center gap-1 font-medium"
+          className="mt-1.5 text-xs text-red-500 dark:text-rose-400 flex items-center gap-1 font-medium"
         >
           <svg
             className="w-3.5 h-3.5 shrink-0"

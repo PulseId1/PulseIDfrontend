@@ -12,8 +12,54 @@
  * LoginParamterDTO (Note: backend schema has typo 'LoginParamterDTO')
  */
 export interface LoginParameterDTO {
+  loginType?: number;
   userName: string;
   password: string;
+}
+
+/**
+ * CountriesDTO - Country reference item
+ */
+export interface CountriesDTO {
+  id: number;
+  nameAr?: string | null;
+  nameEn?: string | null;
+}
+
+/**
+ * PlacesTypeDTO - Place category reference item
+ */
+export interface PlacesTypeDTO {
+  id: number;
+  nameAr?: string | null;
+  nameEn?: string | null;
+}
+
+/**
+ * PlacesDTO - Pharmacy / Clinic facility item
+ */
+export interface PlacesDTO {
+  id?: number;
+  nameAr?: string | null;
+  nameEn?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  countryId?: number | null;
+  stateId?: number | null;
+  cityId?: number | null;
+  typeId?: number | null;
+  userAdminId?: string | null;
+}
+
+/**
+ * SendEmailRequest - /api/Login/send payload
+ */
+export interface SendEmailRequest {
+  to?: string | null;
+  subject?: string | null;
+  body?: string | null;
+  isHtml?: boolean;
 }
 
 /**
@@ -105,6 +151,7 @@ export interface PreviousSurgicalProceduresDTO {
  */
 export interface UserAddUpdateDTO {
   id?: string | null;
+  userId?: string | null;
   nameAr?: string | null;
   nameEn?: string | null;
   birthDate?: string | null;
@@ -117,6 +164,14 @@ export interface UserAddUpdateDTO {
   bloodTypeId?: number | null;
   userName?: string | null;
   password?: string | null;
+  medicalLicenseName?: string | null;
+  professionalIDName?: string | null;
+  profileImageName?: string | null;
+  medicalLicenseNamePath?: string | null;
+  professionalIDNamePath?: string | null;
+  countryId?: number | null;
+  cityId?: number | null;
+  stateId?: number | null;
   allergyMenu?: AllergyMenuDTO[] | null;
   chronicDiseases?: ChronicDiseasesDTO[] | null;
   currentMedications?: CurrentMedicationsDTO[] | null;
@@ -220,6 +275,24 @@ export interface RadiologyTestsDTO {
  * MedicalDiagnosesDTO - Aligned with OpenAPI schema
  */
 export interface MedicalDiagnosesDTO {
+  id?: number;
+  patientId?: string | null;
+  doctorId?: string | null;
+  name?: string | null;
+  description?: string | null;
+  note?: string | null;
+  results?: string | null;
+  statusId?: number | null;
+  pharmacyName?: string | null;
+  pharmacyDescription?: string | null;
+  pharmacyDoctorName?: string | null;
+  date?: string | null;
+}
+
+/**
+ * MedicalHistoryDTO - Aligned with OpenAPI schema
+ */
+export interface MedicalHistoryDTO {
   id?: number;
   patientId?: string | null;
   doctorId?: string | null;

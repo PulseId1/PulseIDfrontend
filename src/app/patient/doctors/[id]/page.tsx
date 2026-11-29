@@ -1,58 +1,125 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import { PatientNavbar } from "@/features/patient/components/patient-navbar";
 import { PatientFooter } from "@/features/patient/components/patient-footer";
 import {
   DoctorProfileHeader,
+  DoctorProfileData,
   DEFAULT_DOCTOR_DATA,
 } from "@/features/patient/components/doctor-view/doctor-profile-header";
 import { VisitHistoryTab } from "@/features/patient/components/doctor-view/visit-history-tab";
 import { PrescriptionsTestsTab } from "@/features/patient/components/doctor-view/prescriptions-tests-tab";
 import { ClinicalFollowupTab } from "@/features/patient/components/doctor-view/clinical-followup-tab";
-import { History, Pill, CheckCircle2 } from "lucide-react";
+import { useAuth } from "@/lib/auth/auth-context";
+import { DoctorService } from "@/lib/api";
+import { ShieldCheck } from "lucide-react";
 
 type DoctorTabKey = "visits" | "prescriptions" | "followup";
 
+const EMPTY_DOCTOR_DATA: DoctorProfileData = {
+  id: "",
+  name: "Attending Doctor",
+  specialty: "Registered Physician",
+  department: "Clinical Care",
+  hospital: "PulseID Clinical Network",
+  avatarUrl: "",
+  licenseNumber: "Pending verification",
+  clinicAddress: "Not listed",
+  clinicPhone: "Not listed",
+  firstVisitDate: "—",
+  lastVisitDate: "—",
+  totalVisits: 0,
+  totalPrescriptions: 0,
+  totalDiagnoses: 0,
+  activePermissionsCount: 0,
+};
+
 export default function PatientDoctorProfilePage() {
+  const params = useParams<{ id: string }>();
+  const { isDemo, userId, userName } = useAuth();
   const [activeTab, setActiveTab] = useState<DoctorTabKey>("visits");
+  const [doctorHeader, setDoctorHeader] = useState<DoctorProfileData>(() =>
+    isDemo ? DEFAULT_DOCTOR_DATA : EMPTY_DOCTOR_DATA
+  );
+  const [liveError, setLiveError] = useState<string | null>(null);
+
+  const resetKey = `${isDemo}:${params?.id ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setLiveError(null);
+    setDoctorHeader(isDemo ? DEFAULT_DOCTOR_DATA : EMPTY_DOCTOR_DATA);
+  }
+
+  useEffect(() => {
+    if (isDemo || !params?.id) return;
+    let active = true;
+    DoctorService.getDoctorById(params.id)
+      .then((doc) => {
+        if (!active || !doc) return;
+        setDoctorHeader({
+          ...EMPTY_DOCTOR_DATA,
+          id: doc.id || params.id,
+          name: doc.nameEn || doc.nameAr || "Attending Physician",
+          specialty: "Registered Physician",
+          hospital: doc.address || "PulseID Clinical Network",
+          clinicAddress: doc.address || "Not listed",
+          clinicPhone: doc.phone || "Not listed",
+          licenseNumber: doc.medicalLicenseName || "Registered",
+        });
+      })
+      .catch((err) => {
+        if (active) {
+          setLiveError(err instanceof Error ? err.message : "Failed to load doctor profile.");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [isDemo, params?.id]);
 
   const tabs = [
     {
       key: "visits" as const,
-      label: "Visit History",
-      icon: History,
-      nodeId: "583:5513",
-      count: 3,
+      label: "Doctor Overview",
+      nodeId: "583:5622",
     },
     {
       key: "prescriptions" as const,
-      label: "Prescriptions & Requests",
-      icon: Pill,
-      nodeId: "583:5809",
-      count: 5,
+      label: "Medical Records",
+      nodeId: "583:5851",
     },
     {
       key: "followup" as const,
-      label: "Clinical Follow-up",
-      icon: CheckCircle2,
-      nodeId: "583:6134",
-      count: 4,
+      label: "Follow-up",
+      nodeId: "583:6176",
     },
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFD] text-slate-900 selection:bg-[#0A7DC5]/30 selection:text-[#0A7DC5]">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFD] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] selection:bg-[#0A7DC5]/30 selection:text-[#0A7DC5] transition-colors">
       <PatientNavbar />
 
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 flex flex-col gap-6 lg:gap-8">
-        {/* Profile Header & Top Cards (Figma Node 583:5555) */}
-        <DoctorProfileHeader doctor={DEFAULT_DOCTOR_DATA} />
+      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 flex flex-col gap-6">
+        {/* Profile Header & 5 Stat Cards (Figma Node 583:5555) */}
+        <DoctorProfileHeader
+          doctor={isDemo ? DEFAULT_DOCTOR_DATA : doctorHeader}
+        />
 
-        {/* Tab Selection Navigation Bar */}
-        <div className="flex items-center gap-2 p-1.5 bg-white border border-[#D8DFEB] rounded-[10px] shadow-xs w-full overflow-x-auto custom-scrollbar">
+        {liveError && !isDemo && (
+          <div className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 rounded-[10px] px-4 py-3 text-xs text-rose-700 dark:text-rose-300 font-medium">
+            {liveError}
+          </div>
+        )}
+
+        {/* Tab Selection Navigation Bar (Figma Node 583:5621) */}
+        <div
+          className="grid grid-cols-3 gap-1 p-1 bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] shadow-xs w-full max-w-[740px]"
+          data-node-id="583:5621"
+        >
           {tabs.map((tab) => {
-            const Icon = tab.icon;
             const isActive = activeTab === tab.key;
 
             return (
@@ -60,34 +127,46 @@ export default function PatientDoctorProfilePage() {
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-[8px] px-4 py-2.5 rounded-[8px] text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`flex items-center justify-center px-4 py-2.5 rounded-[8px] text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap ${
                   isActive
                     ? "bg-[#078BDE] text-white shadow-xs"
-                    : "text-[#41474F] hover:bg-[#F5F8FC] hover:text-[#02307D]"
+                    : "text-[#01091E] dark:text-[#bacfd7] hover:bg-[#F5F8FC] dark:hover:bg-[#2b2b2b] hover:text-[#02307D] dark:hover:text-[#fbfeff]"
                 }`}
                 data-node-id={tab.nodeId}
               >
-                <Icon className="size-[16px]" />
-                <span>{tab.label}</span>
-                <span
-                  className={`text-[11px] px-[8px] py-[2px] rounded-full font-mono ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-[#EFF8FE] text-[#02307D]"
-                  }`}
-                >
-                  {tab.count}
-                </span>
+                {tab.label}
               </button>
             );
           })}
         </div>
 
+        {/* Read-Only Security Notice Banner (Figma Node 583:5632) */}
+        <div className="flex flex-col gap-2.5 text-left" data-node-id="583:5632">
+          <div className="bg-[#EFF8FE] dark:bg-[#078bde]/15 border border-[#BFDFFF] dark:border-[#078bde]/30 rounded-[10px] px-4 py-3.5 flex items-start gap-3">
+            <ShieldCheck className="size-[18px] text-[#16734E] dark:text-emerald-400 shrink-0 mt-0.5" />
+            <div className="flex flex-col gap-0.5">
+              <p className="text-[13px] font-bold text-[#02307D] dark:text-[#fbfeff]">
+                Your medical journey, securely recorded.
+              </p>
+              <p className="text-[12px] text-[#41474F] dark:text-[#bacfd7]">
+                Read-only records from your authorized clinical system. Only your care team can change clinical information.
+              </p>
+            </div>
+          </div>
+          <p className="text-[12px] text-[#667085] dark:text-[#8b8b8b]" data-node-id="583:5638">
+            {isDemo
+              ? "Sample clinical data • Patient: Ahmed Hassan • Records through 3 Nov 2026"
+              : `Live session • Patient: ${userName || "Authenticated Patient"}`}
+          </p>
+        </div>
+
         {/* Dynamic Tab Body */}
         <div className="w-full">
-          {activeTab === "visits" && <VisitHistoryTab />}
-          {activeTab === "prescriptions" && <PrescriptionsTestsTab />}
-          {activeTab === "followup" && <ClinicalFollowupTab />}
+          {activeTab === "visits" && <VisitHistoryTab isDemo={isDemo} />}
+          {activeTab === "prescriptions" && (
+            <PrescriptionsTestsTab isDemo={isDemo} patientId={userId || undefined} />
+          )}
+          {activeTab === "followup" && <ClinicalFollowupTab isDemo={isDemo} />}
         </div>
       </main>
 

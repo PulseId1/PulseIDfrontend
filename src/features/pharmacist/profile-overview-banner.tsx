@@ -1,6 +1,18 @@
 import React from "react";
 
-export function ProfileOverviewBanner() {
+export interface ProfileOverviewBannerProps {
+  readonly fullName?: string;
+  readonly roleLabel?: string;
+  readonly pulseId?: string;
+  readonly facilityName?: string;
+}
+
+export function ProfileOverviewBanner({
+  fullName = "Signed-in Pharmacist",
+  roleLabel = "Registered Pharmacist",
+  pulseId = "—",
+  facilityName = "PulseID Pharmacy Network",
+}: ProfileOverviewBannerProps = {}) {
   return (
     <div
       className="border border-[rgba(0,121,195,0.4)] flex flex-col md:flex-row items-start md:items-center justify-between overflow-hidden p-[32px] relative rounded-[16px] shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.1),0px_4px_6px_-4px_rgba(0,0,0,0.1)] w-full gap-6"
@@ -22,7 +34,7 @@ export function ProfileOverviewBanner() {
           data-name="Doctor photo"
         >
           <img
-            alt="Dr. Ahmed Hassan"
+            alt={fullName}
             className="absolute inset-0 object-cover rounded-[50px] size-full pointer-events-none"
             src="/assets/pharmacist/1af2086220affecd5f498aeca93f64918a91bf86.png"
           />
@@ -41,7 +53,7 @@ export function ProfileOverviewBanner() {
               className="font-bold leading-[29px] text-[24px] text-white whitespace-nowrap"
               data-node-id="609:12299"
             >
-              Dr. Ahmed Hassan
+              {fullName}
             </p>
             <div
               className="backdrop-blur-[4px] bg-[rgba(255,255,255,0.2)] border border-[rgba(255,255,255,0.2)] flex items-center px-[13px] py-[3px] rounded-full shrink-0"
@@ -52,7 +64,7 @@ export function ProfileOverviewBanner() {
                 className="font-medium text-[12px] leading-[16px] text-white whitespace-nowrap"
                 data-node-id="609:12301"
               >
-                Pharmacy Super Admin
+                {roleLabel}
               </p>
             </div>
           </div>
@@ -74,7 +86,7 @@ export function ProfileOverviewBanner() {
                 className="font-normal text-white"
                 data-node-id="609:12305"
               >
-                PID-8924-EGY
+                {pulseId}
               </span>
             </div>
             <div
@@ -91,7 +103,7 @@ export function ProfileOverviewBanner() {
                 className="font-normal text-[#e0f2fe] text-[14px] leading-[20px]"
                 data-node-id="609:12308"
               >
-                Al-Shifa Clinical Pharmacy Network
+                {facilityName}
               </span>
             </div>
           </div>

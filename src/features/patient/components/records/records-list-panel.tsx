@@ -12,6 +12,9 @@ interface RecordsListPanelProps {
   readonly onSearchChange: (query: string) => void;
   readonly onOpenUpload: () => void;
   readonly onOpenDicom: (item: MedicalRecordItem) => void;
+  readonly isDemo?: boolean;
+  readonly isLoading?: boolean;
+  readonly liveError?: string | null;
 }
 
 export function RecordsListPanel({
@@ -21,24 +24,33 @@ export function RecordsListPanel({
   onSearchChange,
   onOpenUpload,
   onOpenDicom,
+  isDemo = false,
+  isLoading = false,
+  liveError = null,
 }: RecordsListPanelProps) {
   const [otcDetailsExpanded, setOtcDetailsExpanded] = React.useState(true);
+  const [otcFromDate, setOtcFromDate] = React.useState("");
+  const [otcToDate, setOtcToDate] = React.useState("");
+  const [editingDatePicker, setEditingDatePicker] = React.useState<"from" | "to" | null>(null);
 
   // Category headers matching exact Figma nodes
   const getCategoryHeader = () => {
+    const countLabel = `${displayedRecords.length} ${isDemo ? "Sample Records" : "Records"}`;
     switch (activeTab) {
       case "history":
         return {
           title: "Medical History",
-          badge: `${displayedRecords.length} Sample Records`,
-          subtitle: "Sample records • Previous illnesses, treatment and recovery.",
+          badge: countLabel,
+          subtitle: isDemo
+            ? "Sample records • Previous illnesses, treatment and recovery."
+            : "Previous illnesses, treatment and recovery from your PulseID record.",
           buttonLabel: "Upload Report",
           nodeId: "299:3911",
         };
       case "labs":
         return {
           title: "Lab Tests & Biomarkers",
-          badge: "4 Authenticated Results",
+          badge: isDemo ? "4 Authenticated Results" : `${displayedRecords.length} Results`,
           subtitle: "Diagnostic laboratory work, lipid panels, pathology analysis, and automated biometrics.",
           buttonLabel: "Upload Report",
           nodeId: "568:3521",
@@ -46,23 +58,27 @@ export function RecordsListPanel({
       case "radiology":
         return {
           title: "Radiology & X-rays",
-          badge: "4 Sample Records",
-          subtitle: "Sample records • Imaging findings and study documents.",
+          badge: isDemo ? "4 Sample Records" : countLabel,
+          subtitle: isDemo
+            ? "Sample records • Imaging findings and study documents."
+            : "Imaging findings and study documents from your PulseID record.",
           buttonLabel: "Upload Report",
           nodeId: "299:4193",
         };
       case "diagnoses":
         return {
           title: "Medical Diagnoses",
-          badge: "3 Sample Records",
-          subtitle: "Sample records • Physician assessments and clinical status.",
+          badge: isDemo ? "3 Sample Records" : countLabel,
+          subtitle: isDemo
+            ? "Sample records • Physician assessments and clinical status."
+            : "Physician assessments and clinical diagnoses from your PulseID record.",
           buttonLabel: "Upload Report",
           nodeId: "299:4535",
         };
       case "prescriptions":
         return {
           title: "Prescriptions",
-          badge: "3 saved prescriptions",
+          badge: isDemo ? "3 saved prescriptions" : `${displayedRecords.length} prescriptions`,
           subtitle: "Past prescriptions with the prescribing doctor and dispensing pharmacist.",
           buttonLabel: "＋ Add Prescription",
           nodeId: "564:1914",
@@ -71,7 +87,7 @@ export function RecordsListPanel({
       default:
         return {
           title: "OTC Dispensing History",
-          badge: "OTC Dispensing Logs",
+          badge: isDemo ? "OTC Dispensing Logs" : `${displayedRecords.length} OTC Logs`,
           subtitle: "Your OTC records only • Separate from prescribed medications",
           buttonLabel: "Upload Report",
           nodeId: "526:10331",
@@ -94,13 +110,13 @@ export function RecordsListPanel({
           data-name="OTC history heading"
         >
           <h2
-            className="text-[22px] font-bold text-[#01091e] leading-[27px] font-sans"
+            className="text-[22px] font-bold text-[#01091e] dark:text-[#fbfeff] leading-[27px] font-sans"
             data-node-id="526:10331"
           >
             OTC Dispensing History
           </h2>
           <p
-            className="text-[13px] font-normal text-[#41474f] leading-[20px] font-sans"
+            className="text-[13px] font-normal text-[#41474f] dark:text-[#bacfd7] leading-[20px] font-sans"
             data-node-id="526:10332"
           >
             Your OTC records only • Separate from prescribed medications
@@ -114,24 +130,24 @@ export function RecordsListPanel({
         >
           <div className="flex flex-col gap-[2px]">
             <div className="flex items-center gap-[8px]">
-              <h2 className="text-[22px] font-bold text-[#01091E] font-heading leading-normal">
+              <h2 className="text-[22px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-normal">
                 {header.title}
               </h2>
               <div
                 className={`px-[10px] py-[2px] rounded-[12px] shrink-0 ${
-                  activeTab === "prescriptions" ? "bg-[#dbe8fa]" : "bg-[#B3EBFF]"
+                  activeTab === "prescriptions" ? "bg-[#dbe8fa] dark:bg-[#078bde]/20" : "bg-[#B3EBFF] dark:bg-cyan-950/60"
                 }`}
               >
                 <span
                   className={`text-[11px] sm:text-[12px] font-bold leading-normal whitespace-nowrap ${
-                    activeTab === "prescriptions" ? "text-[#0752a4]" : "text-[#02307D]"
+                    activeTab === "prescriptions" ? "text-[#0752a4] dark:text-[#7cc1f3]" : "text-[#02307D] dark:text-[#7cc1f3]"
                   }`}
                 >
                   {header.badge}
                 </span>
               </div>
             </div>
-            <p className="text-[13px] font-normal text-[#41474F] font-sans leading-normal">
+            <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans leading-normal">
               {header.subtitle}
             </p>
           </div>
@@ -168,7 +184,7 @@ export function RecordsListPanel({
       {activeTab === "otc" && (
         <div className="flex flex-col gap-[16px] w-full" data-node-id="526:10329">
           <div className="flex flex-wrap gap-[12px] items-center w-full" data-node-id="526:10333" data-name="Search and date filters">
-            <div className="bg-white border border-[#DDE7FF] rounded-[8px] h-[44px] px-[16px] flex items-center gap-[12px] flex-1 min-w-[280px]">
+            <div className="bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[44px] px-[16px] flex items-center gap-[12px] flex-1 min-w-[280px]">
               <div className="relative shrink-0 size-[20px]">
                 <Image
                   src="/assets/records/otc-search.svg"
@@ -176,7 +192,7 @@ export function RecordsListPanel({
                   width={20}
                   height={20}
                   unoptimized
-                  className="w-5 h-5 text-[#727272] shrink-0"
+                  className="w-5 h-5 text-[#727272] dark:text-[#8b8b8b] shrink-0"
                 />
               </div>
               <input
@@ -184,54 +200,108 @@ export function RecordsListPanel({
                 value={recordSearch}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Search medications or pharmacy"
-                className="w-full bg-transparent text-[14px] font-semibold text-[#01091E] placeholder-[#727272] focus:outline-none"
+                className="w-full bg-transparent text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff] placeholder-[#727272] dark:placeholder-[#8b8b8b] focus:outline-none"
               />
             </div>
-            <button
-              type="button"
-              className="bg-white border border-[#DDE7FF] rounded-[8px] h-[40px] px-[16px] w-[204px] flex items-center justify-center text-[14px] font-semibold text-[#02307D] hover:bg-slate-50 transition-colors shrink-0 cursor-pointer"
-              data-node-id="526:10335"
-            >
-              From: Any date
-            </button>
-            <button
-              type="button"
-              className="bg-white border border-[#DDE7FF] rounded-[8px] h-[40px] px-[16px] w-[204px] flex items-center justify-center text-[14px] font-semibold text-[#02307D] hover:bg-slate-50 transition-colors shrink-0 cursor-pointer"
-              data-node-id="526:10336"
-            >
-              To: Any date
-            </button>
+            {editingDatePicker === "from" ? (
+              <div className="bg-white dark:bg-[#3f4042] border border-[#078BDE] rounded-[8px] h-[40px] px-[12px] w-[204px] flex items-center justify-between gap-2 shrink-0">
+                <span className="text-[12px] font-bold text-[#02307D] dark:text-[#7cc1f3]">From:</span>
+                <input
+                  type="date"
+                  value={otcFromDate}
+                  onChange={(e) => {
+                    setOtcFromDate(e.target.value);
+                    setEditingDatePicker(null);
+                  }}
+                  onBlur={() => setEditingDatePicker(null)}
+                  autoFocus
+                  className="text-[12px] text-[#01091E] dark:text-[#fbfeff] bg-transparent focus:outline-none"
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setEditingDatePicker("from")}
+                className="bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[40px] px-[16px] w-[204px] flex items-center justify-center text-[14px] font-semibold text-[#02307D] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors shrink-0 cursor-pointer"
+                data-node-id="526:10335"
+              >
+                From: {otcFromDate || "Any date"}
+              </button>
+            )}
+            {editingDatePicker === "to" ? (
+              <div className="bg-white dark:bg-[#3f4042] border border-[#078BDE] rounded-[8px] h-[40px] px-[12px] w-[204px] flex items-center justify-between gap-2 shrink-0">
+                <span className="text-[12px] font-bold text-[#02307D] dark:text-[#7cc1f3]">To:</span>
+                <input
+                  type="date"
+                  value={otcToDate}
+                  onChange={(e) => {
+                    setOtcToDate(e.target.value);
+                    setEditingDatePicker(null);
+                  }}
+                  onBlur={() => setEditingDatePicker(null)}
+                  autoFocus
+                  className="text-[12px] text-[#01091E] dark:text-[#fbfeff] bg-transparent focus:outline-none"
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setEditingDatePicker("to")}
+                className="bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[40px] px-[16px] w-[204px] flex items-center justify-center text-[14px] font-semibold text-[#02307D] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors shrink-0 cursor-pointer"
+                data-node-id="526:10336"
+              >
+                To: {otcToDate || "Any date"}
+              </button>
+            )}
           </div>
 
           <div
-            className="bg-[#F1F3FF] p-[12px] rounded-[4px] text-[13px] text-[#41474F] leading-[20px] w-full"
+            className="bg-[#F1F3FF] dark:bg-[#2b2b2b] p-[12px] rounded-[4px] text-[13px] text-[#41474F] dark:text-[#bacfd7] leading-[20px] w-full flex flex-wrap items-center justify-between gap-2"
             data-node-id="526:10337"
             data-name="Unavailable transaction data notice"
           >
-            No OTC transaction data supplied. The card below is a layout preview, not a patient record.
+            <span>
+              {isDemo
+                ? otcFromDate || otcToDate
+                  ? `Showing OTC preview filtered for ${otcFromDate || "earliest"} to ${otcToDate || "latest"}. No live OTC transaction feed connected.`
+                  : "No OTC transaction data supplied. The card below is a layout preview, not a patient record."
+                : "Over-the-counter pharmacy dispensations recorded for your account appear below."}
+            </span>
+            {(otcFromDate || otcToDate) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOtcFromDate("");
+                  setOtcToDate("");
+                }}
+                className="text-[12px] font-bold text-[#078BDE] dark:text-[#34d8e1] hover:underline cursor-pointer"
+              >
+                Reset dates
+              </button>
+            )}
           </div>
         </div>
       )}
 
       {/* 4. List of Records Cards matching exact Figma Nodes */}
       <div className="flex flex-col gap-[16px] w-full text-left">
-        {activeTab === "labs" ? (
+        {isDemo && activeTab === "labs" ? (
           <>
             {/* Lab Test Card 1: Fasting Blood Glucose (Figma Node 568:3535) */}
             <div
-              className="bg-white border border-[rgba(191,199,211,0.7)] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[16px] items-start pb-[41px] pt-[25px] px-[25px] relative rounded-[8px] shrink-0 w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[16px] items-start pb-[41px] pt-[25px] px-[25px] relative rounded-[8px] shrink-0 w-full"
               data-node-id="568:3535"
               data-name="Lab Test Card 1: Fasting Blood Glucose"
             >
               <div
-                className="border-[rgba(191,199,211,0.3)] border-b border-solid relative shrink-0 w-full"
+                className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid relative shrink-0 w-full"
                 data-node-id="568:3536"
                 data-name="HorizontalBorder"
               >
                 <div className="flex flex-col sm:flex-row items-start justify-between pb-[17px] relative w-full gap-3">
                   <div className="flex gap-[12px] items-start relative" data-node-id="568:3537">
                     <div
-                      className="bg-[#b3ebff] flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+                      className="bg-[#b3ebff] dark:bg-cyan-950/60 flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
                       data-node-id="568:3538"
                       data-name="Background"
                     >
@@ -249,7 +319,7 @@ export function RecordsListPanel({
                     <div className="flex flex-col gap-[4px] items-start relative" data-node-id="568:3541">
                       <div className="flex flex-col items-start relative shrink-0 w-full" data-node-id="568:3542">
                         <h3
-                          className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal"
+                          className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal"
                           data-node-id="568:3543"
                         >
                           Fasting Blood Glucose
@@ -257,27 +327,27 @@ export function RecordsListPanel({
                       </div>
                       <div className="flex flex-col items-start relative shrink-0" data-node-id="568:3544">
                         <div
-                          className="text-[12px] text-[#41474f] leading-[16px]"
+                          className="text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-[16px]"
                           data-node-id="568:3545"
                         >
-                          <span className="font-normal text-[#404751]">Requested by: </span>
-                          <span className="font-bold text-[#0a1a3a]">Dr. Sherif Mansour</span>
-                          <span className="font-normal text-[#404751]">{` • Laboratory: `}</span>
-                          <span className="font-bold text-[#0a1a3a]">Al Borg Diagnostics, Maadi Branch</span>
-                          <span className="font-normal text-[#404751]">{` • `}</span>
-                          <span className="font-normal text-[#404751]">Date: Aug 14, 2024</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Requested by: </span>
+                          <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Dr. Sherif Mansour</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • Laboratory: `}</span>
+                          <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Al Borg Diagnostics, Maadi Branch</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • `}</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Date: Aug 14, 2024</span>
                         </div>
                       </div>
                     </div>
                   </div>
                   <div className="flex gap-[4px] items-center relative shrink-0" data-node-id="568:3546">
                     <div
-                      className="bg-[rgba(142,191,222,0.2)] flex flex-col items-start px-[10px] py-[4px] relative rounded-[12px] shrink-0"
+                      className="bg-[rgba(142,191,222,0.2)] dark:bg-[#078bde]/15 flex flex-col items-start px-[10px] py-[4px] relative rounded-[12px] shrink-0"
                       data-node-id="568:3547"
                       data-name="Background"
                     >
                       <span
-                        className="font-bold text-[12px] text-[#41474f] whitespace-nowrap leading-normal"
+                        className="font-bold text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal"
                         data-node-id="568:3548"
                       >
                         Normal (94 mg/dL)
@@ -286,7 +356,7 @@ export function RecordsListPanel({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="border border-[rgba(0,96,155,0.3)] border-solid hover:bg-slate-50 flex gap-[4px] items-center px-[11px] py-[5px] relative rounded-[4px] shrink-0 cursor-pointer transition-colors"
+                      className="border border-[rgba(0,96,155,0.3)] dark:border-[#078bde]/40 border-solid hover:bg-slate-50 dark:hover:bg-[#2b2b2b] flex gap-[4px] items-center px-[11px] py-[5px] relative rounded-[4px] shrink-0 cursor-pointer transition-colors"
                       data-node-id="568:3549"
                       data-name="Button"
                     >
@@ -301,7 +371,7 @@ export function RecordsListPanel({
                         />
                       </div>
                       <span
-                        className="font-medium text-[12px] text-[#078bde] text-center whitespace-nowrap leading-normal"
+                        className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] text-center whitespace-nowrap leading-normal"
                         data-node-id="568:3552"
                       >
                         PDF
@@ -322,19 +392,19 @@ export function RecordsListPanel({
                   data-node-id="568:3554"
                 >
                   <span
-                    className="font-medium text-[12px] text-[#41474f] whitespace-nowrap leading-normal"
+                    className="font-medium text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal"
                     data-node-id="568:3556"
                   >
                     Fasting Baseline: 70 mg/dL
                   </span>
                   <span
-                    className="font-bold text-[12px] text-[#01091e] whitespace-nowrap leading-normal"
+                    className="font-bold text-[12px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal"
                     data-node-id="568:3558"
                   >
                     Patient: 94 mg/dL
                   </span>
                   <span
-                    className="font-medium text-[12px] text-[#41474f] whitespace-nowrap leading-normal"
+                    className="font-medium text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal"
                     data-node-id="568:3560"
                   >
                     Upper Normal: 99 mg/dL
@@ -343,17 +413,17 @@ export function RecordsListPanel({
 
                 {/* Exact Range Bar */}
                 <div
-                  className="bg-[#e9edff] h-[10px] overflow-hidden relative rounded-[12px] shrink-0 w-full"
+                  className="bg-[#e9edff] dark:bg-[#2b2b2b] h-[10px] overflow-hidden relative rounded-[12px] shrink-0 w-full"
                   data-node-id="568:3561"
                   data-name="Background"
                 >
                   <div
-                    className="absolute bg-[rgba(45,91,168,0.2)] inset-[0_40%_0_0]"
+                    className="absolute bg-[rgba(45,91,168,0.2)] dark:bg-[#078bde]/20 inset-[0_40%_0_0]"
                     data-node-id="568:3562"
                     data-name="Overlay"
                   />
                   <div
-                    className="absolute bg-[rgba(239,68,68,0.2)] inset-[0_0_0_90%]"
+                    className="absolute bg-[rgba(239,68,68,0.2)] dark:bg-rose-950/60 inset-[0_0_0_90%]"
                     data-node-id="568:3563"
                     data-name="Overlay"
                   />
@@ -363,7 +433,7 @@ export function RecordsListPanel({
                     data-name="Background"
                   >
                     <div
-                      className="bg-white h-full w-[6px]"
+                      className="bg-white dark:bg-[#3f4042] h-full w-[6px]"
                       data-node-id="568:3565"
                       data-name="Background"
                     />
@@ -375,13 +445,13 @@ export function RecordsListPanel({
                   data-node-id="568:3566"
                 >
                   <span
-                    className="font-normal text-[11px] text-[#41474f] whitespace-nowrap leading-normal"
+                    className="font-normal text-[11px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal"
                     data-node-id="568:3568"
                   >
                     Optimal Clinical Range
                   </span>
                   <span
-                    className="font-medium text-[11px] text-[#727272] whitespace-nowrap leading-normal"
+                    className="font-medium text-[11px] text-[#727272] dark:text-[#8b8b8b] whitespace-nowrap leading-normal"
                     data-node-id="568:3570"
                   >
                     Within safe physiological threshold
@@ -392,19 +462,19 @@ export function RecordsListPanel({
 
             {/* Lab Test Card 2: Comprehensive Lipid Profile (Figma Node 568:3571) */}
             <div
-              className="bg-white border border-[rgba(191,199,211,0.7)] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[16px] items-start p-[25px] relative rounded-[8px] shrink-0 w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[16px] items-start p-[25px] relative rounded-[8px] shrink-0 w-full"
               data-node-id="568:3571"
               data-name="Lab Test Card 2: Comprehensive Lipid Profile"
             >
               <div
-                className="border-[rgba(191,199,211,0.3)] border-b border-solid relative shrink-0 w-full"
+                className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid relative shrink-0 w-full"
                 data-node-id="568:3572"
                 data-name="HorizontalBorder"
               >
                 <div className="flex flex-col sm:flex-row items-center justify-between pb-[17px] relative w-full gap-3">
                   <div className="flex gap-[12px] items-start relative" data-node-id="568:3573">
                     <div
-                      className="bg-[#d0e4ff] flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+                      className="bg-[#d0e4ff] dark:bg-[#078bde]/20 flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
                       data-node-id="568:3574"
                       data-name="Background"
                     >
@@ -422,7 +492,7 @@ export function RecordsListPanel({
                     <div className="flex flex-col items-start relative" data-node-id="568:3577">
                       <div className="flex flex-col items-start relative shrink-0 w-full" data-node-id="568:3578">
                         <h3
-                          className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal"
+                          className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal"
                           data-node-id="568:3579"
                         >
                           Comprehensive Lipid Panel
@@ -430,27 +500,27 @@ export function RecordsListPanel({
                       </div>
                       <div className="flex flex-col items-start relative shrink-0" data-node-id="568:3580">
                         <div
-                          className="text-[10px] text-[#41474f] leading-[16px]"
+                          className="text-[10px] text-[#41474f] dark:text-[#bacfd7] leading-[16px]"
                           data-node-id="568:3581"
                         >
-                          <span className="font-normal text-[#404751]">Requested by: </span>
-                          <span className="font-bold text-[#0a1a3a]">Dr. Mona El-Shazly</span>
-                          <span className="font-normal text-[#404751]">{` • Assigned Laboratory: `}</span>
-                          <span className="font-bold text-[#0a1a3a]">Al Borg Diagnostics, Maadi Branch</span>
-                          <span className="font-normal text-[#404751]">{` • `}</span>
-                          <span className="font-normal text-[#404751]">Ordered: Today, 08:30 AM</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Requested by: </span>
+                          <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Dr. Mona El-Shazly</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • Assigned Laboratory: `}</span>
+                          <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Al Borg Diagnostics, Maadi Branch</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • `}</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Ordered: Today, 08:30 AM</span>
                         </div>
                       </div>
                     </div>
                   </div>
                   <div className="flex gap-[12px] items-center relative shrink-0" data-node-id="568:3582">
                     <div
-                      className="bg-[#d0e4ff] flex flex-col items-start px-[10px] py-[4px] relative rounded-[12px] shrink-0"
+                      className="bg-[#d0e4ff] dark:bg-[#078bde]/20 flex flex-col items-start px-[10px] py-[4px] relative rounded-[12px] shrink-0"
                       data-node-id="568:3583"
                       data-name="Background"
                     >
                       <span
-                        className="font-bold text-[12px] text-[#02307d] whitespace-nowrap leading-normal"
+                        className="font-bold text-[12px] text-[#02307d] dark:text-[#7cc1f3] whitespace-nowrap leading-normal"
                         data-node-id="568:3584"
                       >
                         Total Cholesterol: 178 mg/dL
@@ -459,7 +529,7 @@ export function RecordsListPanel({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="border border-[rgba(0,96,155,0.3)] border-solid hover:bg-slate-50 flex gap-[4px] items-center px-[11px] py-[5px] relative rounded-[4px] shrink-0 cursor-pointer transition-colors"
+                      className="border border-[rgba(0,96,155,0.3)] dark:border-[#078bde]/40 border-solid hover:bg-slate-50 dark:hover:bg-[#2b2b2b] flex gap-[4px] items-center px-[11px] py-[5px] relative rounded-[4px] shrink-0 cursor-pointer transition-colors"
                       data-node-id="568:3585"
                       data-name="Button"
                     >
@@ -474,7 +544,7 @@ export function RecordsListPanel({
                         />
                       </div>
                       <span
-                        className="font-medium text-[12px] text-[#02307d] text-center whitespace-nowrap leading-normal"
+                        className="font-medium text-[12px] text-[#02307d] dark:text-[#7cc1f3] text-center whitespace-nowrap leading-normal"
                         data-node-id="568:3588"
                       >
                         PDF
@@ -491,24 +561,24 @@ export function RecordsListPanel({
                 data-name="Segmented Sub-indicators"
               >
                 <div
-                  className="bg-[#f1f3ff] flex flex-col gap-[2px] items-center p-[12px] relative rounded-[4px] w-full"
+                  className="bg-[#f1f3ff] dark:bg-[#2b2b2b] flex flex-col gap-[2px] items-center p-[12px] relative rounded-[4px] w-full"
                   data-node-id="568:3590"
                   data-name="Background"
                 >
                   <span
-                    className="font-medium text-[10px] text-[#41474f] text-center uppercase whitespace-nowrap leading-normal"
+                    className="font-medium text-[10px] text-[#41474f] dark:text-[#bacfd7] text-center uppercase whitespace-nowrap leading-normal"
                     data-node-id="568:3592"
                   >
                     HDL (GOOD)
                   </span>
                   <span
-                    className="font-normal text-[16px] text-[#01091e] text-center whitespace-nowrap leading-normal"
+                    className="font-normal text-[16px] text-[#01091e] dark:text-[#fbfeff] text-center whitespace-nowrap leading-normal"
                     data-node-id="568:3594"
                   >
                     54 mg/dL
                   </span>
                   <span
-                    className="font-normal text-[10px] text-[#727272] text-center whitespace-nowrap leading-normal"
+                    className="font-normal text-[10px] text-[#727272] dark:text-[#8b8b8b] text-center whitespace-nowrap leading-normal"
                     data-node-id="568:3596"
                   >
                     {`Optimal (>40)`}
@@ -516,24 +586,24 @@ export function RecordsListPanel({
                 </div>
 
                 <div
-                  className="bg-[#f1f3ff] flex flex-col gap-[2px] items-center p-[12px] relative rounded-[4px] w-full"
+                  className="bg-[#f1f3ff] dark:bg-[#2b2b2b] flex flex-col gap-[2px] items-center p-[12px] relative rounded-[4px] w-full"
                   data-node-id="568:3597"
                   data-name="Background"
                 >
                   <span
-                    className="font-medium text-[10px] text-[#41474f] text-center uppercase whitespace-nowrap leading-normal"
+                    className="font-medium text-[10px] text-[#41474f] dark:text-[#bacfd7] text-center uppercase whitespace-nowrap leading-normal"
                     data-node-id="568:3599"
                   >
                     LDL (CALCULATED)
                   </span>
                   <span
-                    className="font-normal text-[16px] text-[#01091e] text-center whitespace-nowrap leading-normal"
+                    className="font-normal text-[16px] text-[#01091e] dark:text-[#fbfeff] text-center whitespace-nowrap leading-normal"
                     data-node-id="568:3601"
                   >
                     102 mg/dL
                   </span>
                   <span
-                    className="font-normal text-[10px] text-[#02307d] text-center whitespace-nowrap leading-normal"
+                    className="font-normal text-[10px] text-[#02307d] dark:text-[#7cc1f3] text-center whitespace-nowrap leading-normal"
                     data-node-id="568:3603"
                   >
                     Near Optimal
@@ -541,24 +611,24 @@ export function RecordsListPanel({
                 </div>
 
                 <div
-                  className="bg-[#f1f3ff] flex flex-col gap-[2px] items-center p-[12px] relative rounded-[4px] w-full"
+                  className="bg-[#f1f3ff] dark:bg-[#2b2b2b] flex flex-col gap-[2px] items-center p-[12px] relative rounded-[4px] w-full"
                   data-node-id="568:3604"
                   data-name="Background"
                 >
                   <span
-                    className="font-medium text-[10px] text-[#41474f] text-center uppercase whitespace-nowrap leading-normal"
+                    className="font-medium text-[10px] text-[#41474f] dark:text-[#bacfd7] text-center uppercase whitespace-nowrap leading-normal"
                     data-node-id="568:3606"
                   >
                     TRIGLYCERIDES
                   </span>
                   <span
-                    className="font-normal text-[16px] text-[#01091e] text-center whitespace-nowrap leading-normal"
+                    className="font-normal text-[16px] text-[#01091e] dark:text-[#fbfeff] text-center whitespace-nowrap leading-normal"
                     data-node-id="568:3608"
                   >
                     110 mg/dL
                   </span>
                   <span
-                    className="font-normal text-[10px] text-[#727272] text-center whitespace-nowrap leading-normal"
+                    className="font-normal text-[10px] text-[#727272] dark:text-[#8b8b8b] text-center whitespace-nowrap leading-normal"
                     data-node-id="568:3610"
                   >
                     {`Normal (<150)`}
@@ -566,24 +636,24 @@ export function RecordsListPanel({
                 </div>
 
                 <div
-                  className="bg-[#f1f3ff] flex flex-col gap-[2px] items-center p-[12px] relative rounded-[4px] w-full"
+                  className="bg-[#f1f3ff] dark:bg-[#2b2b2b] flex flex-col gap-[2px] items-center p-[12px] relative rounded-[4px] w-full"
                   data-node-id="568:3611"
                   data-name="Background"
                 >
                   <span
-                    className="font-medium text-[10px] text-[#41474f] text-center uppercase whitespace-nowrap leading-normal"
+                    className="font-medium text-[10px] text-[#41474f] dark:text-[#bacfd7] text-center uppercase whitespace-nowrap leading-normal"
                     data-node-id="568:3613"
                   >
                     NON-HDL
                   </span>
                   <span
-                    className="font-normal text-[16px] text-[#01091e] text-center whitespace-nowrap leading-normal"
+                    className="font-normal text-[16px] text-[#01091e] dark:text-[#fbfeff] text-center whitespace-nowrap leading-normal"
                     data-node-id="568:3615"
                   >
                     124 mg/dL
                   </span>
                   <span
-                    className="font-normal text-[10px] text-[#727272] text-center whitespace-nowrap leading-normal"
+                    className="font-normal text-[10px] text-[#727272] dark:text-[#8b8b8b] text-center whitespace-nowrap leading-normal"
                     data-node-id="568:3617"
                   >
                     Low Risk
@@ -594,14 +664,14 @@ export function RecordsListPanel({
 
             {/* Lab Test Card 3: Complete Blood Count (CBC) (Figma Node 568:3618) */}
             <div
-              className="bg-white border border-[rgba(191,199,211,0.7)] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[16px] items-start p-[25px] relative rounded-[8px] shrink-0 w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[16px] items-start p-[25px] relative rounded-[8px] shrink-0 w-full"
               data-node-id="568:3618"
               data-name="Complete Blood Count (CBC)"
             >
               <div className="flex flex-col sm:flex-row gap-[12px] items-start relative shrink-0 w-full justify-between" data-node-id="568:3619">
                 <div className="flex gap-[12px] items-start">
                   <div
-                    className="bg-[#d0e4ff] flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+                    className="bg-[#d0e4ff] dark:bg-[#078bde]/20 flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
                     data-node-id="568:3620"
                     data-name="Background"
                   >
@@ -618,30 +688,30 @@ export function RecordsListPanel({
                   </div>
                   <div className="flex flex-col gap-[4px] items-start relative" data-node-id="568:3623">
                     <h3
-                      className="font-bold text-[18px] text-[#01091e] leading-normal"
+                      className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] leading-normal"
                       data-node-id="568:3624"
                     >
                       Complete Blood Count (CBC)
                     </h3>
                     <div
-                      className="text-[12px] text-[#41474f] leading-[16px]"
+                      className="text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-[16px]"
                       data-node-id="568:3625"
                     >
-                      <span className="font-normal text-[#404751]">Requested by: </span>
-                      <span className="font-bold text-[#0a1a3a]">Dr. Sherif Mansour</span>
-                      <span className="font-normal text-[#404751]">{` • Laboratory: `}</span>
-                      <span className="font-bold text-[#0a1a3a]">Al Borg Diagnostics</span>
-                      <span className="font-normal text-[#404751]">{` • Verified through automated serum spectrometry • Ref: LP-90218`}</span>
+                      <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Requested by: </span>
+                      <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Dr. Sherif Mansour</span>
+                      <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • Laboratory: `}</span>
+                      <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Al Borg Diagnostics</span>
+                      <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • Verified through automated serum spectrometry • Ref: LP-90218`}</span>
                     </div>
                   </div>
                 </div>
                 <div
-                  className="bg-[#d0e4ff] flex flex-col items-start px-[10px] py-[4px] relative rounded-[12px] shrink-0 self-start"
+                  className="bg-[#d0e4ff] dark:bg-[#078bde]/20 flex flex-col items-start px-[10px] py-[4px] relative rounded-[12px] shrink-0 self-start"
                   data-node-id="568:3626"
                   data-name="Background"
                 >
                   <span
-                    className="font-bold text-[12px] text-[#02307d] whitespace-nowrap leading-normal"
+                    className="font-bold text-[12px] text-[#02307d] dark:text-[#7cc1f3] whitespace-nowrap leading-normal"
                     data-node-id="568:3627"
                   >
                     Within range
@@ -651,12 +721,12 @@ export function RecordsListPanel({
 
               {/* Clinical summary */}
               <div
-                className="bg-[#f1f3ff] relative rounded-[4px] shrink-0 w-full p-[12px]"
+                className="bg-[#f1f3ff] dark:bg-[#2b2b2b] relative rounded-[4px] shrink-0 w-full p-[12px]"
                 data-node-id="568:3628"
                 data-name="Clinical summary"
               >
                 <div
-                  className="text-[13px] text-[#41474f] leading-[1.55] flex flex-col"
+                  className="text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-[1.55] flex flex-col"
                   data-node-id="568:3629"
                 >
                   <p className="leading-[1.55] mb-0">Hemoglobin: 14.8 g/dL (13.5–17.5) • WBC: 6.4 ×10⁹/L (4.0–11.0)</p>
@@ -670,7 +740,7 @@ export function RecordsListPanel({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="border border-[rgba(0,96,155,0.3)] border-solid hover:bg-slate-50 flex gap-[4px] items-center px-[11px] py-[5px] relative rounded-[4px] shrink-0 cursor-pointer transition-colors"
+                  className="border border-[rgba(0,96,155,0.3)] dark:border-[#078bde]/40 border-solid hover:bg-slate-50 dark:hover:bg-[#2b2b2b] flex gap-[4px] items-center px-[11px] py-[5px] relative rounded-[4px] shrink-0 cursor-pointer transition-colors"
                   data-node-id="568:3631"
                   data-name="Button"
                 >
@@ -685,7 +755,7 @@ export function RecordsListPanel({
                     />
                   </div>
                   <span
-                    className="font-medium text-[12px] text-[#02307d] text-center whitespace-nowrap leading-normal"
+                    className="font-medium text-[12px] text-[#02307d] dark:text-[#7cc1f3] text-center whitespace-nowrap leading-normal"
                     data-node-id="568:3634"
                   >
                     PDF
@@ -696,7 +766,7 @@ export function RecordsListPanel({
 
             {/* Lab Test Card 4: Chest PA Digital Radiograph (X-Ray) (Figma Node 568:3635) */}
             <div
-              className="bg-white border border-[rgba(191,199,211,0.7)] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col items-start p-[25px] relative rounded-[8px] shrink-0 w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col items-start p-[25px] relative rounded-[8px] shrink-0 w-full"
               data-node-id="568:3635"
               data-name="Radiology & Imaging Card: Chest X-Ray Digital Imaging"
             >
@@ -706,7 +776,7 @@ export function RecordsListPanel({
               >
                 <div className="flex gap-[14px] items-start relative flex-1" data-node-id="568:3637">
                   <div
-                    className="bg-[#dae2ff] flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+                    className="bg-[#dae2ff] dark:bg-[#078bde]/20 flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
                     data-node-id="568:3638"
                     data-name="Background"
                   >
@@ -724,18 +794,18 @@ export function RecordsListPanel({
                   <div className="flex flex-col gap-[4px] items-start relative flex-1" data-node-id="568:3641">
                     <div className="flex gap-[8px] items-center relative w-full" data-node-id="568:3642">
                       <h3
-                        className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal"
+                        className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal"
                         data-node-id="568:3644"
                       >
                         Chest PA Digital Radiograph (X-Ray)
                       </h3>
                       <div
-                        className="bg-[#e9edff] flex flex-col items-start px-[8px] py-[2px] relative rounded-[2px] shrink-0"
+                        className="bg-[#e9edff] dark:bg-[#2b2b2b] flex flex-col items-start px-[8px] py-[2px] relative rounded-[2px] shrink-0"
                         data-node-id="568:3645"
                         data-name="Background"
                       >
                         <span
-                          className="font-medium text-[12px] text-[#41474f] whitespace-nowrap leading-normal"
+                          className="font-medium text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal"
                           data-node-id="568:3646"
                         >
                           DICOM Ready
@@ -747,28 +817,28 @@ export function RecordsListPanel({
                       data-node-id="568:3647"
                     >
                       <div
-                        className="text-[12px] text-[#41474f] leading-[16px]"
+                        className="text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-[16px]"
                         data-node-id="568:3648"
                       >
-                        <span className="font-normal text-[#404751]">Requested by: </span>
-                        <span className="font-bold text-[#0a1a3a]">Dr. Tarek Ezzat</span>
-                        <span className="font-normal text-[#404751]">{` • Imaging Center: Cairo Scan Diagnostic Imaging •`}</span>
+                        <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Requested by: </span>
+                        <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Dr. Tarek Ezzat</span>
+                        <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • Imaging Center: Cairo Scan Diagnostic Imaging •`}</span>
                         <br />
-                        <span className="font-normal text-[#404751]">Study ID: XR-2024-884 • Radiologist: Dr. Nader Fouad</span>
+                        <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Study ID: XR-2024-884 • Radiologist: Dr. Nader Fouad</span>
                       </div>
                     </div>
                     <div
-                      className="bg-[#f1f3ff] flex flex-col items-start p-[12px] relative rounded-[4px] shrink-0 w-full"
+                      className="bg-[#f1f3ff] dark:bg-[#2b2b2b] flex flex-col items-start p-[12px] relative rounded-[4px] shrink-0 w-full"
                       data-node-id="568:3649"
                       data-name="Background"
                     >
                       <div
-                        className="text-[12px] text-[#41474f] leading-normal"
+                        className="text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal"
                         data-node-id="568:3650"
                       >
                         <p className="mb-0">
-                          <span className="font-bold text-[#41474f]">Radiologist Impression:</span>
-                          <span className="font-normal text-[#41474f]">{` Lungs are clear of acute focal infiltrates, consolidation, or pleural effusion. Cardiothoracic ratio is normal. Skeletal thorax architecture intact.`}</span>
+                          <span className="font-bold text-[#41474f] dark:text-[#bacfd7]">Radiologist Impression:</span>
+                          <span className="font-normal text-[#41474f] dark:text-[#bacfd7]">{` Lungs are clear of acute focal infiltrates, consolidation, or pleural effusion. Cardiothoracic ratio is normal. Skeletal thorax architecture intact.`}</span>
                         </p>
                       </div>
                     </div>
@@ -815,7 +885,7 @@ export function RecordsListPanel({
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="border border-[#bfc7d3] hover:bg-slate-50 transition-colors flex gap-[6px] items-center justify-center px-[13px] py-[7px] relative rounded-[4px] shrink-0 cursor-pointer w-full"
+                    className="border border-[#bfc7d3] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors flex gap-[6px] items-center justify-center px-[13px] py-[7px] relative rounded-[4px] shrink-0 cursor-pointer w-full"
                     data-node-id="568:3657"
                     data-name="Button"
                   >
@@ -830,7 +900,7 @@ export function RecordsListPanel({
                       />
                     </div>
                     <span
-                      className="font-medium text-[12px] text-[#01091e] text-center whitespace-nowrap leading-normal"
+                      className="font-medium text-[12px] text-[#01091e] dark:text-[#fbfeff] text-center whitespace-nowrap leading-normal"
                       data-node-id="568:3661"
                     >
                       Download Scan (42 MB)
@@ -840,10 +910,10 @@ export function RecordsListPanel({
               </div>
             </div>
           </>
-        ) : activeTab === "otc" ? (
+        ) : isDemo && activeTab === "otc" ? (
           /* OTC Dispensing History: Layout Preview Card (Figma Node 526:10339) */
           <div
-            className="bg-white border border-[rgba(191,199,211,0.7)] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[16px] items-start p-[25px] relative rounded-[8px] shrink-0 w-full text-left"
+            className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[16px] items-start p-[25px] relative rounded-[8px] shrink-0 w-full text-left"
             data-node-id="526:10339"
             data-name="OTC dispensing card — unavailable-data preview"
           >
@@ -851,7 +921,7 @@ export function RecordsListPanel({
             <div className="flex items-center justify-between gap-3 w-full" data-node-id="526:10340" data-name="Dispensing card header">
               <div className="flex items-center gap-[12px]">
                 <div
-                  className="bg-[#d9e2ff] flex items-center justify-center relative rounded-[4px] shrink-0 size-[40px]"
+                  className="bg-[#d9e2ff] dark:bg-[#078bde]/20 flex items-center justify-center relative rounded-[4px] shrink-0 size-[40px]"
                   data-node-id="526:10341"
                   data-name="OTC medication document icon"
                 >
@@ -868,13 +938,13 @@ export function RecordsListPanel({
                 </div>
                 <div className="flex flex-col gap-[2px] items-start" data-node-id="526:10347" data-name="Medication identity">
                   <h3
-                    className="font-bold text-[18px] text-[#01091e] font-sans leading-[20px]"
+                    className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] font-sans leading-[20px]"
                     data-node-id="526:10348"
                   >
                     Medication name &amp; brand: Not provided
                   </h3>
                   <p
-                    className="font-normal text-[12px] text-[#41474f] font-sans leading-[20px]"
+                    className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] font-sans leading-[20px]"
                     data-node-id="526:10349"
                   >
                     Record layout preview • No dispensing data supplied
@@ -883,12 +953,12 @@ export function RecordsListPanel({
               </div>
 
               <div
-                className="bg-[#d0e4ff] px-[10px] py-[4px] rounded-[12px] shrink-0 self-start"
+                className="bg-[#d0e4ff] dark:bg-[#078bde]/20 px-[10px] py-[4px] rounded-[12px] shrink-0 self-start"
                 data-node-id="526:10350"
                 data-name="OTC read-only badge"
               >
                 <span
-                  className="font-bold text-[12px] text-[#02307d] leading-[20px] whitespace-nowrap"
+                  className="font-bold text-[12px] text-[#02307d] dark:text-[#7cc1f3] leading-[20px] whitespace-nowrap"
                   data-node-id="526:10351"
                 >
                   OTC · Read-only
@@ -898,18 +968,18 @@ export function RecordsListPanel({
 
             {/* Section 1: Medication Information */}
             <div
-              className="bg-[#f1f3ff] rounded-[4px] p-[12px] flex flex-col gap-[6px] w-full"
+              className="bg-[#f1f3ff] dark:bg-[#2b2b2b] rounded-[4px] p-[12px] flex flex-col gap-[6px] w-full"
               data-node-id="526:10352"
               data-name="Medication Information"
             >
               <h4
-                className="font-bold text-[14px] text-[#01091e] leading-[20px]"
+                className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] leading-[20px]"
                 data-node-id="526:10353"
               >
                 Medication Information
               </h4>
               <div
-                className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] w-full"
+                className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
                 data-node-id="526:10354"
                 data-name="Dispensing detail row"
               >
@@ -921,7 +991,7 @@ export function RecordsListPanel({
                 </p>
               </div>
               <div
-                className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] w-full"
+                className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
                 data-node-id="526:10357"
                 data-name="Dispensing detail row"
               >
@@ -948,13 +1018,13 @@ export function RecordsListPanel({
                   data-name="Pharmacy Information"
                 >
                   <h4
-                    className="font-bold text-[14px] text-[#01091e] leading-[20px]"
+                    className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] leading-[20px]"
                     data-node-id="526:10362"
                   >
                     Pharmacy Information
                   </h4>
                   <div
-                    className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] w-full"
+                    className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
                     data-node-id="526:10363"
                     data-name="Dispensing detail row"
                   >
@@ -966,7 +1036,7 @@ export function RecordsListPanel({
                     </p>
                   </div>
                   <div
-                    className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] w-full"
+                    className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
                     data-node-id="526:10366"
                     data-name="Dispensing detail row"
                   >
@@ -986,13 +1056,13 @@ export function RecordsListPanel({
                   data-name="Staff Information"
                 >
                   <h4
-                    className="font-bold text-[14px] text-[#01091e] leading-[20px]"
+                    className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] leading-[20px]"
                     data-node-id="526:10370"
                   >
                     Staff Information
                   </h4>
                   <div
-                    className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] w-full"
+                    className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
                     data-node-id="526:10371"
                     data-name="Dispensing detail row"
                   >
@@ -1004,7 +1074,7 @@ export function RecordsListPanel({
                     </p>
                   </div>
                   <p
-                    className="text-[13px] text-[#41474f] leading-[20px]"
+                    className="text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-[20px]"
                     data-node-id="526:10375"
                   >
                     Verification status: Not provided
@@ -1018,13 +1088,13 @@ export function RecordsListPanel({
                   data-name="Additional Details"
                 >
                   <h4
-                    className="font-bold text-[14px] text-[#01091e] leading-[20px]"
+                    className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] leading-[20px]"
                     data-node-id="526:10377"
                   >
                     Additional Details
                   </h4>
                   <div
-                    className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] w-full"
+                    className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
                     data-node-id="526:10378"
                     data-name="Dispensing detail row"
                   >
@@ -1036,13 +1106,13 @@ export function RecordsListPanel({
                     </p>
                   </div>
                   <p
-                    className="text-[13px] text-[#41474f] leading-[20px]"
+                    className="text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-[20px]"
                     data-node-id="526:10382"
                   >
                     Counseling &amp; usage instructions: Not provided
                   </p>
                   <p
-                    className="text-[13px] text-[#41474f] leading-[20px]"
+                    className="text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-[20px]"
                     data-node-id="526:10384"
                   >
                     Transaction reference number: Not provided
@@ -1060,23 +1130,33 @@ export function RecordsListPanel({
               <button
                 type="button"
                 onClick={() => setOtcDetailsExpanded(!otcDetailsExpanded)}
-                className="bg-white border border-[#dde7ff] rounded-[8px] h-[40px] w-[142px] flex items-center justify-center text-[14px] font-semibold text-[#02307d] hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
+                className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-[8px] h-[40px] w-[142px] flex items-center justify-center text-[14px] font-semibold text-[#02307d] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer shrink-0"
                 data-node-id="526:10387"
                 data-name="Hide Details"
               >
                 {otcDetailsExpanded ? "Hide Details" : "Show Details"}
               </button>
               <p
-                className="text-[12px] font-normal text-[#41474f] leading-[20px]"
+                className="text-[12px] font-normal text-[#41474f] dark:text-[#bacfd7] leading-[20px]"
                 data-node-id="526:10388"
               >
                 Historical dispensing records are read-only.
               </p>
             </div>
           </div>
+        ) : !isDemo && isLoading ? (
+          <div className="bg-white dark:bg-[#3f4042] rounded-[8px] p-8 border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] text-center text-[#02307D] dark:text-[#7cc1f3] text-sm font-medium">
+            Loading medical records from PulseID backend...
+          </div>
+        ) : !isDemo && liveError ? (
+          <div className="bg-rose-50 dark:bg-rose-950/60 rounded-[8px] p-6 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-sm font-medium">
+            {liveError}
+          </div>
         ) : displayedRecords.length === 0 ? (
-          <div className="bg-white rounded-[8px] p-8 border border-[rgba(191,199,211,0.7)] text-center text-slate-500 text-sm">
-            No records found matching your search.
+          <div className="bg-white dark:bg-[#3f4042] rounded-[8px] p-8 border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] text-center text-slate-500 dark:text-[#bacfd7] text-sm">
+            {recordSearch
+              ? "No records found matching your search."
+              : "No medical records recorded yet in this category."}
           </div>
         ) : (
           displayedRecords.map((item) => {
@@ -1086,46 +1166,46 @@ export function RecordsListPanel({
               return (
                 <div
                   key={item.id}
-                  className="bg-white border border-[rgba(191,199,211,0.7)] drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] rounded-[8px] p-[20px_25px] flex flex-col gap-[14px] w-full"
+                  className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] rounded-[8px] p-[20px_25px] flex flex-col gap-[14px] w-full"
                   data-node-id="564:1922"
                   data-name="Prescription Card"
                 >
                   {/* Top card row: Title, Subtitle and DISPENSED badge */}
                   <div className="flex items-start justify-between gap-3 w-full">
                     <div className="flex flex-col gap-[4px] items-start">
-                      <h3 className="text-[17px] font-bold text-[#081021] font-sans leading-normal">
+                      <h3 className="text-[17px] font-bold text-[#081021] dark:text-[#fbfeff] font-sans leading-normal">
                         {item.title}
                       </h3>
-                      <p className="text-[12px] font-normal text-[#414750] font-sans">
+                      <p className="text-[12px] font-normal text-[#414750] dark:text-[#bacfd7] font-sans">
                         {item.subtitle}
                       </p>
                     </div>
 
-                    <div className="bg-[#e9effd] px-[12px] py-[4px] rounded-[12px] shrink-0 self-start">
-                      <span className="text-[10px] font-bold text-[#084d99] uppercase tracking-wider leading-normal whitespace-nowrap">
+                    <div className="bg-[#e9effd] dark:bg-[#2b2b2b] px-[12px] py-[4px] rounded-[12px] shrink-0 self-start">
+                      <span className="text-[10px] font-bold text-[#084d99] dark:text-[#7cc1f3] uppercase tracking-wider leading-normal whitespace-nowrap">
                         {item.statusBadge.label}
                       </span>
                     </div>
                   </div>
 
                   {/* Horizontal Divider */}
-                  <div className="border-b border-[#e9effd] w-full" />
+                  <div className="border-b border-[#e9effd] dark:border-[#292b2f] w-full" />
 
                   {/* Two-row details: Prescribed by & Dispensed by */}
                   <div className="flex flex-col gap-[8px] text-[13px] w-full">
                     <div className="flex items-center gap-[16px]">
-                      <span className="text-[11px] font-normal text-[#59616c] w-[95px] shrink-0 font-sans">
+                      <span className="text-[11px] font-normal text-[#59616c] dark:text-[#bacfd7] w-[95px] shrink-0 font-sans">
                         Prescribed by
                       </span>
-                      <span className="text-[13px] font-bold text-[#081021] font-sans">
+                      <span className="text-[13px] font-bold text-[#081021] dark:text-[#fbfeff] font-sans">
                         {item.doctor}
                       </span>
                     </div>
                     <div className="flex items-center gap-[16px]">
-                      <span className="text-[11px] font-normal text-[#59616c] w-[95px] shrink-0 font-sans">
+                      <span className="text-[11px] font-normal text-[#59616c] dark:text-[#bacfd7] w-[95px] shrink-0 font-sans">
                         Dispensed by
                       </span>
-                      <span className="text-[13px] font-bold text-[#081021] font-sans">
+                      <span className="text-[13px] font-bold text-[#081021] dark:text-[#fbfeff] font-sans">
                         {item.facility}
                       </span>
                     </div>
@@ -1133,7 +1213,7 @@ export function RecordsListPanel({
 
                   {/* Dosage / Medication Items strip */}
                   {item.description && (
-                    <div className="bg-[#f0f5ff] rounded-[4px] px-[14px] py-[8px] text-[12px] font-normal text-[#174f98] font-sans w-full mt-[2px]">
+                    <div className="bg-[#f0f5ff] dark:bg-[#2b2b2b] rounded-[4px] px-[14px] py-[8px] text-[12px] font-normal text-[#174f98] dark:text-[#7cc1f3] font-sans w-full mt-[2px]">
                       {item.description}
                     </div>
                   )}
@@ -1145,14 +1225,14 @@ export function RecordsListPanel({
             return (
               <div
                 key={item.id}
-                className="bg-white border border-[rgba(191,199,211,0.7)] drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] rounded-[8px] p-[25px] flex flex-col gap-[16px] w-full"
+                className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] rounded-[8px] p-[25px] flex flex-col gap-[16px] w-full"
                 data-node-id="299:3925"
               >
                 {/* Top card row: Title & Badges */}
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="flex items-start gap-3.5">
                     <div
-                      className="size-[40px] rounded-[8px] bg-[#D0E4FF] flex items-center justify-center shrink-0 mt-0.5"
+                      className="size-[40px] rounded-[8px] bg-[#D0E4FF] dark:bg-[#078bde]/20 flex items-center justify-center shrink-0 mt-0.5"
                       data-node-id="299:3927"
                     >
                       <Image
@@ -1166,10 +1246,10 @@ export function RecordsListPanel({
                     </div>
 
                     <div className="flex flex-col">
-                      <h3 className="text-[18px] font-bold text-[#01091E] font-heading leading-normal">
+                      <h3 className="text-[18px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-normal">
                         {item.title}
                       </h3>
-                      <p className="text-[12px] font-normal text-[#41474F] font-sans mt-0.5">
+                      <p className="text-[12px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans mt-0.5">
                         {item.subtitle || `${item.facility} • Date: ${item.date}`}
                       </p>
                     </div>
@@ -1182,8 +1262,8 @@ export function RecordsListPanel({
                         item.statusBadge.label.toLowerCase().includes("normal") ||
                         item.statusBadge.label.toLowerCase().includes("within") ||
                         item.statusBadge.label.toLowerCase().includes("no acute")
-                          ? "bg-[#D0E4FF] text-[#02307D]"
-                          : "bg-[#B3EBFF] text-[#02307D]"
+                          ? "bg-[#D0E4FF] dark:bg-[#078bde]/20 text-[#02307D] dark:text-[#7cc1f3]"
+                          : "bg-[#B3EBFF] dark:bg-cyan-950/60 text-[#02307D] dark:text-[#7cc1f3]"
                       }`}
                     >
                       <span className="text-[12px] font-bold leading-normal whitespace-nowrap">
@@ -1195,12 +1275,12 @@ export function RecordsListPanel({
 
                 {/* Segmented Sub-indicators for Metrics if available */}
                 {item.metrics && item.metrics.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-[4px] bg-[#F1F3FF] border border-[#E9EFFD]">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-[4px] bg-[#F1F3FF] dark:bg-[#2b2b2b] border border-[#E9EFFD] dark:border-[#292b2f]">
                     {item.metrics.map((m) => (
                       <div key={m.label} className="flex flex-col">
-                        <span className="text-[11px] font-medium text-[#667085] uppercase">{m.label}</span>
-                        <span className="text-[14px] font-bold text-[#01091E] mt-0.5">{m.value}</span>
-                        <span className="text-[11px] font-semibold text-[#16734E]">{m.note || (m.isAbnormal ? "Flagged" : "Normal")}</span>
+                        <span className="text-[11px] font-medium text-[#667085] dark:text-[#bacfd7] uppercase">{m.label}</span>
+                        <span className="text-[14px] font-bold text-[#01091E] dark:text-[#fbfeff] mt-0.5">{m.value}</span>
+                        <span className="text-[11px] font-semibold text-[#16734E] dark:text-emerald-300">{m.note || (m.isAbnormal ? "Flagged" : "Normal")}</span>
                       </div>
                     ))}
                   </div>
@@ -1208,7 +1288,7 @@ export function RecordsListPanel({
 
                 {/* Clinical Findings Box matching Figma Node 299:3935 */}
                 {(item.findings || item.description) && (
-                  <div className="bg-[#F1F3FF] rounded-[4px] p-[12px] text-[13px] text-[#41474F] leading-[1.55] flex flex-col">
+                  <div className="bg-[#F1F3FF] dark:bg-[#2b2b2b] rounded-[4px] p-[12px] text-[13px] text-[#41474F] dark:text-[#bacfd7] leading-[1.55] flex flex-col">
                     {(item.findings || item.description)!.split("\n").map((line, idx) => (
                       <p key={idx} className="mb-0 leading-[1.55]">{line}</p>
                     ))}
@@ -1239,7 +1319,7 @@ export function RecordsListPanel({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="border border-[#BFC7D3] bg-white text-[#01091E] hover:bg-slate-50 px-[13px] py-[7px] rounded-[4px] text-[12px] font-medium transition-colors flex items-center gap-[6px] cursor-pointer"
+                      className="border border-[#BFC7D3] dark:border-[#292b2f] bg-white dark:bg-[#3f4042] text-[#01091E] dark:text-[#fbfeff] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] px-[13px] py-[7px] rounded-[4px] text-[12px] font-medium transition-colors flex items-center gap-[6px] cursor-pointer"
                       data-node-id="299:4225"
                     >
                       <Image
@@ -1258,7 +1338,7 @@ export function RecordsListPanel({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="border border-[rgba(0,96,155,0.3)] rounded-[4px] px-[11px] py-[5px] text-[12px] font-medium text-[#02307D] hover:bg-slate-50 flex items-center gap-[4px] cursor-pointer"
+                      className="border border-[rgba(0,96,155,0.3)] dark:border-[#078bde]/40 rounded-[4px] px-[11px] py-[5px] text-[12px] font-medium text-[#02307D] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] flex items-center gap-[4px] cursor-pointer"
                       data-node-id="299:3938"
                     >
                       <Image

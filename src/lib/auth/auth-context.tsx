@@ -8,12 +8,28 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import { TokenStorage, AUTH_ROLE_KEY, AUTH_USER_ID_KEY } from "@/lib/api/client";
+import {
+  TokenStorage,
+  AUTH_ROLE_KEY,
+  AUTH_USER_ID_KEY,
+  AUTH_USER_NAME_KEY,
+  APP_MODE_KEY,
+  DEMO_SESSION_KEY as CLIENT_DEMO_SESSION_KEY,
+  // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+  DEV_PREVIEW_SESSION_KEY,
+  AUTH_UNAUTHORIZED_EVENT,
+  AppMode,
+  getStoredAppMode,
+  setStoredAppMode,
+  purgeAllDemoSessionData,
+  purgeUserSpecificCaches,
+} from "@/lib/api/client";
 import { AuthService, LoginCredentials, RoleType } from "@/lib/api/auth-service";
 import { DemoService } from "@/lib/demo/demo-service";
 import { DemoAccount, INITIAL_DEMO_ACCOUNTS } from "@/lib/demo/demo-data";
 
 export type UserRole = RoleType;
+export type { AppMode };
 
 /**
  * 5-state authentication lifecycle model:
@@ -30,24 +46,31 @@ export type AuthStatus =
   | "authenticated-verified"
   | "auth-error";
 
-export const DEMO_SESSION_KEY = "pulseid_demo_session";
+export const DEMO_SESSION_KEY = CLIENT_DEMO_SESSION_KEY;
 
 export interface AuthState {
   token: string | null;
   userId: string | null;
+  userName: string | null;
   userRole: UserRole | null;
   isAuthenticated: boolean;
   isTokenVerified: boolean;
   isLoading: boolean;
   status: AuthStatus;
   error: string | null;
+  mode: AppMode;
   authMode: "real" | "demo";
   isDemo: boolean;
+  // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+  isDevPreview: boolean;
 }
 
 export interface AuthContextValue extends AuthState {
   login: (credentials: LoginCredentials) => Promise<{ success: boolean; role?: UserRole; error?: string }>;
   loginDemo: (role: "patient" | "doctor" | "pharmacist", account?: DemoAccount) => void;
+  // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+  enterDevPreview: (role: "patient" | "doctor" | "pharmacist") => void;
+  enterBackendMode: () => void;
   logout: () => void;
   clearError: () => void;
   setVerified: (verified: boolean) => void;
@@ -65,39 +88,105 @@ export function getDashboardPathForRole(role?: UserRole | null): string {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [userName, setUserName] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isTokenVerified, setIsTokenVerified] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [status, setStatus] = useState<AuthStatus>("initializing");
   const [error, setError] = useState<string | null>(null);
-  const [authMode, setAuthMode] = useState<"real" | "demo">("real");
-  const [isDemo, setIsDemo] = useState<boolean>(false);
+  const [mode, setMode] = useState<AppMode>("backend");
+  // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+  const [isDevPreview, setIsDevPreview] = useState<boolean>(false);
+
+  const isDemo = mode === "demo";
+  const authMode: "real" | "demo" = mode === "demo" ? "demo" : "real";
 
   /**
-   * Conservative Session Initialization
-   * Reads from browser storage on client mount.
+   * Deterministic Session Initialization & Unauthorized Event Handling
+   * Reads persisted explicit mode ("demo" vs "backend") and storage on mount.
    *
-   * Operational Rule:
-   * - Restores isolated demo session if pulseid_demo_session is set.
-   * - Otherwise checks real backend token via TokenStorage.
+   * Operational Rules:
+   * - If a valid non-fake backend token exists, mode is strictly "backend" and any demo remnants are purged.
+   * - Demo mode activates ONLY when explicitly stored as mode "demo" with an active demo session and NO backend token.
+   * - Any 401 UNAUTHENTICATED event from backend API calls purges tokens and keeps mode strictly "backend" (never falls back to demo).
    */
   useEffect(() => {
+    const syncUnauthenticatedBackend = () => {
+      TokenStorage.clear();
+      setStoredAppMode("backend");
+      purgeUserSpecificCaches();
+      setToken(null);
+      setUserId(null);
+      setUserName(null);
+      setUserRole(null);
+      setIsAuthenticated(false);
+      setIsTokenVerified(false);
+      setMode("backend");
+      setIsDevPreview(false);
+      setStatus("unauthenticated");
+      setError("Your session has expired. Please sign in again.");
+    };
+
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, syncUnauthenticatedBackend);
+
     const initTimer = setTimeout(() => {
       try {
-        // 1. Check for isolated demo session first
+        const storedToken = TokenStorage.get();
+        const storedMode = getStoredAppMode();
+
+        // 1. Explicit or token-backed Backend Mode (strictly takes precedence)
+        if (storedMode === "backend" || (storedToken && !TokenStorage.isFakeToken(storedToken))) {
+          setStoredAppMode("backend");
+          const storedRole = (localStorage.getItem(AUTH_ROLE_KEY) as UserRole) || null;
+          const storedUserId = localStorage.getItem(AUTH_USER_ID_KEY) || null;
+          const storedUserName = localStorage.getItem(AUTH_USER_NAME_KEY) || null;
+
+          if (storedToken && !TokenStorage.isFakeToken(storedToken)) {
+            setToken(storedToken);
+            setUserRole(storedRole);
+            setUserId(storedUserId);
+            setUserName(storedUserName);
+            setIsAuthenticated(true);
+            setIsTokenVerified(false);
+            setMode("backend");
+            setIsDevPreview(false);
+            setStatus("authenticated-unverified");
+          } else {
+            TokenStorage.clear();
+            setToken(null);
+            setUserRole(null);
+            setUserId(null);
+            setUserName(null);
+            setIsAuthenticated(false);
+            setIsTokenVerified(false);
+            setMode("backend");
+            setIsDevPreview(false);
+            setStatus("unauthenticated");
+          }
+          return;
+        }
+
+        // 2. Explicit isolated Demo Mode
         const demoSessionStr = localStorage.getItem(DEMO_SESSION_KEY);
         if (demoSessionStr) {
           try {
             const demo = JSON.parse(demoSessionStr);
-            if (demo && demo.active && (demo.role === "patient" || demo.role === "doctor" || demo.role === "pharmacist")) {
+            if (
+              demo &&
+              demo.active &&
+              (demo.role === "patient" || demo.role === "doctor" || demo.role === "pharmacist")
+            ) {
+              TokenStorage.clear();
+              localStorage.setItem(APP_MODE_KEY, "demo");
               setToken(null);
               setUserRole(demo.role);
               setUserId(demo.userId);
+              setUserName(demo.name || null);
               setIsAuthenticated(true);
               setIsTokenVerified(true);
-              setAuthMode("demo");
-              setIsDemo(true);
+              setMode("demo");
+              setIsDevPreview(false);
               setStatus("authenticated-verified");
               setIsLoading(false);
               if (demo.userId) {
@@ -111,44 +200,70 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           } catch {}
         }
 
-        // 2. Otherwise restore real session from storage
-        const storedToken = TokenStorage.get();
-        const storedRole = (localStorage.getItem(AUTH_ROLE_KEY) as UserRole) || null;
-        const storedUserId = localStorage.getItem(AUTH_USER_ID_KEY) || null;
-
-        if (storedToken && !TokenStorage.isFakeToken(storedToken)) {
-          setToken(storedToken);
-          setUserRole(storedRole);
-          setUserId(storedUserId);
-          setIsAuthenticated(true);
-          setIsTokenVerified(false);
-          setAuthMode("real");
-          setIsDemo(false);
-          setStatus("authenticated-unverified");
-        } else {
-          TokenStorage.clear();
-          setToken(null);
-          setUserRole(null);
-          setUserId(null);
-          setIsAuthenticated(false);
-          setIsTokenVerified(false);
-          setAuthMode("real");
-          setIsDemo(false);
-          setStatus("unauthenticated");
+        // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+        // 3. Development-only local workspace preview (never restored in production builds)
+        if (process.env.NODE_ENV === "development") {
+          const devPreviewStr = localStorage.getItem(DEV_PREVIEW_SESSION_KEY);
+          if (devPreviewStr) {
+            try {
+              const preview = JSON.parse(devPreviewStr);
+              if (
+                preview &&
+                preview.active &&
+                (preview.role === "patient" ||
+                  preview.role === "doctor" ||
+                  preview.role === "pharmacist")
+              ) {
+                TokenStorage.clear();
+                localStorage.setItem(APP_MODE_KEY, "demo");
+                setToken(null);
+                setUserRole(preview.role);
+                setUserId(preview.userId);
+                setUserName(preview.name || null);
+                setIsAuthenticated(false);
+                setIsTokenVerified(false);
+                setMode("demo");
+                setIsDevPreview(true);
+                setStatus("unauthenticated");
+                setIsLoading(false);
+                if (preview.userId) {
+                  const found = DemoService.getAccounts().find((a) => a.id === preview.userId);
+                  if (found) {
+                    DemoService.setActiveAccount(found);
+                  }
+                }
+                return;
+              }
+            } catch {}
+          }
         }
+
+        TokenStorage.clear();
+        setStoredAppMode("backend");
+        setToken(null);
+        setUserRole(null);
+        setUserId(null);
+        setUserName(null);
+        setIsAuthenticated(false);
+        setIsTokenVerified(false);
+        setMode("backend");
+        setIsDevPreview(false);
+        setStatus("unauthenticated");
       } catch {
         setToken(null);
         setIsAuthenticated(false);
         setIsTokenVerified(false);
-        setAuthMode("real");
-        setIsDemo(false);
+        setMode("backend");
         setStatus("unauthenticated");
       } finally {
         setIsLoading(false);
       }
     }, 0);
 
-    return () => clearTimeout(initTimer);
+    return () => {
+      clearTimeout(initTimer);
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, syncUnauthenticatedBackend);
+    };
   }, []);
 
   const clearError = useCallback(() => {
@@ -163,12 +278,73 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   /**
+   * Explicit Backend Mode Transition
+   * Purges all demo session keys so live registration/login never sees demo data.
+   */
+  const enterBackendMode = useCallback(() => {
+    setStoredAppMode("backend");
+    purgeAllDemoSessionData();
+    setMode("backend");
+    setIsDevPreview(false);
+    setError(null);
+  }, []);
+
+  // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+  /**
+   * Local development-only workspace preview.
+   * Reuses isolated synthetic DemoService fixtures without calling backend login
+   * or fabricating any JWT token, cookie, or authenticated backend session.
+   */
+  const enterDevPreview = useCallback((role: "patient" | "doctor" | "pharmacist") => {
+    if (process.env.NODE_ENV !== "development") return;
+
+    TokenStorage.clear();
+    purgeAllDemoSessionData();
+    purgeUserSpecificCaches();
+
+    const targetAccount =
+      role === "doctor"
+        ? INITIAL_DEMO_ACCOUNTS[1]
+        : role === "pharmacist"
+        ? INITIAL_DEMO_ACCOUNTS[2]
+        : INITIAL_DEMO_ACCOUNTS[0];
+
+    const previewSession = {
+      active: true,
+      role: targetAccount.role,
+      userId: targetAccount.id,
+      name: targetAccount.fullName,
+      enteredAt: new Date().toISOString(),
+    };
+
+    try {
+      localStorage.setItem(APP_MODE_KEY, "demo");
+      localStorage.setItem(DEV_PREVIEW_SESSION_KEY, JSON.stringify(previewSession));
+      DemoService.setActiveAccount(targetAccount);
+    } catch {}
+
+    setToken(null);
+    setUserId(targetAccount.id);
+    setUserName(targetAccount.fullName || null);
+    setUserRole(targetAccount.role as UserRole);
+    setIsAuthenticated(false);
+    setIsTokenVerified(false);
+    setMode("demo");
+    setIsDevPreview(true);
+    setStatus("unauthenticated");
+    setError(null);
+    setIsLoading(false);
+  }, []);
+
+  /**
    * Explicit Demo Login Action
    * Activates an isolated demo session without sending credentials or tokens to the backend.
    */
   const loginDemo = useCallback((role: "patient" | "doctor" | "pharmacist", account?: DemoAccount) => {
-    // Purge any real token so sessions are never mixed
+    // Purge any real token and user caches so sessions are never mixed
     TokenStorage.clear();
+    purgeAllDemoSessionData();
+    purgeUserSpecificCaches();
     const targetAccount =
       account ||
       (role === "patient"
@@ -186,18 +362,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       enteredAt: new Date().toISOString(),
     };
     try {
+      localStorage.setItem(APP_MODE_KEY, "demo");
       localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(demoSession));
-      localStorage.setItem("pulseid_patient_profile_completed", "true");
       DemoService.setActiveAccount(targetAccount);
     } catch {}
 
     setToken(null);
     setUserId(demoUserId);
+    setUserName(targetAccount.fullName || null);
     setUserRole(demoRole as UserRole);
     setIsAuthenticated(true);
     setIsTokenVerified(true);
-    setAuthMode("demo");
-    setIsDemo(true);
+    setMode("demo");
+    setIsDevPreview(false);
     setStatus("authenticated-verified");
     setError(null);
     setIsLoading(false);
@@ -213,13 +390,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setError(null);
       setIsLoading(true);
 
-      // Clear any prior demo session
-      try {
-        localStorage.removeItem(DEMO_SESSION_KEY);
-      } catch {}
-      setAuthMode("real");
-      setIsDemo(false);
-
+      // Strictly clear any previous demo OR prior backend user session/caches before logging in
+      TokenStorage.clear();
+      setStoredAppMode("backend");
+      purgeAllDemoSessionData();
+      purgeUserSpecificCaches();
+      setToken(null);
+      setUserId(null);
+      setUserName(null);
+      setUserRole(null);
+      setIsAuthenticated(false);
+      setIsTokenVerified(false);
+      setMode("backend");
+      setIsDevPreview(false);
       try {
         const response = await AuthService.login(credentials);
 
@@ -228,8 +411,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setToken(response.token);
           setIsAuthenticated(true);
           setIsTokenVerified(true);
-          setAuthMode("real");
-          setIsDemo(false);
+          setMode("backend");
           setStatus("authenticated-verified");
 
           // Extract role confirmed by backend
@@ -250,6 +432,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUserId(response.user.id);
             try {
               localStorage.setItem(AUTH_USER_ID_KEY, response.user.id);
+            } catch {}
+          }
+
+          const resolvedName =
+            response.user?.nameEn ||
+            response.user?.nameAr ||
+            response.user?.userName ||
+            null;
+          if (resolvedName) {
+            setUserName(resolvedName);
+            try {
+              localStorage.setItem(AUTH_USER_NAME_KEY, resolvedName);
             } catch {}
           }
 
@@ -275,21 +469,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   /**
    * Logout Action
-   * Clears state and storage, resets status to unauthenticated.
+   * Clears all auth tokens, demo sessions, and per-user caches; resets mode strictly to "backend".
    */
   const logout = useCallback(() => {
     TokenStorage.clear();
-    try {
-      localStorage.removeItem(DEMO_SESSION_KEY);
-      localStorage.removeItem("pulseid_demo_active_account_id");
-    } catch {}
+    setStoredAppMode("backend");
+    purgeAllDemoSessionData();
+    purgeUserSpecificCaches();
     setToken(null);
     setUserId(null);
+    setUserName(null);
     setUserRole(null);
     setIsAuthenticated(false);
     setIsTokenVerified(false);
-    setAuthMode("real");
-    setIsDemo(false);
+    setMode("backend");
+    setIsDevPreview(false);
     setStatus("unauthenticated");
     setError(null);
   }, []);
@@ -302,16 +496,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       token,
       userId,
+      userName,
       userRole,
       isAuthenticated,
       isTokenVerified,
       isLoading,
       status,
       error,
+      mode,
       authMode,
       isDemo,
+      isDevPreview,
       login,
       loginDemo,
+      enterDevPreview,
+      enterBackendMode,
       logout,
       clearError,
       setVerified,
@@ -320,16 +519,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [
       token,
       userId,
+      userName,
       userRole,
       isAuthenticated,
       isTokenVerified,
       isLoading,
       status,
       error,
+      mode,
       authMode,
       isDemo,
+      isDevPreview,
       login,
       loginDemo,
+      enterDevPreview,
+      enterBackendMode,
       logout,
       clearError,
       setVerified,

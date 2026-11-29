@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 interface HeaderProps {
   role?: "patient" | "doctor" | "pharmacist";
@@ -15,20 +16,43 @@ interface HeaderProps {
 export function Header({ role, onOpenAiAssistant }: HeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { logout, userId, isDemo } = useAuth();
+  const { logout, userId, userName, isDemo } = useAuth();
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(() => (isDemo ? 2 : 0));
+  const [locale, setLocale] = useState<"en" | "ar">("en");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
+  const resetKey = `${isDemo}:${userId ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setUnreadCount(isDemo ? 2 : 0);
+  }
+
+  // Close dropdowns on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setProfileDropdownOpen(false);
       }
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setNotifDropdownOpen(false);
+      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const toggleLanguage = () => {
+    const next = locale === "en" ? "ar" : "en";
+    setLocale(next);
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = next;
+      document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
+    }
+  };
 
   const isPharmacist = role === "pharmacist" || pathname.startsWith("/pharmacist");
   const isDoctor = !isPharmacist && (role === "doctor" || pathname.startsWith("/doctor"));
@@ -51,13 +75,15 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
         : isDoctorRole
         ? "Dr. Mohamed"
         : "Ahmed Hassan"
+      : userName
+      ? userName
       : userId
-      ? `${isPharmacistRole ? "Pharmacist" : isDoctorRole ? "Dr." : "Patient"} (${userId})`
+      ? `${isPharmacistRole ? "Pharmacist" : isDoctorRole ? "Dr." : "Patient"} (${userId.slice(0, 8)})`
       : isPharmacistRole
-      ? "Mohamed"
+      ? "Pharmacist"
       : isDoctorRole
-      ? "Ahmed H."
-      : "Ahmed H.";
+      ? "Doctor"
+      : "Patient";
 
   // Pill short name (e.g. "Mohamed", "Ahmed H.")
   const pillShortName =
@@ -65,17 +91,16 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
       ? displayName.split(" ").slice(0, 2).map((part, i) => (i === 1 ? `${part[0]}.` : part)).join(" ")
       : displayName;
 
-  const initials = isPharmacistRole
-    ? "N"
-    : displayName
-        .replace(/^(Dr\.|Pharmacist)\s*/i, "")
-        .trim()
-        .split(" ")
-        .map((n) => n[0])
-        .filter(Boolean)
-        .slice(0, 2)
-        .join("")
-        .toUpperCase() || "AH";
+  const initials =
+    displayName
+      .replace(/^(Dr\.|Pharmacist)\s*/i, "")
+      .trim()
+      .split(" ")
+      .map((n) => n[0])
+      .filter(Boolean)
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "ID";
 
   // Dynamic Navigation Items
   const navItems = isPharmacist
@@ -181,19 +206,23 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
             <div className="relative rounded-[12px] shrink-0" data-node-id="353:10132" data-name="Link">
               <button
                 type="button"
-                className="bg-clip-padding border-0 border-transparent border-solid content-stretch flex flex-col items-start px-2.5 xl:px-[20px] py-[8px] relative size-full cursor-pointer"
+                onClick={toggleLanguage}
+                title="Switch interface language / direction"
+                className="bg-clip-padding border-0 border-transparent border-solid content-stretch flex flex-col items-start px-2.5 xl:px-[20px] py-[8px] relative size-full cursor-pointer hover:bg-white/10 rounded-[12px] transition-colors"
               >
                 <div className="break-words flex flex-col font-['Inter'] font-normal justify-center leading-[0] relative shrink-0 text-[#eaedf6] text-[14px] text-center w-[30px] xl:w-[40px]">
-                  <p className="leading-normal" dir="auto">عربي</p>
+                  <p className="leading-normal" dir="auto">{locale === "en" ? "عربي" : "EN"}</p>
                 </div>
               </button>
             </div>
           </nav>
 
           {/* Right Actions matching Figma Node 353:10134 */}
-          <div className="content-stretch flex gap-[12px] items-center relative shrink-0" data-node-id="353:10134" data-name="Right Actions: Secondary 'Log In' & Primary 'Create Account">
+          <div className="content-stretch flex gap-[8px] sm:gap-[12px] items-center relative shrink-0" data-node-id="353:10134" data-name="Right Actions: Secondary 'Log In' & Primary 'Create Account">
+            {/* Theme Toggle */}
+            <ThemeToggle variant="navy" />
             {/* User Quick Pill Container (Component 76 in Figma) */}
-            <div className="content-stretch flex flex-col gap-[22px] h-[40px] items-end relative shrink-0 w-[201px]" data-node-id="353:10135" data-name="Component 76" ref={dropdownRef}>
+            <div className="content-stretch flex flex-col gap-[22px] h-[40px] items-end relative shrink-0 w-auto sm:w-[201px]" data-node-id="353:10135" data-name="Component 76" ref={dropdownRef}>
               <button
                 type="button"
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
@@ -231,21 +260,27 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
               {/* Exact Dropdown Menu matching Figma Node I353:10135;285:6446 */}
               {profileDropdownOpen && (
                 <div
-                  className="bg-[#eaedf6] overflow-clip absolute top-[44px] right-0 rounded-[12px] shadow-2xl z-50 w-[201px] p-[10px] animate-in fade-in slide-in-from-top-2 duration-150 border border-slate-200"
+                  className="bg-[#eaedf6] dark:bg-[#3f4042] overflow-clip absolute top-[44px] right-0 rounded-[12px] shadow-2xl z-50 w-[201px] p-[10px] animate-in fade-in slide-in-from-top-2 duration-150 border border-slate-200 dark:border-[#292b2f]"
                   data-node-id="I353:10135;285:6446"
                 >
                   <div className="content-stretch flex flex-col gap-[8px] items-center w-full" data-node-id="I353:10135;285:6447">
                     <div className="content-stretch flex flex-col gap-[6px] items-center relative shrink-0 w-full" data-node-id="I353:10135;285:6448">
-                      <div className="relative rounded-[40px] shrink-0 size-[40px] overflow-hidden" data-node-id="I353:10135;285:6449">
-                        <Image
-                          src={userPhotoUrl}
-                          alt={displayName}
-                          width={40}
-                          height={40}
-                          className="absolute inset-0 max-w-none object-cover pointer-events-none rounded-[40px] size-full"
-                        />
+                      <div className="relative rounded-[40px] shrink-0 size-[40px] overflow-hidden bg-[#0079c3] flex items-center justify-center" data-node-id="I353:10135;285:6449">
+                        {isDemo ? (
+                          <Image
+                            src={userPhotoUrl}
+                            alt={displayName}
+                            width={40}
+                            height={40}
+                            className="absolute inset-0 max-w-none object-cover pointer-events-none rounded-[40px] size-full"
+                          />
+                        ) : (
+                          <span className="font-['Inter'] font-bold text-[13px] text-white select-none">
+                            {initials}
+                          </span>
+                        )}
                       </div>
-                      <div className="break-words flex flex-col font-['Inter'] font-medium justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#078bde] w-full text-center" data-node-id="I353:10135;285:6450">
+                      <div className="break-words flex flex-col font-['Inter'] font-medium justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#078bde] dark:text-[#7cc1f3] w-full text-center" data-node-id="I353:10135;285:6450">
                         <p className="leading-[20px] truncate">{displayName}</p>
                       </div>
                     </div>
@@ -255,7 +290,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                       <Link
                         href={profileHref}
                         onClick={() => setProfileDropdownOpen(false)}
-                        className="bg-white border-b border-[#e9effd] border-solid content-stretch flex h-[35px] items-center justify-between px-[12px] py-[20px] relative rounded-[10px] shrink-0 w-full hover:bg-slate-50 transition-colors"
+                        className="bg-white dark:bg-[#2b2b2b] border-b border-[#e9effd] dark:border-[#292b2f] border-solid content-stretch flex h-[35px] items-center justify-between px-[12px] py-[20px] relative rounded-[10px] shrink-0 w-full hover:bg-slate-50 dark:hover:bg-[#2b2b2b]/80 transition-colors"
                         data-node-id="I353:10135;285:6452"
                       >
                         <div className="content-stretch flex gap-[8px] items-center relative shrink-0">
@@ -265,10 +300,10 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                               alt="Profile"
                               width={16}
                               height={16}
-                              className="absolute block inset-0 max-w-none size-full"
+                              className="absolute block inset-0 max-w-none size-full dark:invert"
                             />
                           </div>
-                          <p className="font-['Inter'] font-normal text-[10px] text-[#040a17] leading-[20px] whitespace-nowrap">
+                          <p className="font-['Inter'] font-normal text-[10px] text-[#040a17] dark:text-[#fbfeff] leading-[20px] whitespace-nowrap">
                             My profile
                           </p>
                         </div>
@@ -279,7 +314,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                               alt="Arrow"
                               width={16}
                               height={16}
-                              className="absolute block inset-0 max-w-none size-full"
+                              className="absolute block inset-0 max-w-none size-full dark:invert"
                             />
                           </div>
                         </div>
@@ -289,7 +324,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                       <Link
                         href={personalInfoHref}
                         onClick={() => setProfileDropdownOpen(false)}
-                        className="bg-white border-b border-[#e9effd] border-solid content-stretch flex h-[35px] items-center justify-between px-[12px] py-[20px] relative rounded-[10px] shrink-0 w-full hover:bg-slate-50 transition-colors"
+                        className="bg-white dark:bg-[#2b2b2b] border-b border-[#e9effd] dark:border-[#292b2f] border-solid content-stretch flex h-[35px] items-center justify-between px-[12px] py-[20px] relative rounded-[10px] shrink-0 w-full hover:bg-slate-50 dark:hover:bg-[#2b2b2b]/80 transition-colors"
                         data-node-id="I353:10135;285:6462"
                       >
                         <div className="content-stretch flex gap-[8px] items-center relative shrink-0">
@@ -299,10 +334,10 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                               alt="Personal info"
                               width={16}
                               height={16}
-                              className="absolute block inset-0 max-w-none size-full"
+                              className="absolute block inset-0 max-w-none size-full dark:invert"
                             />
                           </div>
-                          <p className="font-['Inter'] font-normal text-[10px] text-[#040a17] leading-[20px] whitespace-nowrap">
+                          <p className="font-['Inter'] font-normal text-[10px] text-[#040a17] dark:text-[#fbfeff] leading-[20px] whitespace-nowrap">
                             Personal info
                           </p>
                         </div>
@@ -313,7 +348,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                               alt="Arrow"
                               width={16}
                               height={16}
-                              className="absolute block inset-0 max-w-none size-full"
+                              className="absolute block inset-0 max-w-none size-full dark:invert"
                             />
                           </div>
                         </div>
@@ -323,7 +358,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                       <Link
                         href={medicalInfoHref}
                         onClick={() => setProfileDropdownOpen(false)}
-                        className="bg-white border-b border-[#e9effd] border-solid content-stretch flex h-[35px] items-center justify-between px-[12px] py-[20px] relative rounded-[10px] shrink-0 w-full hover:bg-slate-50 transition-colors"
+                        className="bg-white dark:bg-[#2b2b2b] border-b border-[#e9effd] dark:border-[#292b2f] border-solid content-stretch flex h-[35px] items-center justify-between px-[12px] py-[20px] relative rounded-[10px] shrink-0 w-full hover:bg-slate-50 dark:hover:bg-[#2b2b2b]/80 transition-colors"
                         data-node-id="I353:10135;285:6472"
                       >
                         <div className="content-stretch flex gap-[8px] items-center relative shrink-0">
@@ -333,10 +368,10 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                               alt="Medical info"
                               width={16}
                               height={16}
-                              className="absolute block inset-0 max-w-none size-full"
+                              className="absolute block inset-0 max-w-none size-full dark:invert"
                             />
                           </div>
-                          <p className="font-['Inter'] font-normal text-[10px] text-[#040a17] leading-[20px] whitespace-nowrap">
+                          <p className="font-['Inter'] font-normal text-[10px] text-[#040a17] dark:text-[#fbfeff] leading-[20px] whitespace-nowrap">
                             {medicalInfoLabel}
                           </p>
                         </div>
@@ -347,7 +382,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                               alt="Arrow"
                               width={16}
                               height={16}
-                              className="absolute block inset-0 max-w-none size-full"
+                              className="absolute block inset-0 max-w-none size-full dark:invert"
                             />
                           </div>
                         </div>
@@ -360,7 +395,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                           setProfileDropdownOpen(false);
                           handleLogout();
                         }}
-                        className="bg-white border-b border-rose-100 flex h-[35px] items-center justify-between px-[12px] py-[18px] rounded-[10px] w-full text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-left"
+                        className="bg-white dark:bg-rose-950/50 border-b border-rose-100 dark:border-rose-900/50 flex h-[35px] items-center justify-between px-[12px] py-[18px] rounded-[10px] w-full text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/80 transition-colors cursor-pointer text-left"
                       >
                         <span className="font-['Inter'] font-bold text-[10px] whitespace-nowrap">
                           Sign Out
@@ -393,24 +428,70 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
             </Link>
 
             {/* Notifications Button matching Figma Node 353:10137 */}
-            <button
-              type="button"
-              onClick={onOpenAiAssistant}
-              className="bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#078bde] border-solid content-stretch flex flex-col items-center justify-center p-[0.5px] relative rounded-[12px] shrink-0 size-[40px] hover:bg-white/10 transition-colors cursor-pointer"
-              data-node-id="353:10137"
-              data-name="Button - Toggle navigation drawer"
-              title={onOpenAiAssistant ? "AI Assistant / Notifications" : "Notifications"}
-            >
-              <div className="relative shrink-0 size-[24px]" data-node-id="I353:10137;226:8047" data-name="ic:outline-notifications">
-                <Image
-                  src="/assets/doctor/imgIcOutlineNotifications.svg"
-                  alt="Notifications"
-                  width={24}
-                  height={24}
-                  className="absolute block inset-0 max-w-none size-full object-contain"
-                />
-              </div>
-            </button>
+            <div className="relative" ref={notifRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onOpenAiAssistant) {
+                    onOpenAiAssistant();
+                  } else {
+                    setNotifDropdownOpen((prev) => !prev);
+                  }
+                }}
+                className="bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#078bde] border-solid content-stretch flex flex-col items-center justify-center p-[0.5px] relative rounded-[12px] shrink-0 size-[40px] hover:bg-white/10 transition-colors cursor-pointer"
+                data-node-id="353:10137"
+                data-name="Button - Toggle navigation drawer"
+                title={onOpenAiAssistant ? "AI Assistant / Notifications" : "Notifications"}
+              >
+                <div className="relative shrink-0 size-[24px]" data-node-id="I353:10137;226:8047" data-name="ic:outline-notifications">
+                  <Image
+                    src="/assets/doctor/imgIcOutlineNotifications.svg"
+                    alt="Notifications"
+                    width={24}
+                    height={24}
+                    className="absolute block inset-0 max-w-none size-full object-contain"
+                  />
+                </div>
+                {unreadCount > 0 && !onOpenAiAssistant && (
+                  <span className="absolute -top-1 -right-1 size-4 rounded-full bg-[#078bde] text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notifDropdownOpen && (
+                <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-[#3f4042] rounded-xl shadow-2xl border border-[#D0DEFF] dark:border-[#292b2f] overflow-hidden z-50 text-left animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="px-4 py-3 bg-[#F8FAFD] dark:bg-[#2b2b2b] border-b border-[#E6ECF5] dark:border-[#292b2f] flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#02307D] dark:text-[#fbfeff]">Clinical Notifications</span>
+                    <button
+                      type="button"
+                      onClick={() => setUnreadCount(0)}
+                      className="text-[11px] font-semibold text-[#078bde] hover:underline cursor-pointer"
+                    >
+                      Mark all read
+                    </button>
+                  </div>
+                  <div className="divide-y divide-slate-100 dark:divide-[#292b2f]">
+                    {isDemo ? (
+                      <>
+                        <div className="px-4 py-3 text-xs">
+                          <p className="font-bold text-[#01091E] dark:text-[#fbfeff]">Record Sync Completed</p>
+                          <p className="text-[#41474F] dark:text-[#bacfd7] mt-0.5">Lab &amp; radiology datasets encrypted under Law 151/2020.</p>
+                        </div>
+                        <div className="px-4 py-3 text-xs">
+                          <p className="font-bold text-[#01091E] dark:text-[#fbfeff]">Active Consent Verified</p>
+                          <p className="text-[#41474F] dark:text-[#bacfd7] mt-0.5">Patient authorization token remains valid for active care team.</p>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="px-4 py-5 text-xs text-center text-[#64748b] dark:text-[#bacfd7]">
+                        No notifications in your live backend account.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

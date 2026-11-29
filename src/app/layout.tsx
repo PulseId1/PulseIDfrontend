@@ -8,6 +8,7 @@ import {
   LAUNCH_DISPLAY_DATE,
 } from "@/lib/constants";
 import { AuthProvider } from "@/lib/auth/auth-context";
+import { ThemeProvider } from "@/lib/theme/theme-context";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -24,8 +25,8 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#07111F",
-  colorScheme: "dark",
+  themeColor: "#02307D",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
 };
@@ -66,6 +67,8 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('pulseid-theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}else{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: {
@@ -74,10 +77,16 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${inter.variable} ${spaceGrotesk.variable} antialiased scroll-smooth`}
     >
-      <body className="min-h-screen flex flex-col bg-[#FBFEFF] text-slate-900 font-sans selection:bg-[#078bde]/20 selection:text-[#078bde]">
-        <AuthProvider>{children}</AuthProvider>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen flex flex-col bg-[#FBFEFF] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] font-sans selection:bg-[#078bde]/20 selection:text-[#078bde] transition-colors duration-200">
+        <ThemeProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

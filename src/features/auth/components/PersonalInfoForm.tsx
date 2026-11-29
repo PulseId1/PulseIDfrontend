@@ -34,21 +34,21 @@ export function PersonalInfoForm() {
         {/* Header Block matching Figma node 116:1034 */}
         <div className="pb-6 w-full">
           <div className="flex items-center justify-between mb-2">
-            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-[#02307D] border border-blue-200 capitalize">
+            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 dark:bg-[#078bde]/15 text-[#02307D] dark:text-[#7cc1f3] border border-blue-200 dark:border-[#078bde]/30 capitalize">
               {role} Account
             </span>
             <Link
               href="/auth/role"
-              className="text-xs text-[#078BDE] hover:underline font-medium"
+              className="text-xs text-[#078BDE] dark:text-[#7cc1f3] hover:underline font-medium"
             >
               Change Role
             </Link>
           </div>
 
-          <h1 className="text-[26px] sm:text-[28px] font-bold leading-tight text-[#02307D] font-heading">
+          <h1 className="text-[26px] sm:text-[28px] font-bold leading-tight text-[#02307D] dark:text-[#fbfeff] font-heading">
             {roleTitle}
           </h1>
-          <p className="mt-1 text-[13px] sm:text-[14px] text-[#41474F] font-normal leading-normal">
+          <p className="mt-1 text-[13px] sm:text-[14px] text-[#41474F] dark:text-[#bacfd7] font-normal leading-normal">
             {roleSubtitle}
           </p>
         </div>
@@ -63,12 +63,12 @@ export function PersonalInfoForm() {
         )}
 
         {/* Footer sign in link */}
-        <div className="pt-6 w-full text-center border-t border-slate-100 mt-6">
-          <p className="text-[13px] text-[#41474F]">
+        <div className="pt-6 w-full text-center border-t border-slate-100 dark:border-[#292b2f] mt-6">
+          <p className="text-[13px] text-[#41474F] dark:text-[#bacfd7]">
             Already have an account?{" "}
             <Link
               href={`/auth/login?role=${role}`}
-              className="text-[#078BDE] font-semibold hover:underline"
+              className="text-[#078BDE] dark:text-[#7cc1f3] font-semibold hover:underline"
             >
               Sign In
             </Link>

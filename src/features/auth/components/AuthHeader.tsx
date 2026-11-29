@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PulseLogo } from "@/components/ui/logo";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useAuth } from "../context/AuthContext";
 
 export function AuthHeader() {
@@ -16,7 +17,7 @@ export function AuthHeader() {
   const currentStepNumber = isRoleStep ? 1 : isDetailsStep ? 2 : 3;
 
   return (
-    <header className="w-full border-b border-slate-200/70 bg-white/80 backdrop-blur-md sticky top-0 z-40">
+    <header className="w-full border-b border-slate-200/70 dark:border-[#292b2f] bg-white/80 dark:bg-[#02307d]/95 backdrop-blur-md sticky top-0 z-40">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         {/* Brand Logo */}
         <Link
@@ -103,12 +104,13 @@ export function AuthHeader() {
           </div>
         </nav>
 
-        {/* Right side: Language Switcher */}
-        <div className="flex items-center gap-3">
+        {/* Right side: Theme Toggle & Language Switcher */}
+        <div className="flex items-center gap-2.5">
+          <ThemeToggle variant="surface" />
           <button
             type="button"
             onClick={toggleLanguage}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:text-[#0080DF] hover:border-[#0080DF]/40 transition-all flex items-center gap-1.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0080DF]"
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#292b2f] bg-slate-50 dark:bg-[#3f4042] text-xs font-semibold text-slate-700 dark:text-[#fbfeff] hover:text-[#0080DF] hover:border-[#0080DF]/40 transition-all flex items-center gap-1.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0080DF]"
             aria-label={`Switch to ${language === "en" ? "Arabic" : "English"}`}
           >
             <span>🌐</span>

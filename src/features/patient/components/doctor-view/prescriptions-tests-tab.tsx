@@ -8,29 +8,31 @@ import { PrescriptionService, LabTestsService } from "@/lib/api";
 const DEFAULT_PRESCRIPTIONS: ReadonlyRecordItem[] = [
   {
     id: "RX-0408-01",
-    title: "Metformin • 500 mg tablet",
+    title: "Metformin",
+    dosageForm: "500 mg tablet",
     status: "Active",
     type: "prescription",
-    dosage: "1 tablet twice daily with meals",
+    dosage: "500 mg • Twice daily",
     prescribedDate: "8 Apr 2026",
-    duration: "Ongoing (6 months review)",
-    relatedVisit: "VIS-0408",
+    duration: "Ongoing • Reviewed 28 Oct 2026",
+    relatedVisit: "8 Apr 2026 • VIS-0408",
     instructions:
       "Take with meals to minimize gastrointestinal discomfort. Continue regular fasting glucose monitoring. Do not discontinue without consulting your physician.",
-    authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
+    authorText: "Recorded by Dr. Laila Mostafa",
   },
   {
     id: "RX-1028-02",
-    title: "Cholecalciferol (Vitamin D3) • 50,000 IU capsule",
+    title: "Cholecalciferol (Vitamin D3)",
+    dosageForm: "50,000 IU capsule",
     status: "Active",
     type: "prescription",
-    dosage: "1 capsule weekly for 8 weeks",
+    dosage: "50,000 IU • Once weekly",
     prescribedDate: "28 Oct 2026",
-    duration: "8 weeks",
-    relatedVisit: "VIS-1028",
+    duration: "8 weeks • Through 16 Dec 2026",
+    relatedVisit: "28 Oct 2026 • VIS-1028",
     instructions:
       "Take once per week with the largest meal of the day containing healthy fats. Follow up with repeat serum 25-hydroxyvitamin D test upon completion.",
-    authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
+    authorText: "Recorded by Dr. Laila Mostafa",
   },
 ];
 
@@ -40,49 +42,72 @@ const DEFAULT_REQUESTS: ReadonlyRecordItem[] = [
     title: "HbA1c blood test",
     status: "Pending",
     type: "test",
-    requestType: "Laboratory Diagnostic Panel",
+    requestType: "Laboratory Test",
     prescribedDate: "28 Oct 2026",
-    followUpDate: "Before 28 Jan 2027",
-    relatedVisit: "VIS-1028",
+    followUpDate: "By 21 Jan 2027",
+    relatedVisit: "28 Oct 2026 • VIS-1028",
     instructions:
       "Standard venous blood draw for Glycated Hemoglobin (HbA1c). Fasting is not strictly required. Please complete at least 3 days prior to your next scheduled clinic consultation.",
-    authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
+    authorText: "Recorded by Dr. Laila Mostafa",
   },
   {
     id: "REQ-1028-02",
     title: "Nutrition & dietetics referral",
     status: "Pending",
     type: "test",
-    requestType: "Specialist Care Referral",
+    requestType: "Referral Request",
     prescribedDate: "28 Oct 2026",
-    followUpDate: "Within 30 days",
-    relatedVisit: "VIS-1028",
+    followUpDate: "By 25 Nov 2026",
+    relatedVisit: "28 Oct 2026 • VIS-1028",
     instructions:
       "Referral to Clinical Nutrition department for medical nutrition therapy in Type 2 Diabetes management. Focus on low glycemic load meal planning.",
-    authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
+    authorText: "Recorded by Dr. Laila Mostafa",
   },
   {
     id: "REQ-0715-01",
     title: "Thyroid ultrasound",
     status: "Completed",
     type: "test",
-    requestType: "Diagnostic Ultrasound Imaging",
+    requestType: "Radiology & Imaging",
     prescribedDate: "15 Jul 2026",
-    followUpDate: "15 Jul 2027 (Annual)",
-    relatedVisit: "VIS-0715",
+    followUpDate: "Completed 22 Jul 2026",
+    relatedVisit: "15 Jul 2026 • VIS-0715",
     instructions:
-      "High-resolution neck ultrasound focusing on the right thyroid lobe. Confirmed 1.1cm nodule with benign features (TI-RADS 2). Repeat in 1 year.",
-    authorText: "Recorded by Dr. Laila Mostafa • Dar Al Fouad Hospital",
+      "Ultrasound requested for mild neck fullness. Completed 22 Jul 2026; no thyroid abnormality reported. Reviewed by Dr. Laila Mostafa.",
+    authorText: "Recorded by Dr. Laila Mostafa",
   },
 ];
 
-export function PrescriptionsTestsTab({ patientId }: { patientId?: string } = {}) {
+export function PrescriptionsTestsTab({
+  patientId,
+  isDemo = false,
+}: { patientId?: string; isDemo?: boolean } = {}) {
   const [selectedRecord, setSelectedRecord] = useState<ReadonlyRecordItem | null>(null);
-  const [prescriptionsList, setPrescriptionsList] = useState<ReadonlyRecordItem[]>([]);
-  const [requestsList, setRequestsList] = useState<ReadonlyRecordItem[]>([]);
+  const [prescriptionsList, setPrescriptionsList] = useState<ReadonlyRecordItem[]>(() =>
+    isDemo ? DEFAULT_PRESCRIPTIONS : []
+  );
+  const [requestsList, setRequestsList] = useState<ReadonlyRecordItem[]>(() =>
+    isDemo ? DEFAULT_REQUESTS : []
+  );
+  const [liveError, setLiveError] = useState<string | null>(null);
+
+  const resetKey = `${isDemo}:${patientId ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setLiveError(null);
+    if (isDemo) {
+      setPrescriptionsList(DEFAULT_PRESCRIPTIONS);
+      setRequestsList(DEFAULT_REQUESTS);
+    } else {
+      setPrescriptionsList([]);
+      setRequestsList([]);
+    }
+  }
 
   useEffect(() => {
     let isMounted = true;
+    if (isDemo || !patientId) return;
     async function loadLiveData() {
       try {
         const [rxRes, labRes] = await Promise.all([
@@ -92,43 +117,38 @@ export function PrescriptionsTestsTab({ patientId }: { patientId?: string } = {}
 
         if (!isMounted) return;
 
-        if (rxRes.result && rxRes.result.length > 0) {
-          const liveRx: ReadonlyRecordItem[] = rxRes.result.map((item, idx) => ({
-            id: `RX-${item.id || idx + 1}`,
-            title: item.name || "Prescription",
-            status: "Active",
-            type: "prescription",
-            dosage: item.description || "As prescribed",
-            prescribedDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
-            duration: "Course of therapy",
-            instructions: item.note || item.description || "Follow clinical directions.",
-            authorText: `Author: Doctor ID #${item.doctorId || "Current"}`,
-          }));
-          setPrescriptionsList(liveRx);
-        } else {
-          setPrescriptionsList(DEFAULT_PRESCRIPTIONS);
-        }
+        const liveRx: ReadonlyRecordItem[] = (rxRes.result || []).map((item, idx) => ({
+          id: `RX-${item.id || idx + 1}`,
+          title: item.name || "Prescription",
+          status: "Active",
+          type: "prescription",
+          dosage: item.description || "As prescribed",
+          prescribedDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
+          duration: "Course of therapy",
+          instructions: item.note || item.description || "Follow clinical directions.",
+          authorText: `Author: Doctor ID #${item.doctorId || "Current"}`,
+        }));
+        setPrescriptionsList(liveRx);
 
-        if (labRes.result && labRes.result.length > 0) {
-          const liveLabs: ReadonlyRecordItem[] = labRes.result.map((item, idx) => ({
-            id: `REQ-${item.id || idx + 1}`,
-            title: item.name || "Diagnostic Lab Test",
-            status: item.statusId === 2 ? "Completed" : "Pending",
-            type: "test",
-            requestType: item.labName || "Laboratory Diagnostic Panel",
-            prescribedDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
-            followUpDate: "Routine follow-up",
-            instructions: item.description || item.note || "Standard diagnostic protocol.",
-            authorText: `Lab: ${item.labName || "Partner Diagnostic Center"}`,
-          }));
-          setRequestsList(liveLabs);
-        } else {
-          setRequestsList(DEFAULT_REQUESTS);
-        }
-      } catch {
+        const liveLabs: ReadonlyRecordItem[] = (labRes.result || []).map((item, idx) => ({
+          id: `REQ-${item.id || idx + 1}`,
+          title: item.name || "Diagnostic Lab Test",
+          status: item.statusId === 2 ? "Completed" : "Pending",
+          type: "test",
+          requestType: item.labName || "Laboratory Diagnostic Panel",
+          prescribedDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
+          followUpDate: "Routine follow-up",
+          instructions: item.description || item.note || "Standard diagnostic protocol.",
+          authorText: `Lab: ${item.labName || "Diagnostic Center"}`,
+        }));
+        setRequestsList(liveLabs);
+      } catch (err) {
         if (isMounted) {
-          setPrescriptionsList(DEFAULT_PRESCRIPTIONS);
-          setRequestsList(DEFAULT_REQUESTS);
+          setPrescriptionsList([]);
+          setRequestsList([]);
+          setLiveError(
+            err instanceof Error ? err.message : "Failed to load prescriptions and tests."
+          );
         }
       }
     }
@@ -136,169 +156,222 @@ export function PrescriptionsTestsTab({ patientId }: { patientId?: string } = {}
     return () => {
       isMounted = false;
     };
-  }, [patientId]);
+  }, [isDemo, patientId]);
 
-  const activePrescriptions = prescriptionsList.length > 0 ? prescriptionsList : DEFAULT_PRESCRIPTIONS;
-  const activeRequests = requestsList.length > 0 ? requestsList : DEFAULT_REQUESTS;
+  const activePrescriptions = isDemo && prescriptionsList.length === 0 ? DEFAULT_PRESCRIPTIONS : prescriptionsList;
+  const activeRequests = isDemo && requestsList.length === 0 ? DEFAULT_REQUESTS : requestsList;
 
   return (
-    <div className="flex flex-col gap-[36px] text-left w-full">
+    <div className="flex flex-col gap-[36px] text-left w-full" data-node-id="583:5809">
+      {liveError && !isDemo && (
+        <div className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 rounded-[10px] px-4 py-3 text-xs text-rose-700 dark:text-rose-300 font-medium">
+          {liveError}
+        </div>
+      )}
       {/* SECTION 1: PRESCRIPTIONS (Figma Node 583:5935) */}
       <div className="flex flex-col gap-[20px] w-full" data-node-id="583:5935">
         <div className="flex items-start justify-between gap-[12px] min-h-[56px]" data-node-id="583:5936">
           <div className="flex items-start gap-[12px]">
-            <div className="size-[23px] text-[#078BDE] shrink-0 mt-1">
+            <div className="size-[23px] text-[#078BDE] dark:text-[#34d8e1] shrink-0 mt-1">
               <Pill className="size-[23px]" />
             </div>
             <div className="flex flex-col gap-[6px] text-left">
-              <h2 className="text-[24px] font-bold text-[#01091E] font-heading leading-[1.25]">
+              <h2 className="text-[24px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-[1.25]">
                 Prescriptions
               </h2>
-              <p className="text-[13px] font-normal text-[#41474F] font-sans leading-[1.5]">
-                Active and completed medications authored by Dr. Laila Mostafa.
+              <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans leading-[1.5]">
+                Medication records prescribed by this doctor. Open a record to review the full instructions.
               </p>
             </div>
           </div>
-          <div className="bg-[#EFF8FE] px-[12px] py-[5px] rounded-[100px] shrink-0">
-            <span className="text-[13px] font-bold text-[#02307D] leading-normal">
+          <div className="bg-[#EFF8FE] dark:bg-[#078bde]/15 px-[12px] py-[5px] rounded-[100px] shrink-0">
+            <span className="text-[13px] font-bold text-[#02307D] dark:text-[#7cc1f3] leading-normal">
               {activePrescriptions.length}
             </span>
           </div>
         </div>
 
+        {activePrescriptions.length === 0 ? (
+          <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 text-center text-sm text-[#667085] dark:text-[#bacfd7]">
+            No prescriptions recorded yet for this account.
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px] w-full">
           {activePrescriptions.map((rx) => (
             <div
               key={rx.id}
-              className="bg-white border border-[#D8DFEB] rounded-[8px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-left w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-left w-full"
             >
               <div className="flex flex-col gap-[12px]">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono font-medium text-[#667085]">
-                    {rx.id}
-                  </span>
-                  <span className="bg-[#EAF7EF] text-[#16734E] text-[12px] font-semibold px-[10px] py-[3px] rounded-[100px]">
+                  <span className="bg-[#EAF7EF] dark:bg-emerald-950/60 text-[#16734E] dark:text-emerald-300 text-[12px] font-semibold px-[10px] py-[3px] rounded-[100px]">
                     {rx.status}
+                  </span>
+                  <span className="text-[11px] font-mono font-medium text-[#667085] dark:text-[#8b8b8b]">
+                    {rx.id}
                   </span>
                 </div>
 
-                <h3 className="text-[18px] font-bold text-[#01091E] font-heading leading-snug">
-                  {rx.title}
-                </h3>
+                <div>
+                  <h3 className="text-[18px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-snug">
+                    {rx.title}
+                  </h3>
+                  {rx.dosageForm && (
+                    <p className="text-[12px] text-[#667085] dark:text-[#bacfd7] mt-0.5">{rx.dosageForm}</p>
+                  )}
+                </div>
 
-                <div className="p-[12px] rounded-[6px] bg-[#F5F8FC] border border-[#D8DFEB]/60 flex flex-col gap-[4px]">
-                  <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider">
+                <div className="p-[12px] rounded-[8px] bg-[#F5F8FC] dark:bg-[#2b2b2b] border border-[#D8DFEB]/60 dark:border-[#292b2f] flex flex-col gap-[4px]">
+                  <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
                     DOSAGE &amp; FREQUENCY
                   </span>
-                  <span className="text-[12px] text-[#41474F] font-medium">
+                  <span className="text-[13px] text-[#02307D] dark:text-[#7cc1f3] font-bold">
                     {rx.dosage}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-[12px] text-[#667085] pt-1">
-                  <span>Prescribed: {rx.prescribedDate}</span>
-                  <span>Duration: {rx.duration}</span>
+                <div className="grid grid-cols-2 gap-4 pt-1">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
+                      PRESCRIBED
+                    </span>
+                    <span className="text-[12px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                      {rx.prescribedDate}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
+                      DURATION
+                    </span>
+                    <span className="text-[12px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                      {rx.duration}
+                    </span>
+                  </div>
                 </div>
+
+                <p className="text-[12px] text-[#667085] dark:text-[#8b8b8b]">
+                  Related visit: {rx.relatedVisit || "VIS-0408"}
+                </p>
               </div>
 
-              <div className="pt-[16px] border-t border-[#D8DFEB] flex justify-end">
+              <div className="pt-1 flex justify-start">
                 <button
                   type="button"
                   onClick={() => setSelectedRecord(rx)}
-                  className="h-[36px] px-[16px] rounded-[6px] bg-[#EFF8FE] hover:bg-[#D8EDFA] text-[#02307D] text-[12px] font-bold transition-colors flex items-center gap-[6px] cursor-pointer"
+                  className="h-[38px] px-[18px] rounded-[8px] bg-[#078BDE] hover:bg-[#0070C5] text-white text-[12px] font-bold transition-colors flex items-center gap-[8px] cursor-pointer shadow-xs"
                 >
-                  <Eye className="size-[14px]" />
+                  <Eye className="size-[15px]" />
                   View prescription
                 </button>
               </div>
             </div>
           ))}
         </div>
+        )}
       </div>
 
       {/* SECTION 2: MEDICAL TESTS & REQUESTS (Figma Node 583:5989) */}
       <div className="flex flex-col gap-[20px] w-full" data-node-id="583:5989">
         <div className="flex items-start justify-between gap-[12px] min-h-[56px]">
           <div className="flex items-start gap-[12px]">
-            <div className="size-[23px] text-[#078BDE] shrink-0 mt-1">
+            <div className="size-[23px] text-[#078BDE] dark:text-[#34d8e1] shrink-0 mt-1">
               <FlaskConical className="size-[23px]" />
             </div>
             <div className="flex flex-col gap-[6px] text-left">
-              <h2 className="text-[24px] font-bold text-[#01091E] font-heading leading-[1.25]">
+              <h2 className="text-[24px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-[1.25]">
                 Medical Tests &amp; Requests
               </h2>
-              <p className="text-[13px] font-normal text-[#41474F] font-sans leading-[1.5]">
-                Diagnostic laboratory work and clinical referrals ordered for your care plan.
+              <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans leading-[1.5]">
+                Laboratory, imaging, and referral records associated with your visits.
               </p>
             </div>
           </div>
-          <div className="bg-[#EFF8FE] px-[12px] py-[5px] rounded-[100px] shrink-0">
-            <span className="text-[13px] font-bold text-[#02307D] leading-normal">
+          <div className="bg-[#EFF8FE] dark:bg-[#078bde]/15 px-[12px] py-[5px] rounded-[100px] shrink-0">
+            <span className="text-[13px] font-bold text-[#02307D] dark:text-[#7cc1f3] leading-normal">
               {activeRequests.length}
             </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-[20px] w-full">
+        {activeRequests.length === 0 ? (
+          <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 text-center text-sm text-[#667085] dark:text-[#bacfd7]">
+            No medical tests or diagnostic requests recorded yet.
+          </div>
+        ) : (
+        <div className="flex flex-col gap-[16px] w-full">
           {activeRequests.map((req) => (
             <div
               key={req.id}
-              className="bg-white border border-[#D8DFEB] rounded-[8px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-left w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col gap-[16px] text-left w-full"
             >
-              <div className="flex flex-col gap-[12px]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono font-medium text-[#667085]">
-                    {req.id}
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider font-mono">
+                    {(req.requestType || "LABORATORY TEST").toUpperCase()} • {req.id}
                   </span>
-                  <span
-                    className={`text-[12px] font-semibold px-[10px] py-[3px] rounded-[100px] ${
-                      req.status === "Pending"
-                        ? "bg-[#FFF6DE] text-[#966000]"
-                        : "bg-[#EAF7EF] text-[#16734E]"
-                    }`}
-                  >
-                    {req.status}
+                  <h3 className="text-[18px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-snug">
+                    {req.title}
+                  </h3>
+                </div>
+                <span
+                  className={`text-[12px] font-semibold px-[12px] py-[4px] rounded-[100px] shrink-0 ${
+                    req.status === "Pending"
+                      ? "bg-[#FFF6DE] dark:bg-amber-950/60 text-[#966000] dark:text-amber-300"
+                      : "bg-[#EAF7EF] dark:bg-emerald-950/60 text-[#16734E] dark:text-emerald-300"
+                  }`}
+                >
+                  {req.status}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
+                    REQUEST DATE
+                  </span>
+                  <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                    {req.prescribedDate}
                   </span>
                 </div>
-
-                <h3 className="text-[16px] font-bold text-[#01091E] font-heading leading-snug">
-                  {req.title}
-                </h3>
-
-                <div className="p-[12px] rounded-[6px] bg-[#F5F8FC] border border-[#D8DFEB]/60 flex flex-col gap-[4px]">
-                  <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider">
-                    REQUEST TYPE
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
+                    RELATED VISIT
                   </span>
-                  <span className="text-[12px] text-[#41474F] font-medium">
-                    {req.requestType}
+                  <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                    {req.relatedVisit || "VIS-1028"}
                   </span>
                 </div>
-
-                <div className="flex flex-col gap-[2px] text-[11px] text-[#667085] pt-1">
-                  <span>Ordered: {req.prescribedDate}</span>
-                  <span>Follow-up: {req.followUpDate}</span>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
+                    FOLLOW-UP DATE
+                  </span>
+                  <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                    {req.followUpDate}
+                  </span>
                 </div>
               </div>
 
-              <div className="pt-[16px] border-t border-[#D8DFEB] flex justify-end">
+              <div className="pt-1 flex justify-start">
                 <button
                   type="button"
                   onClick={() => setSelectedRecord(req)}
-                  className="h-[36px] px-[16px] rounded-[6px] bg-[#EFF8FE] hover:bg-[#D8EDFA] text-[#02307D] text-[12px] font-bold transition-colors flex items-center gap-[6px] cursor-pointer"
+                  className="h-[38px] px-[18px] rounded-[8px] bg-[#078BDE] hover:bg-[#0070C5] text-white text-[12px] font-bold transition-colors flex items-center gap-[8px] cursor-pointer shadow-xs"
                 >
-                  <Eye className="size-[14px]" />
+                  <Eye className="size-[15px]" />
                   View request
                 </button>
               </div>
             </div>
           ))}
         </div>
+        )}
       </div>
 
       {/* Read-Only Modal */}
       <ReadonlyRecordModal
         item={selectedRecord}
         isOpen={Boolean(selectedRecord)}
+        patientId={patientId}
         onClose={() => setSelectedRecord(null)}
       />
     </div>

@@ -7,6 +7,7 @@ import { ShieldOff, X, Pencil, Clock3, AlertTriangle } from "lucide-react";
 
 interface RejectRequestModalProps {
   readonly request: AccessRequestItem | null;
+  readonly patientName?: string;
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly onConfirm: () => void;
@@ -18,6 +19,7 @@ interface RejectRequestModalProps {
  */
 export function RejectRequestModal({
   request,
+  patientName = "Authenticated Patient",
   isOpen,
   onClose,
   onConfirm,
@@ -38,24 +40,24 @@ export function RejectRequestModal({
 
   return (
     <div
-      className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 overflow-y-auto custom-scrollbar pt-6 sm:pt-10 pb-8 sm:pb-12"
+      className="fixed inset-0 z-[200] bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 overflow-y-auto custom-scrollbar pt-6 sm:pt-10 pb-8 sm:pb-12"
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
     >
       <div
-        className="relative w-full max-w-[600px] bg-white rounded-[16px] p-[24px] sm:p-[32px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] border border-[#D8DFEB] text-left flex flex-col gap-[24px] animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-[600px] bg-white dark:bg-[#3f4042] rounded-[16px] p-[24px] sm:p-[32px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] border border-[#D8DFEB] dark:border-[#292b2f] text-left flex flex-col gap-[24px] animate-in fade-in zoom-in-95 duration-200"
         data-node-id="583:5407"
         data-name="Reject request confirmation"
       >
         {/* Dialog Header (Figma Node 583:5408) */}
         <div className="flex flex-col gap-[16px] items-start w-full" data-node-id="583:5408" data-name="Dialog header">
           <div className="flex items-center justify-between w-full" data-node-id="583:5409" data-name="Dialog controls">
-            <div className="bg-[#FFF0F0] flex items-center justify-center rounded-[12px] size-[48px] shrink-0" data-node-id="583:5410" data-name="Purpose icon">
-              <ShieldOff className="size-[24px] text-[#B93838]" data-node-id="583:5411" />
+            <div className="bg-[#FFF0F0] dark:bg-rose-950/60 flex items-center justify-center rounded-[12px] size-[48px] shrink-0" data-node-id="583:5410" data-name="Purpose icon">
+              <ShieldOff className="size-[24px] text-[#B93838] dark:text-rose-400" data-node-id="583:5411" />
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="size-[28px] rounded-md flex items-center justify-center text-[#667085] hover:text-[#01091E] hover:bg-slate-100 transition-colors cursor-pointer"
+              className="size-[28px] rounded-md flex items-center justify-center text-[#667085] dark:text-[#8b8b8b] hover:text-[#01091E] dark:hover:text-[#fbfeff] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="583:5413"
               aria-label="Close dialog"
             >
@@ -63,19 +65,19 @@ export function RejectRequestModal({
             </button>
           </div>
           <div className="flex flex-col gap-[8px] items-start w-full" data-node-id="583:5415" data-name="Dialog introduction">
-            <h3 className="font-heading font-bold text-[24px] sm:text-[26px] leading-[1.25] text-[#01091E] w-full" data-node-id="583:5416">
+            <h3 className="font-heading font-bold text-[24px] sm:text-[26px] leading-[1.25] text-[#01091E] dark:text-[#fbfeff] w-full" data-node-id="583:5416">
               Reject this request?
             </h3>
-            <p className="font-sans font-normal text-[14px] leading-[1.5] text-[#41474F] w-full" data-node-id="583:5417">
+            <p className="font-sans font-normal text-[14px] leading-[1.5] text-[#41474F] dark:text-[#bacfd7] w-full" data-node-id="583:5417">
               {request.doctorName} will not receive access to your records.
             </p>
           </div>
         </div>
 
         {/* Request Summary (Figma Node 583:5418) */}
-        <div className="bg-[#F5F8FC] flex flex-col gap-[16px] items-start p-[16px] rounded-[8px] w-full border border-[#E9EFF8]" data-node-id="583:5418" data-name="Request summary">
+        <div className="bg-[#F5F8FC] dark:bg-[#2b2b2b] flex flex-col gap-[16px] items-start p-[16px] rounded-[8px] w-full border border-[#E9EFF8] dark:border-[#292b2f]" data-node-id="583:5418" data-name="Request summary">
           <div className="flex gap-[12px] items-center w-full" data-node-id="583:5419" data-name="Doctor profile">
-            <div className="rounded-[100px] size-[52px] relative overflow-hidden bg-[#F3EEFA] border border-[#D8DFEB] shrink-0 flex items-center justify-center" data-node-id="583:5420" data-name="Profile photo">
+            <div className="rounded-[100px] size-[52px] relative overflow-hidden bg-[#F3EEFA] dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] shrink-0 flex items-center justify-center" data-node-id="583:5420" data-name="Profile photo">
               {!imgFailed ? (
                 <Image
                   src={request.avatarUrl || "/assets/doctor/dr-omar-farouk.png"}
@@ -87,19 +89,19 @@ export function RejectRequestModal({
                 />
               ) : null}
               {imgFailed && (
-                <span className="text-sm font-bold text-[#7350A2] select-none">
+                <span className="text-sm font-bold text-[#7350A2] dark:text-purple-300 select-none">
                   {initials}
                 </span>
               )}
             </div>
             <div className="flex flex-1 flex-col gap-[2px] items-start" data-node-id="583:5421" data-name="Professional identity">
-              <p className="font-heading font-bold text-[18px] text-[#01091E] leading-normal" data-node-id="583:5422">
+              <p className="font-heading font-bold text-[18px] text-[#01091E] dark:text-[#fbfeff] leading-normal" data-node-id="583:5422">
                 {request.doctorName}
               </p>
-              <p className="font-sans font-normal text-[12px] text-[#41474F] leading-normal" data-node-id="583:5423">
+              <p className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-normal" data-node-id="583:5423">
                 {request.doctorSpecialty}
               </p>
-              <p className="font-sans font-normal text-[12px] text-[#667085] leading-normal" data-node-id="583:5424">
+              <p className="font-sans font-normal text-[12px] text-[#667085] dark:text-[#8b8b8b] leading-normal" data-node-id="583:5424">
                 {request.hospitalClinic}
               </p>
             </div>
@@ -107,7 +109,7 @@ export function RejectRequestModal({
           <div className="flex items-start justify-between w-full" data-node-id="583:5425" data-name="Request state">
             <div
               className={`flex gap-[5px] items-center px-[9px] py-[5px] rounded-[4px] ${
-                isEdit ? "bg-[#F3EEFA] text-[#7350A2]" : "bg-[#EFF8FE] text-[#02307D]"
+                isEdit ? "bg-[#F3EEFA] dark:bg-purple-950/60 text-[#7350A2] dark:text-purple-300" : "bg-[#EFF8FE] dark:bg-[#078bde]/15 text-[#02307D] dark:text-[#7cc1f3]"
               }`}
               data-node-id="583:5426"
               data-name="Permission"
@@ -117,62 +119,62 @@ export function RejectRequestModal({
                 {request.permissionLevel || "Edit permission"}
               </p>
             </div>
-            <div className="bg-[#FFF6DE] flex gap-[5px] items-center px-[10px] py-[5px] rounded-[100px]" data-node-id="583:5430" data-name="Request status">
-              <Clock3 className="size-[13px] text-[#966000]" data-node-id="583:5431" />
-              <p className="font-sans font-semibold text-[12px] text-[#966000] whitespace-nowrap leading-normal" data-node-id="583:5433">
+            <div className="bg-[#FFF6DE] dark:bg-amber-950/60 flex gap-[5px] items-center px-[10px] py-[5px] rounded-[100px]" data-node-id="583:5430" data-name="Request status">
+              <Clock3 className="size-[13px] text-[#966000] dark:text-amber-300" data-node-id="583:5431" />
+              <p className="font-sans font-semibold text-[12px] text-[#966000] dark:text-amber-300 whitespace-nowrap leading-normal" data-node-id="583:5433">
                 Pending
               </p>
             </div>
           </div>
-          <p className="font-sans font-normal text-[12px] leading-[1.5] text-[#667085] w-full" data-node-id="583:5434">
-            {request.requestId} · Requested {request.requestedDate || "2 Nov 2026"} · Patient: Ahmed Hassan
+          <p className="font-sans font-normal text-[12px] leading-[1.5] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5434">
+            {request.requestId} · Requested {request.requestedDate || "Recent"} · Patient: {patientName}
           </p>
         </div>
 
         {/* Requested Information (Figma Node 583:5435) */}
         <div className="flex flex-col gap-[8px] items-start leading-[1.5] w-full" data-node-id="583:5435" data-name="Requested information">
-          <p className="font-heading font-bold text-[14px] text-[#01091E] w-full" data-node-id="583:5436">
+          <p className="font-heading font-bold text-[14px] text-[#01091E] dark:text-[#fbfeff] w-full" data-node-id="583:5436">
             Requested information
           </p>
-          <p className="font-sans font-normal text-[12px] text-[#667085] w-full" data-node-id="583:5437">
+          <p className="font-sans font-normal text-[12px] text-[#667085] dark:text-[#bacfd7] w-full" data-node-id="583:5437">
             {request.doctorName.startsWith("Dr. ") ? request.doctorName.split(" ").slice(0, 2).join(" ") : request.doctorName} asked for view and edit permission on:
           </p>
           <div className="flex flex-wrap items-center gap-[6px] w-full" data-node-id="583:5438">
-            <span className="bg-[#F0F2F6] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D]" data-node-id="583:5439">
+            <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5439">
               Prescriptions
             </span>
-            <span className="bg-[#F0F2F6] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D]" data-node-id="583:5441">
+            <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5441">
               Diagnoses &amp; Conditions
             </span>
           </div>
-          <p className="font-sans font-normal text-[12px] text-[#667085] w-full" data-node-id="583:5442">
+          <p className="font-sans font-normal text-[12px] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5442">
             Reason: {request.reasonForAccess || "Patient requested consultation review for current medications."}
           </p>
         </div>
 
         {/* Patient Control Notice (Figma Node 583:5444) */}
-        <div className="bg-[#FFF0F0] flex gap-[12px] items-start p-[16px] rounded-[8px] w-full border border-[#FFDADA]" data-node-id="583:5444" data-name="Patient control notice">
-          <AlertTriangle className="size-[20px] text-[#B93838] shrink-0 mt-0.5" data-node-id="583:5445" />
+        <div className="bg-[#FFF0F0] dark:bg-rose-950/60 flex gap-[12px] items-start p-[16px] rounded-[8px] w-full border border-[#FFDADA] dark:border-rose-800/60" data-node-id="583:5444" data-name="Patient control notice">
+          <AlertTriangle className="size-[20px] text-[#B93838] dark:text-rose-400 shrink-0 mt-0.5" data-node-id="583:5445" />
           <div className="flex flex-1 flex-col gap-[4px] items-start leading-[1.5]" data-node-id="583:5447" data-name="Notice content">
-            <p className="font-sans font-semibold text-[13px] text-[#B93838] w-full" data-node-id="583:5448">
+            <p className="font-sans font-semibold text-[13px] text-[#B93838] dark:text-rose-300 w-full" data-node-id="583:5448">
               No records will be shared
             </p>
-            <p className="font-sans font-normal text-[12px] text-[#41474F] w-full" data-node-id="583:5449">
-              The request will be marked Rejected in your history. Dr. Omar can submit a new request if needed.
+            <p className="font-sans font-normal text-[12px] text-[#41474F] dark:text-rose-200/90 w-full" data-node-id="583:5449">
+              The request will be marked Rejected in your history. {request.doctorName} can submit a new request if needed.
             </p>
           </div>
         </div>
 
-        <p className="font-sans font-normal text-[13px] leading-[1.5] text-[#01091E] w-full" data-node-id="583:5450">
+        <p className="font-sans font-normal text-[13px] leading-[1.5] text-[#01091E] dark:text-[#bacfd7] w-full" data-node-id="583:5450">
           You can change your mind later only if {request.doctorName} submits a new request. Rejecting will not affect your care.
         </p>
 
         {/* Confirmation Actions (Figma Node 583:5451) */}
-        <div className="border-t border-[#D8DFEB] flex items-center justify-between pt-[20px] w-full" data-node-id="583:5451" data-name="Confirm or cancel">
+        <div className="border-t border-[#D8DFEB] dark:border-[#292b2f] flex items-center justify-between pt-[20px] w-full" data-node-id="583:5451" data-name="Confirm or cancel">
           <button
             type="button"
             onClick={onClose}
-            className="bg-white border border-[#D0DEFF] flex h-[40px] items-center justify-center px-[16px] rounded-[8px] text-[13px] font-bold text-[#02307D] hover:bg-slate-50 transition-colors cursor-pointer shadow-xs"
+            className="bg-white dark:bg-[#2b2b2b] border border-[#D0DEFF] dark:border-[#292b2f] flex h-[40px] items-center justify-center px-[16px] rounded-[8px] text-[13px] font-bold text-[#02307D] dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#4a4b4e] transition-colors cursor-pointer shadow-xs"
             data-node-id="583:5452"
             data-name="Action"
           >

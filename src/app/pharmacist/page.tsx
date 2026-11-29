@@ -1,21 +1,75 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { HeroOverviewSection } from "@/features/pharmacist/hero-overview-section";
 import { QuickActionsSection } from "@/features/pharmacist/quick-actions-section";
-import { PendingPrescriptionsTable } from "@/features/pharmacist/pending-prescriptions-table";
+import {
+  PendingPrescriptionsTable,
+  type LivePendingRxSummary,
+} from "@/features/pharmacist/pending-prescriptions-table";
 import { RecentPatientsSection } from "@/features/pharmacist/recent-patients-section";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer, HeroBackgroundSlider, DEFAULT_PHARMACIST_HERO_SLIDES } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
+import { PrescriptionService, OTCService } from "@/lib/api";
 
 export default function PharmacistHomePage() {
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
-  const { userId, isDemo } = useAuth();
+  const { userId, userName, isDemo } = useAuth();
+  const [liveRxItems, setLiveRxItems] = useState<LivePendingRxSummary[]>([]);
+  const [todayOpsCount, setTodayOpsCount] = useState<number>(0);
+  const [liveError, setLiveError] = useState<string | null>(null);
+
+  const resetKey = `${isDemo}:${userId ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setLiveRxItems([]);
+    setTodayOpsCount(0);
+    setLiveError(null);
+  }
+
+  useEffect(() => {
+    if (isDemo) return;
+    let active = true;
+    Promise.allSettled([PrescriptionService.getAllPrescriptions(), OTCService.getAll()]).then(
+      ([rxRes, otcRes]) => {
+        if (!active) return;
+        if (rxRes.status === "rejected" && otcRes.status === "rejected") {
+          setLiveError(
+            rxRes.reason instanceof Error
+              ? rxRes.reason.message
+              : "Failed to load pharmacy operations from backend."
+          );
+          return;
+        }
+        const rxs = rxRes.status === "fulfilled" ? rxRes.value.result || [] : [];
+        const otcs =
+          otcRes.status === "fulfilled" && "result" in otcRes.value
+            ? otcRes.value.result || []
+            : [];
+        setTodayOpsCount(rxs.length + otcs.length);
+        setLiveRxItems(
+          rxs.slice(0, 8).map((r, idx) => ({
+            id: String(r.id ?? `RX-${idx + 1}`),
+            patientName: r.patientId ? `Patient ${r.patientId}` : "Patient",
+            status: r.results ? "Completed" : "Pending",
+            photo: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
+            permission: "Rx",
+            medication: r.name || "Prescription",
+            date: r.date ? String(r.date).slice(0, 10) : "Recent",
+          }))
+        );
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [isDemo, userId]);
 
   // Dynamic pharmacist identification matching Doctor / Patient pattern
   const activeAccount = isDemo && typeof window !== "undefined" ? DemoService.getActiveAccount() : null;
@@ -25,9 +79,7 @@ export default function PharmacistHomePage() {
       ? activeAccount.fullName
       : isDemo
       ? "Pharmacist Mohamed."
-      : userId
-      ? `Pharmacist (${userId})`
-      : "Pharmacist Mohamed.";
+      : userName || (userId ? "Pharmacist" : "Pharmacist");
 
   const greetingPharmacistName = pharmacistDisplayName.endsWith(".")
     ? pharmacistDisplayName
@@ -35,7 +87,7 @@ export default function PharmacistHomePage() {
 
   return (
     <div
-      className="min-h-screen bg-[#FBFEFF] text-slate-900 flex flex-col font-sans selection:bg-[#078BDE]/30 selection:text-[#078BDE]"
+      className="min-h-screen bg-[#FBFEFF] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] flex flex-col font-sans selection:bg-[#078BDE]/30 selection:text-[#078BDE]"
       data-node-id="609:11802"
       data-name="Home  pharmacist"
     >
@@ -219,14 +271,23 @@ export default function PharmacistHomePage() {
           data-node-id="609:11946"
           data-name="MainContent"
         >
+          {liveError && !isDemo && (
+            <div className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-rose-700 dark:text-rose-300 font-medium">
+              {liveError}
+            </div>
+          )}
           {/* Section 1: HeroOverviewSection → 3 Overview Statistics Cards matching Node 609:11947 */}
-          <HeroOverviewSection />
+          <HeroOverviewSection
+            todayOpsCount={isDemo ? 24 : todayOpsCount}
+            pendingCount={isDemo ? 8 : liveRxItems.filter((r) => r.status === "Pending").length}
+            patientsCount={isDemo ? 148 : new Set(liveRxItems.map((r) => r.patientName)).size}
+          />
 
           {/* Section 2: QuickActionsSection → 3 Action Cards matching Node 609:11993 */}
           <QuickActionsSection />
 
           {/* Section 3: PendingPrescriptionsTable matching Node 609:12062 */}
-          <PendingPrescriptionsTable />
+          <PendingPrescriptionsTable liveItems={isDemo ? undefined : liveRxItems} />
 
           {/* Section 4: RecentPatientsSection matching Node 609:12145 */}
           <RecentPatientsSection />
@@ -237,8 +298,8 @@ export default function PharmacistHomePage() {
       <AiMedicalAssistantDrawer
         isOpen={aiAssistantOpen}
         onClose={() => setAiAssistantOpen(false)}
-        patientName="Ahmed Hassan"
-        patientId="PT-10482"
+        patientName={isDemo ? "Ahmed Hassan" : userName || "Selected Patient"}
+        patientId={isDemo ? "PT-10482" : "Live"}
       />
 
       {/* Authentic PulseID Footer matching Figma Node 652:4887 */}

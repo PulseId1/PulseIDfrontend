@@ -3,17 +3,32 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useAuth } from "@/lib/auth/auth-context";
 
-export function RecentPatientsSection() {
-  const recentPatients = [
+export function RecentPatientsSection({
+  livePatients,
+}: {
+  readonly livePatients?: Array<{
+    id: string;
+    name: string;
+    timestamp: string;
+    avatar: string;
+    tag: string;
+    tagBg: string;
+    tagText: string;
+    medication: string;
+  }>;
+} = {}) {
+  const { isDemo } = useAuth();
+  const demoPatients = [
     {
       id: "PT-10482",
       name: "Ahmed Hassan",
       timestamp: "Today, 10:30 AM",
       avatar: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
       tag: "Dispensed",
-      tagBg: "bg-[#ecfdf5]",
-      tagText: "text-[#047857]",
+      tagBg: "bg-[#ecfdf5] dark:bg-emerald-950/60",
+      tagText: "text-[#047857] dark:text-emerald-300",
       medication: "Atorvastatin 20 mg",
     },
     {
@@ -22,8 +37,8 @@ export function RecentPatientsSection() {
       timestamp: "Yesterday, 02:15 PM",
       avatar: "/assets/pharmacist/aa824485f5de52e1131d4a4b59799f31d35747b1.png",
       tag: "Refill",
-      tagBg: "bg-[#eff6ff]",
-      tagText: "text-[#1d4ed8]",
+      tagBg: "bg-[#eff6ff] dark:bg-[#078bde]/15",
+      tagText: "text-[#1d4ed8] dark:text-[#7cc1f3]",
       medication: "Lisinopril 10 mg",
     },
     {
@@ -32,8 +47,8 @@ export function RecentPatientsSection() {
       timestamp: "Nov 10, 2026",
       avatar: "/assets/pharmacist/62ac8540e98b2a02d94d67498b0383b9a21ec7dc.png",
       tag: "OTC",
-      tagBg: "bg-[#fffbeb]",
-      tagText: "text-[#b45309]",
+      tagBg: "bg-[#fffbeb] dark:bg-amber-950/60",
+      tagText: "text-[#b45309] dark:text-amber-300",
       medication: "Paracetamol 500 mg",
     },
     {
@@ -42,11 +57,13 @@ export function RecentPatientsSection() {
       timestamp: "Nov 9, 2026",
       avatar: "/assets/pharmacist/1af2086220affecd5f498aeca93f64918a91bf86.png",
       tag: "OTC",
-      tagBg: "bg-[#f1f5f9]",
-      tagText: "text-[#334155]",
+      tagBg: "bg-[#f1f5f9] dark:bg-[#2b2b2b]",
+      tagText: "text-[#334155] dark:text-[#bacfd7]",
       medication: "Cetirizine 10 mg",
     },
   ];
+
+  const recentPatients = isDemo ? demoPatients : livePatients || [];
 
   return (
     <section
@@ -59,12 +76,12 @@ export function RecentPatientsSection() {
       <div className="content-stretch flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative shrink-0 w-full" data-node-id="609:12146">
         <div className="content-stretch flex flex-col gap-[2px] items-start relative shrink-0" data-node-id="609:12147">
           <div className="content-stretch flex flex-col items-start relative shrink-0 w-full" data-node-id="609:12148">
-            <h2 className="[word-break:break-word] font-['Inter'] font-bold text-[24px] text-[#040a17] tracking-[-0.6px] leading-[32px] whitespace-nowrap" data-node-id="609:12149">
+            <h2 className="[word-break:break-word] font-['Inter'] font-bold text-[24px] text-[#040a17] dark:text-[#fbfeff] tracking-[-0.6px] leading-[32px] whitespace-nowrap" data-node-id="609:12149">
               Recently Served Patients
             </h2>
           </div>
           <div className="content-stretch flex flex-col items-start relative shrink-0 w-full" data-node-id="609:12150">
-            <p className="[word-break:break-word] font-['Inter'] font-normal text-[14px] text-[#475569] leading-[20px] whitespace-nowrap" data-node-id="609:12151">
+            <p className="[word-break:break-word] font-['Inter'] font-normal text-[14px] text-[#475569] dark:text-[#bacfd7] leading-[20px] whitespace-nowrap" data-node-id="609:12151">
               Patients recently served through prescription and OTC dispensing.
             </p>
           </div>
@@ -91,11 +108,16 @@ export function RecentPatientsSection() {
       </div>
 
       {/* 4 Patient Cards Grid matching Figma Node 609:12156 */}
+      {recentPatients.length === 0 ? (
+        <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#cbd5e1] dark:border-[#292b2f] rounded-[16px] p-8 w-full text-center text-sm text-[#64748b] dark:text-[#8b8b8b]">
+          No recently served patients loaded in this live session yet. Use Search Patient above to open a patient chart.
+        </div>
+      ) : (
       <div className="content-stretch grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[20px] items-start justify-center relative shrink-0 w-full" data-node-id="609:12156">
         {recentPatients.map((patient, idx) => (
           <div
             key={patient.id}
-            className="bg-white border border-[rgba(226,232,240,0.8)] border-solid content-stretch drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-[#078bde] transition-all flex flex-col h-[207px] items-start justify-between min-w-px p-[21px] relative rounded-[16px] group"
+            className="bg-white dark:bg-[#3f4042] border border-[rgba(226,232,240,0.8)] dark:border-[#292b2f] border-solid content-stretch drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-[#078bde] transition-all flex flex-col h-[207px] items-start justify-between min-w-px p-[21px] relative rounded-[16px] group"
             data-node-id={
               idx === 0
                 ? "609:12157"
@@ -119,8 +141,8 @@ export function RecentPatientsSection() {
                       className="absolute inset-0 object-cover rounded-[12px] size-full pointer-events-none"
                     />
                   </div>
-                  <div className="bg-[#f1f5f9] content-stretch flex flex-col items-start px-[10px] py-[4px] relative rounded-[9999px] shrink-0">
-                    <span className="[word-break:break-word] font-['Inter'] font-semibold text-[11px] text-[#64748b] leading-[16.5px] whitespace-nowrap">
+                  <div className="bg-[#f1f5f9] dark:bg-[#2b2b2b] content-stretch flex flex-col items-start px-[10px] py-[4px] relative rounded-[9999px] shrink-0">
+                    <span className="[word-break:break-word] font-['Inter'] font-semibold text-[11px] text-[#64748b] dark:text-[#8b8b8b] leading-[16.5px] whitespace-nowrap">
                       {patient.timestamp}
                     </span>
                   </div>
@@ -130,7 +152,7 @@ export function RecentPatientsSection() {
                 <div className="content-stretch flex flex-col gap-[4px] items-start relative shrink-0 w-full">
                   <div className="content-stretch flex items-center justify-between relative shrink-0 w-full">
                     <div className="content-stretch flex flex-col items-start relative shrink-0">
-                      <span className="[word-break:break-word] font-['Inter'] font-bold text-[16px] text-[#02307d] leading-[24px] whitespace-nowrap">
+                      <span className="[word-break:break-word] font-['Inter'] font-bold text-[16px] text-[#02307d] dark:text-[#7cc1f3] leading-[24px] whitespace-nowrap">
                         {patient.name}
                       </span>
                     </div>
@@ -142,10 +164,10 @@ export function RecentPatientsSection() {
                   </div>
 
                   <div className="content-stretch flex flex-col items-start relative shrink-0 w-full">
-                    <p className="[word-break:break-word] font-['Inter'] font-normal text-[12px] text-[#64748b] leading-[16px] w-full truncate mb-0">
+                    <p className="[word-break:break-word] font-['Inter'] font-normal text-[12px] text-[#64748b] dark:text-[#8b8b8b] leading-[16px] w-full truncate mb-0">
                       Recently dispensed
                     </p>
-                    <p className="[word-break:break-word] font-['Inter'] font-normal text-[12px] text-[#64748b] leading-[16px] w-full truncate">
+                    <p className="[word-break:break-word] font-['Inter'] font-normal text-[12px] text-[#64748b] dark:text-[#8b8b8b] leading-[16px] w-full truncate">
                       {patient.medication}
                     </p>
                   </div>
@@ -155,10 +177,10 @@ export function RecentPatientsSection() {
 
             {/* Bottom Row: View Medical Record Link */}
             <div className="relative shrink-0 w-full">
-              <div className="border-[#f1f5f9] border-solid border-t content-stretch flex flex-col items-start pt-[13px] relative shrink-0 w-full">
+              <div className="border-[#f1f5f9] dark:border-[#292b2f] border-solid border-t content-stretch flex flex-col items-start pt-[13px] relative shrink-0 w-full">
                 <Link
                   href={`/pharmacist/patient?q=${encodeURIComponent(patient.name)}`}
-                  className="content-stretch flex items-center justify-between relative size-full w-full group-hover:text-[#02307d] cursor-pointer"
+                  className="content-stretch flex items-center justify-between relative size-full w-full group-hover:text-[#02307d] dark:group-hover:text-[#7cc1f3] cursor-pointer"
                 >
                   <span className="[word-break:break-word] font-['Inter'] font-semibold text-[12px] text-[#078bde] group-hover:underline whitespace-nowrap">
                     View Medical Record
@@ -178,6 +200,7 @@ export function RecentPatientsSection() {
           </div>
         ))}
       </div>
+      )}
     </section>
   );
 }

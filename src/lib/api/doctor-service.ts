@@ -52,8 +52,6 @@ export class DoctorService {
       }
     } else {
       formData = new FormData();
-      const doctorId = payload.id || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `doc-${Date.now()}`);
-      formData.append("Id", doctorId);
       formData.append("NameEn", payload.nameEn);
       formData.append("NameAr", payload.nameAr || payload.nameEn);
       formData.append("BirthDate", payload.birthDate || "1985-01-01T00:00:00.000Z");
@@ -63,9 +61,12 @@ export class DoctorService {
       formData.append("Phone", payload.phone);
       formData.append("NationalId", payload.nationalId);
       formData.append("Address", payload.address || "");
-      formData.append("UserName", payload.userName || payload.phone || payload.email);
+      // Doctor login (loginType=2) matches Email
+      formData.append("UserName", payload.userName || payload.email);
       formData.append("Password", payload.password || "");
-      formData.append("License", payload.license);
+      if (payload.license) {
+        formData.append("License", payload.license);
+      }
 
       if (payload.stateId !== undefined && payload.stateId !== null) {
         formData.append("StateId", String(payload.stateId));
@@ -86,9 +87,9 @@ export class DoctorService {
 
     try {
       const response = await apiClient.post<Record<string, unknown>>(
-        "/api/v1/Doctor/Create",
+        "/api/v1/Registration/Registration",
         formData,
-        { skipAuth: true }
+        { skipAuth: true, timeoutMs: 25000 }
       );
       return { success: true, data: response.data };
     } catch (err) {
@@ -118,7 +119,7 @@ export class DoctorService {
   }
 
   /**
-   * Fetches all registered doctors.
+   * Fetches all registered doctors (filtering TypeId === 2 because backend returns mixed user types).
    * Endpoint: GET /api/v1/Doctor/GetAll
    */
   static async getAllDoctors(pageNumber = 1, pageSize = 50): Promise<UserAddUpdateDoctorDTO[]> {
@@ -126,9 +127,41 @@ export class DoctorService {
       const response = await apiClient.get<PaginatedResult<UserAddUpdateDoctorDTO>>(
         `/api/v1/Doctor/GetAll?PageNumber=${pageNumber}&PageSize=${pageSize}`
       );
-      return response.data?.result || [];
+      return (response.data?.result || []).filter((d) => d.typeId === 2);
     } catch {
       return [];
     }
+  }
+
+  /**
+   * Updates a doctor profile.
+   * Endpoint: POST /api/v1/Doctor/Update
+   */
+  static async updateDoctor(
+    dto: Partial<UserAddUpdateDoctorDTO> & { id: string }
+  ): Promise<{ success: boolean; data?: UserAddUpdateDoctorDTO; error?: string }> {
+    try {
+      const response = await apiClient.post<UserAddUpdateDoctorDTO>(
+        "/api/v1/Doctor/Update",
+        { ...dto, typeId: dto.typeId ?? 2 }
+      );
+      return { success: true, data: response.data };
+    } catch (err) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : "Failed to update doctor profile.",
+      };
+    }
+  }
+
+  /**
+   * Deletes a doctor profile.
+   * Endpoint: POST /api/v1/Doctor/delete?id={id}
+   */
+  static async deleteDoctor(id: string): Promise<boolean> {
+    const response = await apiClient.post(
+      `/api/v1/Doctor/delete?id=${encodeURIComponent(id)}`
+    );
+    return response.success;
   }
 }

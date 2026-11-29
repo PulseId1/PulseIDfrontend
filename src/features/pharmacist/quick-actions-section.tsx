@@ -33,7 +33,7 @@ export function QuickActionsSection() {
           </div>
         </div>
         <div className="content-stretch flex flex-col items-start relative shrink-0 w-full" data-node-id="609:11997">
-          <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] w-full" data-node-id="609:11998">
+          <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="609:11998">
             <p className="leading-[20px]">Direct access to patient lookup, prescription review, and safe medication dispensing.</p>
           </div>
         </div>
@@ -44,14 +44,14 @@ export function QuickActionsSection() {
         
         {/* Card 1: Find Patient matching Figma Node 609:12000 */}
         <div
-          className="bg-white border-2 border-[rgba(7,139,222,0.4)] border-solid content-stretch flex flex-1 flex-col items-start justify-between min-w-px p-[26px] relative rounded-[16px] shadow-[0px_4px_6px_-1px_rgba(0,0,0,0.1),0px_2px_4px_-2px_rgba(0,0,0,0.1)] w-full min-h-[262.5px]"
+          className="bg-white dark:bg-[#3f4042] border-2 border-[rgba(7,139,222,0.4)] border-solid content-stretch flex flex-1 flex-col items-start justify-between min-w-px p-[26px] relative rounded-[16px] shadow-[0px_4px_6px_-1px_rgba(0,0,0,0.1),0px_2px_4px_-2px_rgba(0,0,0,0.1)] w-full min-h-[262.5px]"
           data-node-id="609:12000"
           data-name="Action Card 1: Find Patient"
         >
           <div className="relative shrink-0 w-full" data-node-id="609:12002">
             <div className="content-stretch flex flex-col gap-[6.9px] items-start relative size-full">
               <div className="content-stretch flex items-center justify-between relative shrink-0 w-full" data-node-id="609:12003">
-                <div className="bg-[rgba(142,191,222,0.2)] content-stretch flex items-center justify-center relative rounded-[12px] shrink-0 size-[48px]" data-node-id="609:12004">
+                <div className="bg-[rgba(142,191,222,0.2)] dark:bg-[#078bde]/15 content-stretch flex items-center justify-center relative rounded-[12px] shrink-0 size-[48px]" data-node-id="609:12004">
                   <div className="relative shrink-0 size-[24px] flex items-center justify-center" data-node-id="609:12005">
                     <Image
                       src="/assets/pharmacist/38aeaad45a8148c71049cb40bfd845ffe5e101d0.svg"
@@ -76,13 +76,13 @@ export function QuickActionsSection() {
               </div>
 
               <div className="content-stretch flex flex-col items-start pt-[13.1px] relative shrink-0 w-full" data-node-id="609:12010">
-                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] w-full" data-node-id="609:12011">
+                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] dark:text-[#7cc1f3] w-full" data-node-id="609:12011">
                   <p className="leading-normal">Find Patient</p>
                 </div>
               </div>
 
               <div className="content-stretch flex flex-col items-start pb-[0.625px] relative shrink-0 w-full" data-node-id="609:12012">
-                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] w-full" data-node-id="609:12013">
+                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="609:12013">
                   <p className="leading-normal">Search for a patient using their National ID or full name.</p>
                 </div>
               </div>
@@ -90,15 +90,15 @@ export function QuickActionsSection() {
           </div>
 
           <div className="relative shrink-0 w-full pt-[24px]" data-node-id="609:12014">
-            <div className="border-[#e9effd] border-solid border-t content-stretch flex flex-col items-start pt-[17px] relative shrink-0 w-full" data-node-id="609:12015">
+            <div className="border-[#e9effd] dark:border-[#292b2f] border-solid border-t content-stretch flex flex-col items-start pt-[17px] relative shrink-0 w-full" data-node-id="609:12015">
               <form onSubmit={handlePatientSearchSubmit} className="relative w-full" data-node-id="609:12016">
-                <div className="bg-[rgba(192,202,227,0.1)] border border-[#d0deff] border-solid content-stretch flex items-center overflow-hidden pl-[13px] pr-[76px] py-[6px] relative rounded-[8px] shrink-0 w-full" data-node-id="609:12017">
+                <div className="bg-[rgba(192,202,227,0.1)] dark:bg-[#2b2b2b] border border-[#d0deff] dark:border-[#292b2f] border-solid content-stretch flex items-center overflow-hidden pl-[13px] pr-[76px] py-[6px] relative rounded-[8px] shrink-0 w-full" data-node-id="609:12017">
                   <input
                     type="text"
                     value={patientSearch}
                     onChange={(e) => setPatientSearch(e.target.value)}
                     placeholder="National ID or full name..."
-                    className="w-full bg-transparent font-['Inter'] font-normal text-[12px] text-[#41474f] placeholder:text-[#41474f]/70 outline-none"
+                    className="w-full bg-transparent font-['Inter'] font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] placeholder:text-[#41474f]/70 outline-none"
                     data-node-id="609:12019"
                   />
                   <button
@@ -119,14 +119,14 @@ export function QuickActionsSection() {
         {/* Card 2: Manage Prescriptions matching Figma Node 609:12022 */}
         <Link
           href="/pharmacist/prescriptions"
-          className="bg-white border border-[#d0deff] border-solid content-stretch drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-[#078bde] transition-all flex flex-1 flex-col justify-between min-w-px p-[25px] relative rounded-[16px] w-full min-h-[262.5px] group cursor-pointer"
+          className="bg-white dark:bg-[#3f4042] border border-[#d0deff] dark:border-[#292b2f] border-solid content-stretch drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-[#078bde] transition-all flex flex-1 flex-col justify-between min-w-px p-[25px] relative rounded-[16px] w-full min-h-[262.5px] group cursor-pointer"
           data-node-id="609:12022"
           data-name="Action Card 2: Manage Prescriptions"
         >
           <div className="relative shrink-0 w-full" data-node-id="609:12023">
             <div className="content-stretch flex flex-col gap-[6.9px] items-start relative size-full">
               <div className="content-stretch flex items-center justify-between relative shrink-0 w-full" data-node-id="609:12024">
-                <div className="bg-[rgba(142,191,222,0.2)] content-stretch flex items-center justify-center relative rounded-[12px] shrink-0 size-[48px]" data-node-id="609:12025">
+                <div className="bg-[rgba(142,191,222,0.2)] dark:bg-[#078bde]/15 content-stretch flex items-center justify-center relative rounded-[12px] shrink-0 size-[48px]" data-node-id="609:12025">
                   <div className="relative shrink-0 size-[24px] flex items-center justify-center" data-node-id="609:12026">
                     <Image
                       src="/assets/pharmacist/660f97acf6e91b06429bf2985ae90c3971fdb649.svg"
@@ -151,13 +151,13 @@ export function QuickActionsSection() {
               </div>
 
               <div className="content-stretch flex flex-col items-start pt-[13.1px] relative shrink-0 w-full" data-node-id="609:12031">
-                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] w-full" data-node-id="609:12032">
+                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] dark:text-[#7cc1f3] w-full" data-node-id="609:12032">
                   <p className="leading-normal">Manage Prescriptions</p>
                 </div>
               </div>
 
               <div className="content-stretch flex flex-col items-start pb-[0.625px] relative shrink-0 w-full" data-node-id="609:12033">
-                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] w-full" data-node-id="609:12034">
+                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="609:12034">
                   <p className="leading-normal">Review prescriptions, medication details, dosages, and dispensing status.</p>
                 </div>
               </div>
@@ -165,7 +165,7 @@ export function QuickActionsSection() {
           </div>
 
           <div className="relative shrink-0 w-full pt-[24px]" data-node-id="609:12035">
-            <div className="border-[#e9effd] border-solid border-t content-stretch flex gap-[4px] items-center pt-[17px] relative shrink-0 w-full" data-node-id="609:12036">
+            <div className="border-[#e9effd] dark:border-[#292b2f] border-solid border-t content-stretch flex gap-[4px] items-center pt-[17px] relative shrink-0 w-full" data-node-id="609:12036">
               <div className="[word-break:break-word] flex flex-col font-['Inter'] font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[12px] text-[#078bde] group-hover:underline whitespace-nowrap" data-node-id="609:12037">
                 <p className="leading-normal">View Prescriptions</p>
               </div>
@@ -185,14 +185,14 @@ export function QuickActionsSection() {
         {/* Card 3: OTC Dispensing matching Figma Node 609:12040 */}
         <Link
           href="/pharmacist/otc"
-          className="bg-white border border-[#d0deff] border-solid content-stretch drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-[#078bde] transition-all flex flex-1 flex-col justify-between min-w-px p-[25px] relative rounded-[16px] w-full min-h-[262.5px] group cursor-pointer"
+          className="bg-white dark:bg-[#3f4042] border border-[#d0deff] dark:border-[#292b2f] border-solid content-stretch drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-[#078bde] transition-all flex flex-1 flex-col justify-between min-w-px p-[25px] relative rounded-[16px] w-full min-h-[262.5px] group cursor-pointer"
           data-node-id="609:12040"
           data-name="Action Card 3: OTC Dispensing"
         >
           <div className="relative shrink-0 w-full" data-node-id="609:12041">
             <div className="content-stretch flex flex-col gap-[6.9px] items-start relative size-full">
               <div className="content-stretch flex items-center justify-between relative shrink-0 w-full" data-node-id="609:12042">
-                <div className="bg-[rgba(142,191,222,0.2)] content-stretch flex items-center justify-center relative rounded-[12px] shrink-0 size-[48px]" data-node-id="609:12043">
+                <div className="bg-[rgba(142,191,222,0.2)] dark:bg-[#078bde]/15 content-stretch flex items-center justify-center relative rounded-[12px] shrink-0 size-[48px]" data-node-id="609:12043">
                   <div className="relative shrink-0 size-[24px] flex items-center justify-center" data-node-id="609:12044">
                     <Image
                       src="/assets/pharmacist/03e71ebf628db2c973816401e9371fc1f8fc17e5.svg"
@@ -217,13 +217,13 @@ export function QuickActionsSection() {
               </div>
 
               <div className="content-stretch flex flex-col items-start pt-[13.1px] relative shrink-0 w-full" data-node-id="609:12053">
-                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] w-full" data-node-id="609:12054">
+                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] dark:text-[#7cc1f3] w-full" data-node-id="609:12054">
                   <p className="leading-normal">OTC Dispensing</p>
                 </div>
               </div>
 
               <div className="content-stretch flex flex-col items-start pb-[0.625px] relative shrink-0 w-full" data-node-id="609:12055">
-                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] w-full" data-node-id="609:12056">
+                <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="609:12056">
                   <p className="leading-normal">Record over-the-counter medication dispensing and review patient safety information.</p>
                 </div>
               </div>
@@ -231,7 +231,7 @@ export function QuickActionsSection() {
           </div>
 
           <div className="relative shrink-0 w-full pt-[24px]" data-node-id="609:12057">
-            <div className="border-[#e9effd] border-solid border-t content-stretch flex gap-[4px] items-center pt-[17px] relative shrink-0 w-full" data-node-id="609:12058">
+            <div className="border-[#e9effd] dark:border-[#292b2f] border-solid border-t content-stretch flex gap-[4px] items-center pt-[17px] relative shrink-0 w-full" data-node-id="609:12058">
               <div className="[word-break:break-word] flex flex-col font-['Inter'] font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[12px] text-[#078bde] group-hover:underline whitespace-nowrap" data-node-id="609:12059">
                 <p className="leading-normal">Start Dispensing</p>
               </div>

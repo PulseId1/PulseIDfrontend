@@ -4,9 +4,25 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth/auth-context";
 
-export function PendingPrescriptionsTable() {
+export interface LivePendingRxSummary {
+  id: string;
+  patientName: string;
+  status: string;
+  photo: string;
+  permission: string;
+  medication: string;
+  date: string;
+}
+
+export function PendingPrescriptionsTable({
+  liveItems,
+}: {
+  readonly liveItems?: LivePendingRxSummary[];
+} = {}) {
   const router = useRouter();
+  const { isDemo } = useAuth();
   const [activeTab, setActiveTab] = useState<"pending" | "partial" | "completed">("pending");
 
   const pendingItems = [
@@ -63,12 +79,17 @@ export function PendingPrescriptionsTable() {
     },
   ];
 
-  const currentItems =
-    activeTab === "pending"
+  const currentItems = isDemo
+    ? activeTab === "pending"
       ? pendingItems
       : activeTab === "partial"
       ? partiallyDispensedItems
-      : completedItems;
+      : completedItems
+    : (liveItems || []).filter((item) => {
+        if (activeTab === "pending") return item.status.toLowerCase().includes("pending");
+        if (activeTab === "partial") return item.status.toLowerCase().includes("partial");
+        return item.status.toLowerCase().includes("complet") || item.status.toLowerCase().includes("dispens");
+      });
 
   return (
     <section
@@ -81,12 +102,12 @@ export function PendingPrescriptionsTable() {
       <div className="content-stretch flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative shrink-0 w-full" data-node-id="609:12063">
         <div className="content-stretch flex flex-col gap-[2px] items-start relative shrink-0" data-node-id="609:12064">
           <div className="content-stretch flex flex-col items-start relative shrink-0 w-full" data-node-id="609:12065">
-            <h2 className="[word-break:break-word] font-['Inter'] font-bold text-[24px] text-[#01091e] tracking-[-0.6px] leading-[32px] whitespace-nowrap" data-node-id="609:12066">
+            <h2 className="[word-break:break-word] font-['Inter'] font-bold text-[24px] text-[#01091e] dark:text-[#fbfeff] tracking-[-0.6px] leading-[32px] whitespace-nowrap" data-node-id="609:12066">
               Pending Prescriptions
             </h2>
           </div>
           <div className="content-stretch flex flex-col items-start relative shrink-0 w-full" data-node-id="609:12067">
-            <p className="[word-break:break-word] font-['Inter'] font-normal text-[14px] text-[#41474f] leading-[20px] whitespace-nowrap" data-node-id="609:12068">
+            <p className="[word-break:break-word] font-['Inter'] font-normal text-[14px] text-[#41474f] dark:text-[#bacfd7] leading-[20px] whitespace-nowrap" data-node-id="609:12068">
               Prescriptions awaiting medication dispensing.
             </p>
           </div>
@@ -98,7 +119,7 @@ export function PendingPrescriptionsTable() {
           data-node-id="609:12069"
         >
           <span className="[word-break:break-word] font-['Inter'] font-semibold text-[14px] leading-[20px] whitespace-nowrap" data-node-id="609:12070">
-            View All Prescriptions (8)
+            View All Prescriptions ({isDemo ? 8 : (liveItems?.length ?? 0)})
           </span>
           <div className="relative shrink-0 size-[16px] flex items-center justify-center" data-node-id="609:12071">
             <Image
@@ -114,11 +135,11 @@ export function PendingPrescriptionsTable() {
 
       {/* Table Container matching Figma Node 609:12073 */}
       <div
-        className="bg-white border border-[rgba(226,232,240,0.8)] border-solid content-stretch flex flex-col items-start overflow-hidden p-px relative rounded-[16px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] shrink-0 w-full"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(226,232,240,0.8)] dark:border-[#292b2f] border-solid content-stretch flex flex-col items-start overflow-hidden p-px relative rounded-[16px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] shrink-0 w-full"
         data-node-id="609:12073"
       >
         {/* Tabs Bar matching Figma Node 609:12074 */}
-        <div className="border-[rgba(226,232,240,0.8)] border-b border-solid relative shrink-0 w-full" data-node-id="609:12074">
+        <div className="border-[rgba(226,232,240,0.8)] dark:border-[#292b2f] border-b border-solid relative shrink-0 w-full" data-node-id="609:12074">
           <div className="content-stretch flex gap-[24px] items-center px-[24px] relative size-full overflow-x-auto">
             {/* Pending Tab */}
             <button
@@ -129,7 +150,7 @@ export function PendingPrescriptionsTable() {
             >
               <span
                 className={`[word-break:break-word] font-['Inter'] leading-normal not-italic text-[14px] whitespace-nowrap ${
-                  activeTab === "pending" ? "font-bold text-[#078bde]" : "font-semibold text-[#727272]"
+                  activeTab === "pending" ? "font-bold text-[#078bde]" : "font-semibold text-[#727272] dark:text-[#8b8b8b]"
                 }`}
                 data-node-id="609:12076"
               >
@@ -149,7 +170,7 @@ export function PendingPrescriptionsTable() {
             >
               <span
                 className={`[word-break:break-word] font-['Inter'] leading-normal not-italic text-[14px] whitespace-nowrap ${
-                  activeTab === "partial" ? "font-bold text-[#078bde]" : "font-semibold text-[#727272]"
+                  activeTab === "partial" ? "font-bold text-[#078bde]" : "font-semibold text-[#727272] dark:text-[#8b8b8b]"
                 }`}
                 data-node-id="609:12079"
               >
@@ -169,7 +190,7 @@ export function PendingPrescriptionsTable() {
             >
               <span
                 className={`[word-break:break-word] font-['Inter'] leading-normal not-italic text-[14px] whitespace-nowrap ${
-                  activeTab === "completed" ? "font-bold text-[#078bde]" : "font-semibold text-[#727272]"
+                  activeTab === "completed" ? "font-bold text-[#078bde]" : "font-semibold text-[#727272] dark:text-[#8b8b8b]"
                 }`}
                 data-node-id="609:12082"
               >
@@ -183,11 +204,16 @@ export function PendingPrescriptionsTable() {
         </div>
 
         {/* Requests List matching Figma Node 609:12084 */}
-        <div className="relative shrink-0 w-full divide-y divide-[#f1f5f9]" data-node-id="609:12084">
-          {currentItems.map((item, idx) => (
+        <div className="relative shrink-0 w-full divide-y divide-[#f1f5f9] dark:divide-[#292b2f]" data-node-id="609:12084">
+          {currentItems.length === 0 ? (
+            <div className="p-8 text-center text-sm text-[#64748b] dark:text-[#8b8b8b]">
+              No prescriptions found in this category.
+            </div>
+          ) : (
+          currentItems.map((item, idx) => (
             <div
               key={item.id}
-              className="content-stretch flex flex-col md:flex-row md:items-center justify-between p-[24px] gap-4 relative shrink-0 w-full hover:bg-slate-50/50 transition-colors"
+              className="content-stretch flex flex-col md:flex-row md:items-center justify-between p-[24px] gap-4 relative shrink-0 w-full hover:bg-slate-50/50 dark:hover:bg-[#2b2b2b] transition-colors"
               data-node-id={idx === 0 ? "609:12085" : idx === 1 ? "609:12105" : "609:12125"}
             >
               {/* Left Column: Photo + Details */}
@@ -203,29 +229,29 @@ export function PendingPrescriptionsTable() {
                 </div>
                 <div className="content-stretch flex flex-1 flex-col gap-[6px] items-start min-w-px relative">
                   <div className="[word-break:break-word] content-stretch flex gap-[8px] items-center leading-normal not-italic relative shrink-0 w-full whitespace-nowrap flex-wrap">
-                    <span className="font-['Inter'] font-bold text-[16px] text-[#02307d]">
+                    <span className="font-['Inter'] font-bold text-[16px] text-[#02307d] dark:text-[#7cc1f3]">
                       {item.patientName}
                     </span>
                     <span className="font-['Inter'] font-normal text-[12px] text-[#8b8b8b]">
                       {item.id}
                     </span>
-                    <span className="font-['Inter'] font-normal text-[#996800] text-[12px]">
+                    <span className="font-['Inter'] font-normal text-[#996800] dark:text-amber-300 text-[12px]">
                       {item.status}
                     </span>
                   </div>
 
                   <div className="content-stretch flex gap-[8px] items-center relative shrink-0 w-full flex-wrap">
-                    <div className="bg-[rgba(142,191,222,0.2)] content-stretch flex flex-col items-start px-[8px] py-[2px] relative rounded-[9999px] shrink-0">
+                    <div className="bg-[rgba(142,191,222,0.2)] dark:bg-[#078bde]/15 content-stretch flex flex-col items-start px-[8px] py-[2px] relative rounded-[9999px] shrink-0">
                       <span className="font-['Inter'] font-semibold text-[12px] text-[#078bde] whitespace-nowrap">
                         {item.permission}
                       </span>
                     </div>
-                    <div className="bg-[#f1f5f9] content-stretch flex flex-col items-start px-[8px] py-[2px] relative rounded-[9999px] shrink-0">
-                      <span className="font-['Inter'] font-normal text-[12px] text-[#727272] whitespace-nowrap">
+                    <div className="bg-[#f1f5f9] dark:bg-[#2b2b2b] content-stretch flex flex-col items-start px-[8px] py-[2px] relative rounded-[9999px] shrink-0">
+                      <span className="font-['Inter'] font-normal text-[12px] text-[#727272] dark:text-[#8b8b8b] whitespace-nowrap">
                         {item.medication}
                       </span>
                     </div>
-                    <div className="bg-[#f1f5f9] content-stretch flex flex-col items-start px-[8px] py-[2px] relative rounded-[9999px] shrink-0">
+                    <div className="bg-[#f1f5f9] dark:bg-[#2b2b2b] content-stretch flex flex-col items-start px-[8px] py-[2px] relative rounded-[9999px] shrink-0">
                       <span className="font-['Inter'] font-normal text-[12px] text-[#8b8b8b] whitespace-nowrap">
                         {item.date}
                       </span>
@@ -239,16 +265,16 @@ export function PendingPrescriptionsTable() {
                 <button
                   type="button"
                   onClick={() => router.push(`/pharmacist/patient?q=${encodeURIComponent(item.patientName)}`)}
-                  className="bg-[#f1f5f9] hover:bg-slate-200 transition-colors content-stretch flex flex-col items-center justify-center px-[14px] py-[8px] relative rounded-[12px] shrink-0 cursor-pointer"
+                  className="bg-[#f1f5f9] dark:bg-[#2b2b2b] hover:bg-slate-200 dark:hover:bg-[#3f4042] transition-colors content-stretch flex flex-col items-center justify-center px-[14px] py-[8px] relative rounded-[12px] shrink-0 cursor-pointer"
                 >
-                  <span className="font-['Inter'] font-semibold text-[14px] text-[#41474f] whitespace-nowrap">
+                  <span className="font-['Inter'] font-semibold text-[14px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap">
                     View Details
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => router.push(`/pharmacist/dispense?rx=${encodeURIComponent(item.id)}`)}
-                  className="bg-[rgba(139,139,139,0.2)] hover:bg-[#078bde]/20 transition-colors content-stretch flex flex-col items-center justify-center px-[14px] py-[8px] relative rounded-[12px] shrink-0 cursor-pointer"
+                  className="bg-[rgba(139,139,139,0.2)] dark:bg-[#2b2b2b] hover:bg-[#078bde]/20 transition-colors content-stretch flex flex-col items-center justify-center px-[14px] py-[8px] relative rounded-[12px] shrink-0 cursor-pointer"
                 >
                   <span className="font-['Inter'] font-semibold text-[14px] text-[#078bde] whitespace-nowrap">
                     Dispense Medication
@@ -256,7 +282,8 @@ export function PendingPrescriptionsTable() {
                 </button>
               </div>
             </div>
-          ))}
+          ))
+          )}
         </div>
       </div>
     </section>

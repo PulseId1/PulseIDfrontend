@@ -7,3 +7,4 @@ export * from "./emergency-tab";
 export * from "./biometric-tab";
 export * from "./ecosystem-tab";
 export * from "./analytics-tab";
+export * from "./otc-tab";

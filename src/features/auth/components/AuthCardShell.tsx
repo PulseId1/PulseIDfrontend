@@ -19,7 +19,7 @@ export function AuthCardShell({
   return (
     <div className="w-full flex items-center justify-center min-w-0">
       <div
-        className={`w-full max-w-[1100px] bg-white/95 backdrop-blur-[10px] rounded-[24px] shadow-[0px_20px_40px_0px_rgba(93,95,239,0.08)] border border-[rgba(93,95,239,0.1)] overflow-hidden flex flex-col lg:flex-row items-stretch ${
+        className={`w-full max-w-[1100px] bg-white/95 dark:bg-[#3f4042] backdrop-blur-[10px] rounded-[24px] shadow-[0px_20px_40px_0px_rgba(93,95,239,0.08)] dark:shadow-[0px_20px_40px_0px_rgba(0,0,0,0.45)] border border-[rgba(93,95,239,0.1)] dark:border-[#292b2f] overflow-hidden flex flex-col lg:flex-row items-stretch ${
           isTall ? "min-h-[746px] lg:min-h-[960px]" : "min-h-[746px]"
         }`}
       >

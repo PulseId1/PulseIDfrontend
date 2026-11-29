@@ -6,16 +6,25 @@ import { UIPatientProfile } from "@/lib/api/patient-types";
 
 interface ChronicConditionsPanelProps {
   readonly conditions?: UIPatientProfile["chronicDiseases"];
+  readonly isDemo?: boolean;
   readonly onAddClick: () => void;
   readonly onEditClick?: (conditionName: string) => void;
   readonly onHistoryClick?: (conditionName: string) => void;
 }
 
 export function ChronicConditionsPanel({
+  conditions,
+  isDemo = false,
   onAddClick,
   onEditClick,
   onHistoryClick,
 }: ChronicConditionsPanelProps) {
+  const list = conditions ?? [];
+  const customItems = isDemo
+    ? list.filter(
+        (item) => item.name && item.name !== "Mild Hypertension" && item.name !== "Asthma"
+      )
+    : list;
   return (
     <div
       className="content-stretch flex flex-col gap-[24px] items-start relative size-full text-left"
@@ -40,18 +49,18 @@ export function ChronicConditionsPanel({
             data-name="Category title"
           >
             <h2
-              className="font-bold text-[22px] text-[#01091e] leading-normal font-sans"
+              className="font-bold text-[22px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
               data-node-id="299:1786"
             >
               Chronic Conditions
             </h2>
             <div
-              className="bg-[#e2eff6] content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+              className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
               data-node-id="299:1787"
               data-name="Record count"
             >
               <span
-                className="font-semibold text-[12px] text-[#078bde] leading-normal whitespace-nowrap font-sans"
+                className="font-semibold text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal whitespace-nowrap font-sans"
                 data-node-id="299:1788"
               >
                 2 Active Conditions
@@ -59,7 +68,7 @@ export function ChronicConditionsPanel({
             </div>
           </div>
           <p
-            className="font-normal text-[13px] text-[#41474f] leading-normal font-sans"
+            className="font-normal text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="299:1789"
           >
             Long-term diagnosed conditions undergoing active monitoring and regular medical management.
@@ -69,7 +78,7 @@ export function ChronicConditionsPanel({
         <button
           type="button"
           onClick={onAddClick}
-          className="border border-[#bfc7d3] border-solid content-stretch flex gap-[6px] items-center overflow-hidden px-[12px] py-[6px] relative rounded-[4px] shrink-0 bg-white hover:bg-slate-50 transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
+          className="border border-[#bfc7d3] dark:border-[#292b2f] border-solid content-stretch flex gap-[6px] items-center overflow-hidden px-[12px] py-[6px] relative rounded-[4px] shrink-0 bg-white dark:bg-[#3f4042] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
           data-node-id="299:1790"
           data-name="Category action"
         >
@@ -80,11 +89,11 @@ export function ChronicConditionsPanel({
               width={12}
               height={12}
               unoptimized
-              className="absolute block inset-0 max-w-none size-full"
+              className="absolute block inset-0 max-w-none size-full dark:invert"
             />
           </div>
           <span
-            className="font-bold text-[13px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+            className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
             data-node-id="299:1793"
           >
             Add Condition
@@ -92,9 +101,11 @@ export function ChronicConditionsPanel({
         </button>
       </div>
 
+      {isDemo && (
+        <>
       {/* Card 1: Mild Hypertension matching Figma Node 299:1794 */}
       <div
-        className="bg-white border border-[rgba(191,199,211,0.7)] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         data-node-id="299:1794"
         data-name="Hypertension record"
       >
@@ -107,13 +118,13 @@ export function ChronicConditionsPanel({
 
         {/* Record Header */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
           data-node-id="299:1795"
           data-name="HorizontalBorder"
         >
           <div className="content-stretch flex gap-[14px] items-start relative shrink-0" data-node-id="299:1796">
             <div
-              className="bg-[#d0e4ff] content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+              className="bg-[#d0e4ff] dark:bg-[#078bde]/20 content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
               data-node-id="299:1797"
               data-name="Background"
             >
@@ -131,13 +142,13 @@ export function ChronicConditionsPanel({
             <div className="content-stretch flex flex-col gap-[4px] items-start relative" data-node-id="299:1800">
               <div className="content-stretch flex flex-wrap gap-[12px] items-center relative" data-node-id="299:1801">
                 <h3
-                  className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+                  className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="299:1803"
                 >
                   Mild Hypertension
                 </h3>
                 <div
-                  className="bg-[#b3ebff] content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+                  className="bg-[#b3ebff] dark:bg-cyan-950/60 content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
                   data-node-id="299:1804"
                   data-name="Background"
                 >
@@ -146,7 +157,7 @@ export function ChronicConditionsPanel({
                     data-node-id="299:1805"
                   />
                   <span
-                    className="font-medium text-[#001f27] text-[12px] whitespace-nowrap leading-[16px] font-['Space_Grotesk']"
+                    className="font-medium text-[#001f27] dark:text-cyan-300 text-[12px] whitespace-nowrap leading-[16px] font-['Space_Grotesk']"
                     data-node-id="299:1806"
                   >
                     Active Follow-up
@@ -154,11 +165,11 @@ export function ChronicConditionsPanel({
                 </div>
               </div>
               <p
-                className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+                className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
                 data-node-id="299:1808"
               >
                 <span>Diagnosed: </span>
-                <span className="font-semibold text-[#01091e]">Jan 2025</span>
+                <span className="font-semibold text-[#01091e] dark:text-[#fbfeff]">Jan 2025</span>
                 <span> • Primary Physician: Dr. Sherif Mansour</span>
               </p>
             </div>
@@ -169,7 +180,7 @@ export function ChronicConditionsPanel({
             <button
               type="button"
               onClick={() => onEditClick?.("Mild Hypertension")}
-              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1810"
               data-name="Button - Edit"
               title="Edit Condition"
@@ -181,14 +192,14 @@ export function ChronicConditionsPanel({
                   width={14}
                   height={14}
                   unoptimized
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
                 />
               </div>
             </button>
             <button
               type="button"
               onClick={() => onHistoryClick?.("Mild Hypertension")}
-              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1813"
               data-name="Button - History"
               title="View History"
@@ -200,7 +211,7 @@ export function ChronicConditionsPanel({
                   width={14}
                   height={14}
                   unoptimized
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
                 />
               </div>
             </button>
@@ -215,25 +226,25 @@ export function ChronicConditionsPanel({
         >
           {/* Latest Reading */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
             data-node-id="299:1817"
             data-name="Background+Border"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:1819"
             >
               LATEST READING
             </span>
             <div className="flex items-baseline gap-[4px] leading-normal" data-node-id="299:1820">
               <span
-                className="font-bold text-[20px] text-[#01091e] font-sans leading-normal"
+                className="font-bold text-[20px] text-[#01091e] dark:text-[#fbfeff] font-sans leading-normal"
                 data-node-id="299:1821"
               >
                 128/82
               </span>
               <span
-                className="font-medium text-[#404751] text-[12px] leading-[16px] font-['Space_Grotesk']"
+                className="font-medium text-[#404751] dark:text-[#bacfd7] text-[12px] leading-[16px] font-['Space_Grotesk']"
                 data-node-id="299:1822"
               >
                 mmHg
@@ -254,7 +265,7 @@ export function ChronicConditionsPanel({
                 />
               </div>
               <span
-                className="font-normal text-[11px] text-[#727272] whitespace-nowrap leading-normal font-sans"
+                className="font-normal text-[11px] text-[#727272] dark:text-[#8b8b8b] whitespace-nowrap leading-normal font-sans"
                 data-node-id="299:1826"
               >
                 Normal Controlled
@@ -264,18 +275,18 @@ export function ChronicConditionsPanel({
 
           {/* Connected Device */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start pb-[22px] pt-[14px] px-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start pb-[22px] pt-[14px] px-[14px] relative rounded-[8px]"
             data-node-id="299:1827"
             data-name="Background+Border"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:1829"
             >
               CONNECTED DEVICE
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans truncate"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans truncate"
               data-node-id="299:1831"
             >
               Omron Evolv BP7000
@@ -295,7 +306,7 @@ export function ChronicConditionsPanel({
                 />
               </div>
               <span
-                className="font-normal text-[11px] text-[#41474f] whitespace-nowrap leading-normal font-sans"
+                className="font-normal text-[11px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal font-sans"
                 data-node-id="299:1835"
               >
                 Auto-sync active
@@ -305,18 +316,18 @@ export function ChronicConditionsPanel({
 
           {/* Assigned Therapy */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start pb-[22px] pt-[14px] px-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start pb-[22px] pt-[14px] px-[14px] relative rounded-[8px]"
             data-node-id="299:1836"
             data-name="Background+Border"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:1838"
             >
               ASSIGNED THERAPY
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans truncate"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans truncate"
               data-node-id="299:1840"
             >
               Lisinopril 10mg
@@ -336,7 +347,7 @@ export function ChronicConditionsPanel({
                 />
               </div>
               <span
-                className="font-normal text-[11px] text-[#41474f] whitespace-nowrap leading-normal font-sans"
+                className="font-normal text-[11px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal font-sans"
                 data-node-id="299:1844"
               >
                 1 tablet daily (Morning)
@@ -347,7 +358,7 @@ export function ChronicConditionsPanel({
 
         {/* Bottom Note & Metadata Row */}
         <div
-          className="content-stretch flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-[8px] relative shrink-0 w-full border-t border-[rgba(191,199,211,0.2)]"
+          className="content-stretch flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-[8px] relative shrink-0 w-full border-t border-[rgba(191,199,211,0.2)] dark:border-[#292b2f]"
           data-node-id="299:1845"
           data-name="Container"
         >
@@ -359,18 +370,18 @@ export function ChronicConditionsPanel({
                 width={13}
                 height={11}
                 unoptimized
-                className="absolute block inset-0 max-w-none size-full"
+                className="absolute block inset-0 max-w-none size-full dark:invert"
               />
             </div>
             <span
-              className="font-normal text-[12px] text-[#41474f] whitespace-nowrap leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal font-sans"
               data-node-id="299:1849"
             >
               Monitored via Connected Omron Device Ecosystem
             </span>
           </div>
           <span
-            className="font-normal text-[12px] text-[#078bde] whitespace-nowrap leading-normal font-sans"
+            className="font-normal text-[12px] text-[#078bde] dark:text-[#34d8e1] whitespace-nowrap leading-normal font-sans"
             data-node-id="299:1851"
           >
             Last reading recorded: Today at 08:30 AM
@@ -380,7 +391,7 @@ export function ChronicConditionsPanel({
 
       {/* Card 2: Asthma (Mild Intermittent) matching Figma Node 299:1853 */}
       <div
-        className="bg-white border border-[rgba(191,199,211,0.7)] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         data-node-id="299:1853"
         data-name="Asthma record"
       >
@@ -393,13 +404,13 @@ export function ChronicConditionsPanel({
 
         {/* Record Header */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
           data-node-id="299:1854"
           data-name="HorizontalBorder"
         >
           <div className="content-stretch flex gap-[14px] items-start relative shrink-0" data-node-id="299:1855">
             <div
-              className="bg-[#dae2ff] content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+              className="bg-[#dae2ff] dark:bg-[#078bde]/20 content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
               data-node-id="299:1856"
               data-name="Background"
             >
@@ -417,13 +428,13 @@ export function ChronicConditionsPanel({
             <div className="content-stretch flex flex-col gap-[4px] items-start relative" data-node-id="299:1859">
               <div className="content-stretch flex flex-wrap gap-[12px] items-center relative" data-node-id="299:1860">
                 <h3
-                  className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+                  className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="299:1862"
                 >
                   Asthma (Mild Intermittent)
                 </h3>
                 <div
-                  className="bg-[#e9edff] content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+                  className="bg-[#e9edff] dark:bg-[#2b2b2b] content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
                   data-node-id="299:1863"
                   data-name="Background"
                 >
@@ -432,7 +443,7 @@ export function ChronicConditionsPanel({
                     data-node-id="299:1864"
                   />
                   <span
-                    className="font-medium text-[#41474f] text-[12px] whitespace-nowrap leading-normal font-sans"
+                    className="font-medium text-[#41474f] dark:text-[#bacfd7] text-[12px] whitespace-nowrap leading-normal font-sans"
                     data-node-id="299:1865"
                   >
                     Seasonal Trigger
@@ -440,11 +451,11 @@ export function ChronicConditionsPanel({
                 </div>
               </div>
               <p
-                className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+                className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
                 data-node-id="299:1867"
               >
                 <span>Verified through: </span>
-                <span className="font-semibold text-[#01091e]">Spirometry Test</span>
+                <span className="font-semibold text-[#01091e] dark:text-[#fbfeff]">Spirometry Test</span>
                 <span> • Al-Borg Diagnostic Center</span>
               </p>
             </div>
@@ -455,7 +466,7 @@ export function ChronicConditionsPanel({
             <button
               type="button"
               onClick={() => onEditClick?.("Asthma (Mild Intermittent)")}
-              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1869"
               data-name="Button - Edit"
               title="Edit Condition"
@@ -467,14 +478,14 @@ export function ChronicConditionsPanel({
                   width={14}
                   height={14}
                   unoptimized
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
                 />
               </div>
             </button>
             <button
               type="button"
               onClick={() => onHistoryClick?.("Asthma (Mild Intermittent)")}
-              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1872"
               data-name="Button - History"
               title="View History"
@@ -486,7 +497,7 @@ export function ChronicConditionsPanel({
                   width={14}
                   height={14}
                   unoptimized
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
                 />
               </div>
             </button>
@@ -501,12 +512,12 @@ export function ChronicConditionsPanel({
         >
           {/* Identified Triggers */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[8px] items-start pb-[26px] pt-[14px] px-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[8px] items-start pb-[26px] pt-[14px] px-[14px] relative rounded-[8px]"
             data-node-id="299:1876"
             data-name="Background+Border"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:1878"
             >
               IDENTIFIED TRIGGERS
@@ -516,26 +527,26 @@ export function ChronicConditionsPanel({
               data-node-id="299:1879"
             >
               <div
-                className="bg-white border border-[#bfc7d3] border-solid content-stretch flex flex-col items-start px-[10px] py-[2px] relative rounded-[6px] shrink-0"
+                className="bg-white dark:bg-[#3f4042] border border-[#bfc7d3] dark:border-[#292b2f] border-solid content-stretch flex flex-col items-start px-[10px] py-[2px] relative rounded-[6px] shrink-0"
                 data-node-id="299:1880"
               >
-                <span className="font-normal text-[12px] text-[#01091e] whitespace-nowrap leading-normal font-sans">
+                <span className="font-normal text-[12px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans">
                   Cold Weather
                 </span>
               </div>
               <div
-                className="bg-white border border-[#bfc7d3] border-solid content-stretch flex flex-col items-start px-[10px] py-[2px] relative rounded-[6px] shrink-0"
+                className="bg-white dark:bg-[#3f4042] border border-[#bfc7d3] dark:border-[#292b2f] border-solid content-stretch flex flex-col items-start px-[10px] py-[2px] relative rounded-[6px] shrink-0"
                 data-node-id="299:1882"
               >
-                <span className="font-normal text-[12px] text-[#01091e] whitespace-nowrap leading-normal font-sans">
+                <span className="font-normal text-[12px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans">
                   Dust & Pollen
                 </span>
               </div>
               <div
-                className="bg-white border border-[#bfc7d3] border-solid content-stretch flex flex-col items-start px-[10px] py-[2px] relative rounded-[6px] shrink-0"
+                className="bg-white dark:bg-[#3f4042] border border-[#bfc7d3] dark:border-[#292b2f] border-solid content-stretch flex flex-col items-start px-[10px] py-[2px] relative rounded-[6px] shrink-0"
                 data-node-id="299:1884"
               >
-                <span className="font-normal text-[12px] text-[#01091e] whitespace-nowrap leading-normal font-sans">
+                <span className="font-normal text-[12px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans">
                   Vigorous Cardio
                 </span>
               </div>
@@ -544,24 +555,24 @@ export function ChronicConditionsPanel({
 
           {/* Emergency Protocol & Relief */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[2px] items-start p-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[2px] items-start p-[14px] relative rounded-[8px]"
             data-node-id="299:1886"
             data-name="Background+Border"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:1888"
             >
               EMERGENCY PROTOCOL & RELIEF
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full pt-[2px] leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full pt-[2px] leading-normal font-sans"
               data-node-id="299:1890"
             >
               Ventolin Inhaler (100mcg)
             </span>
             <p
-              className="font-normal text-[12px] text-[#41474f] w-full leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] w-full leading-normal font-sans"
               data-node-id="299:1892"
             >
               2 puffs as needed for wheezing or prior to heavy exercise.
@@ -571,7 +582,7 @@ export function ChronicConditionsPanel({
 
         {/* Bottom Note & Metadata Row */}
         <div
-          className="content-stretch flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-[8px] relative shrink-0 w-full border-t border-[rgba(191,199,211,0.2)]"
+          className="content-stretch flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-[8px] relative shrink-0 w-full border-t border-[rgba(191,199,211,0.2)] dark:border-[#292b2f]"
           data-node-id="299:1893"
           data-name="Container"
         >
@@ -587,14 +598,14 @@ export function ChronicConditionsPanel({
               />
             </div>
             <span
-              className="font-normal text-[12px] text-[#41474f] whitespace-nowrap leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal font-sans"
               data-node-id="299:1897"
             >
               Verified with Ministry of Health National Respiratory Registry
             </span>
           </div>
           <span
-            className="font-normal text-[12px] text-[#078bde] whitespace-nowrap leading-normal font-sans"
+            className="font-normal text-[12px] text-[#078bde] dark:text-[#34d8e1] whitespace-nowrap leading-normal font-sans"
             data-node-id="299:1899"
           >
             Last consultation: Nov 2024
@@ -610,24 +621,24 @@ export function ChronicConditionsPanel({
       >
         {/* Hypertension Follow-up Box */}
         <div
-          className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[5px] items-start overflow-hidden p-[14px] relative rounded-[8px]"
+          className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[5px] items-start overflow-hidden p-[14px] relative rounded-[8px]"
           data-node-id="299:1902"
           data-name="Medical detail"
         >
           <span
-            className="font-normal text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+            className="font-normal text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
             data-node-id="299:1903"
           >
             HYPERTENSION FOLLOW-UP
           </span>
           <span
-            className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+            className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
             data-node-id="299:1904"
           >
             Mild • Routine monitoring
           </span>
           <p
-            className="font-normal text-[12px] text-[#41474f] w-full leading-[1.3] font-sans"
+            className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] w-full leading-[1.3] font-sans"
             data-node-id="299:1905"
           >
             Continue daily morning readings. Review with Dr. Sherif Mansour in 3 months.
@@ -636,36 +647,73 @@ export function ChronicConditionsPanel({
 
         {/* Asthma Follow-up Box */}
         <div
-          className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[5px] items-start overflow-hidden p-[14px] relative rounded-[8px]"
+          className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[5px] items-start overflow-hidden p-[14px] relative rounded-[8px]"
           data-node-id="299:1906"
           data-name="Medical detail"
         >
           <span
-            className="font-normal text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+            className="font-normal text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
             data-node-id="299:1907"
           >
             ASTHMA FOLLOW-UP
           </span>
           <span
-            className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+            className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
             data-node-id="299:1908"
           >
             Mild intermittent • Stable
           </span>
           <p
-            className="font-normal text-[12px] text-[#41474f] w-full leading-[1.3] font-sans"
+            className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] w-full leading-[1.3] font-sans"
             data-node-id="299:1909"
           >
             Diagnosed Nov 2024. Review inhaler technique and symptom control in 6 months.
           </p>
         </div>
       </div>
+        </>
+      )}
+
+      {!isDemo && customItems.length === 0 && (
+        <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#bfc7d3] dark:border-[#292b2f] rounded-[8px] p-[24px] w-full text-center text-sm text-[#41474f] dark:text-[#bacfd7]">
+          No chronic conditions documented yet. Click &ldquo;Add Condition&rdquo; to add a chronic disease record.
+        </div>
+      )}
+
+      {/* Dynamic Additional Items */}
+      {customItems.map((item) => (
+        <div
+          key={item.id || item.name}
+          className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[16px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+        >
+          <div className="absolute bg-[#078bde] h-[4px] left-0 right-0 top-0" />
+          <div className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid flex items-start justify-between pb-[14px] w-full">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h3 className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] font-sans">{item.name}</h3>
+                <span className="bg-[#b3ebff] dark:bg-cyan-950/60 text-[#001f27] dark:text-cyan-300 text-[12px] font-medium px-[10px] py-[2px] rounded-[12px]">
+                  {item.status || "Documented"}
+                </span>
+              </div>
+              <p className="text-[12px] text-[#41474f] dark:text-[#bacfd7] font-sans">
+                {item.date || "Recorded"} {item.physician ? `• ${item.physician}` : ""}
+              </p>
+            </div>
+          </div>
+          {item.notes && (
+            <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] rounded-[8px] p-[14px] w-full text-[13px] text-[#41474f] dark:text-[#bacfd7]">
+              {item.notes}
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
 
 interface AllergiesPanelProps {
   readonly allergies?: UIPatientProfile["allergyMenu"];
+  readonly isDemo?: boolean;
   readonly onAddClick: () => void;
   readonly onEditClick?: (allergyName: string) => void;
   readonly onHistoryClick?: (allergyName: string) => void;
@@ -673,17 +721,20 @@ interface AllergiesPanelProps {
 
 export function AllergiesPanel({
   allergies,
+  isDemo = false,
   onAddClick,
   onEditClick,
   onHistoryClick,
 }: AllergiesPanelProps) {
   const list = allergies ?? [];
-  const displayCount = Math.max(list.length, 2);
+  const displayCount = isDemo ? Math.max(list.length, 2) : list.length;
 
-  // Check for custom non-default items added by user
-  const customItems = list.filter(
-    (item) => item.name && item.name !== "Penicillin" && item.name !== "Dust Mites"
-  );
+  // Check for custom non-default items added by user in demo mode
+  const customItems = isDemo
+    ? list.filter(
+        (item) => item.name && item.name !== "Penicillin" && item.name !== "Dust Mites"
+      )
+    : list;
 
   return (
     <div
@@ -709,18 +760,18 @@ export function AllergiesPanel({
             data-name="Category title"
           >
             <h2
-              className="font-bold text-[22px] text-[#01091e] leading-normal font-sans"
+              className="font-bold text-[22px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
               data-node-id="299:2535"
             >
               Allergies
             </h2>
             <div
-              className="bg-[#e2eff6] content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+              className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
               data-node-id="299:2536"
               data-name="Record count"
             >
               <span
-                className="font-semibold text-[#078bde] text-[12px] whitespace-nowrap leading-normal font-sans"
+                className="font-semibold text-[#078bde] dark:text-[#34d8e1] text-[12px] whitespace-nowrap leading-normal font-sans"
                 data-node-id="299:2537"
               >
                 {displayCount} Logged
@@ -728,7 +779,7 @@ export function AllergiesPanel({
             </div>
           </div>
           <p
-            className="font-normal text-[13px] text-[#41474f] leading-normal font-sans"
+            className="font-normal text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="299:2538"
           >
             Documented allergens, reaction history, and emergency precautions.
@@ -738,7 +789,7 @@ export function AllergiesPanel({
         <button
           type="button"
           onClick={onAddClick}
-          className="border border-[#bfc7d3] border-solid content-stretch flex gap-[6px] items-center overflow-hidden px-[12px] py-[6px] relative rounded-[4px] shrink-0 bg-white hover:bg-slate-50 transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
+          className="border border-[#bfc7d3] dark:border-[#292b2f] border-solid content-stretch flex gap-[6px] items-center overflow-hidden px-[12px] py-[6px] relative rounded-[4px] shrink-0 bg-white dark:bg-[#3f4042] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
           data-node-id="299:2539"
           data-name="Category action"
         >
@@ -749,11 +800,11 @@ export function AllergiesPanel({
               width={12}
               height={12}
               unoptimized
-              className="absolute block inset-0 max-w-none size-full"
+              className="absolute block inset-0 max-w-none size-full dark:invert"
             />
           </div>
           <span
-            className="font-bold text-[13px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+            className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
             data-node-id="299:2542"
           >
             Add Allergy
@@ -761,9 +812,11 @@ export function AllergiesPanel({
         </button>
       </div>
 
+      {isDemo && (
+        <>
       {/* Card 1: Penicillin matching Figma Node 299:2543 */}
       <div
-        className="bg-white border border-[rgba(191,199,211,0.7)] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         data-node-id="299:2543"
         data-name="Clinical record"
       >
@@ -776,13 +829,13 @@ export function AllergiesPanel({
 
         {/* Record Heading */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
           data-node-id="299:2544"
           data-name="Record heading"
         >
           <div className="content-stretch flex gap-[14px] items-start relative shrink-0" data-node-id="299:2547">
             <div
-              className="bg-[rgba(255,218,214,0.3)] content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+              className="bg-[rgba(255,218,214,0.3)] dark:bg-rose-950/60 content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
               data-node-id="299:2545"
               data-name="Category icon"
             >
@@ -800,13 +853,13 @@ export function AllergiesPanel({
             <div className="content-stretch flex flex-col gap-[4px] items-start relative" data-node-id="299:2548">
               <div className="content-stretch flex flex-wrap gap-[12px] items-center relative">
                 <h3
-                  className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+                  className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="299:2549"
                 >
                   Penicillin
                 </h3>
                 <div
-                  className="bg-[#ffe8e6] content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+                  className="bg-[#ffe8e6] dark:bg-rose-950/60 content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
                   data-node-id="299:2550"
                   data-name="Status"
                 >
@@ -814,7 +867,7 @@ export function AllergiesPanel({
                     className="bg-[#ba1a1a] relative rounded-full shrink-0 size-[6px]"
                   />
                   <span
-                    className="font-medium text-[#ba1a1a] text-[12px] whitespace-nowrap leading-normal font-sans"
+                    className="font-medium text-[#ba1a1a] dark:text-rose-300 text-[12px] whitespace-nowrap leading-normal font-sans"
                     data-node-id="299:2551"
                   >
                     Severe anaphylaxis
@@ -822,7 +875,7 @@ export function AllergiesPanel({
                 </div>
               </div>
               <p
-                className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+                className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
                 data-node-id="299:2552"
               >
                 Drug allergy • Confirmed in clinical record
@@ -835,7 +888,7 @@ export function AllergiesPanel({
             <button
               type="button"
               onClick={() => onEditClick?.("Penicillin")}
-              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:2553"
               data-name="Edit record"
               title="Edit Allergy"
@@ -847,14 +900,14 @@ export function AllergiesPanel({
                   width={14}
                   height={14}
                   unoptimized
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
                 />
               </div>
             </button>
             <button
               type="button"
               onClick={() => onHistoryClick?.("Penicillin")}
-              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:2554"
               data-name="Record history"
               title="View History"
@@ -866,7 +919,7 @@ export function AllergiesPanel({
                   width={14}
                   height={14}
                   unoptimized
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
                 />
               </div>
             </button>
@@ -881,24 +934,24 @@ export function AllergiesPanel({
         >
           {/* Reaction Type Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
             data-node-id="299:2556"
             data-name="Medical detail"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:2557"
             >
               REACTION TYPE
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="299:2558"
             >
               Anaphylaxis
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans pt-[2px]"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans pt-[2px]"
               data-node-id="299:2559"
             >
               Breathing difficulty, swelling and hives.
@@ -907,24 +960,24 @@ export function AllergiesPanel({
 
           {/* Severity Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
             data-node-id="299:2560"
             data-name="Medical detail"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:2561"
             >
               SEVERITY
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="299:2562"
             >
               Severe • Life-threatening
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans pt-[2px]"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans pt-[2px]"
               data-node-id="299:2563"
             >
               Avoid penicillin and penicillin-class antibiotics.
@@ -934,7 +987,7 @@ export function AllergiesPanel({
 
         {/* Emergency Warning Callout matching Node 299:2564 */}
         <div
-          className="bg-[#fff1f0] border border-[#ffccc7] border-solid content-stretch flex gap-[12px] items-start p-[14px] relative rounded-[8px] shrink-0 w-full"
+          className="bg-[#fff1f0] dark:bg-rose-950/60 border border-[#ffccc7] dark:border-rose-800/60 border-solid content-stretch flex gap-[12px] items-start p-[14px] relative rounded-[8px] shrink-0 w-full"
           data-node-id="299:2564"
           data-name="Emergency warning"
         >
@@ -950,13 +1003,13 @@ export function AllergiesPanel({
           </div>
           <div className="content-stretch flex flex-col gap-[4px] items-start relative w-full" data-node-id="299:2567">
             <h4
-              className="font-bold text-[13px] text-[#cf1322] leading-normal font-sans"
+              className="font-bold text-[13px] text-[#cf1322] dark:text-rose-300 leading-normal font-sans"
               data-node-id="299:2568"
             >
               EMERGENCY WARNING — Do not administer penicillin
             </h4>
             <p
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="299:2569"
             >
               Tell every treating clinician about this allergy. For breathing difficulty or throat swelling, seek emergency medical care immediately.
@@ -966,7 +1019,7 @@ export function AllergiesPanel({
 
         {/* Card Footer matching Node 299:2570 */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2"
           data-node-id="299:2570"
           data-name="Record footer"
         >
@@ -982,14 +1035,14 @@ export function AllergiesPanel({
               />
             </div>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="299:2574"
             >
               Allergy documented in patient record
             </span>
           </div>
           <span
-            className="font-medium text-[12px] text-[#078bde] leading-normal font-sans"
+            className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans"
             data-node-id="299:2575"
           >
             Status: Active
@@ -999,7 +1052,7 @@ export function AllergiesPanel({
 
       {/* Card 2: Dust Mites matching Figma Node 299:2577 */}
       <div
-        className="bg-white border border-[rgba(191,199,211,0.7)] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         data-node-id="299:2577"
         data-name="Clinical record"
       >
@@ -1012,13 +1065,13 @@ export function AllergiesPanel({
 
         {/* Record Heading */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
           data-node-id="299:2578"
           data-name="Record heading"
         >
           <div className="content-stretch flex gap-[14px] items-start relative shrink-0" data-node-id="299:2582">
             <div
-              className="bg-[#d0e4ff] content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+              className="bg-[#d0e4ff] dark:bg-[#078bde]/20 content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
               data-node-id="299:2579"
               data-name="Category icon"
             >
@@ -1036,13 +1089,13 @@ export function AllergiesPanel({
             <div className="content-stretch flex flex-col gap-[4px] items-start relative" data-node-id="299:2583">
               <div className="content-stretch flex flex-wrap gap-[12px] items-center relative">
                 <h3
-                  className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+                  className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="299:2584"
                 >
                   Dust Mites
                 </h3>
                 <div
-                  className="bg-[#b3ebff] content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+                  className="bg-[#b3ebff] dark:bg-cyan-950/60 content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
                   data-node-id="299:2585"
                   data-name="Status"
                 >
@@ -1050,7 +1103,7 @@ export function AllergiesPanel({
                     className="bg-[#00657a] relative rounded-full shrink-0 size-[6px]"
                   />
                   <span
-                    className="font-medium text-[#00657a] text-[12px] whitespace-nowrap leading-normal font-sans"
+                    className="font-medium text-[#00657a] dark:text-cyan-300 text-[12px] whitespace-nowrap leading-normal font-sans"
                     data-node-id="299:2586"
                   >
                     Mild respiratory
@@ -1058,7 +1111,7 @@ export function AllergiesPanel({
                 </div>
               </div>
               <p
-                className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+                className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
                 data-node-id="299:2587"
               >
                 Environmental allergy • Associated with intermittent asthma
@@ -1071,7 +1124,7 @@ export function AllergiesPanel({
             <button
               type="button"
               onClick={() => onEditClick?.("Dust Mites")}
-              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:2588"
               data-name="Edit record"
               title="Edit Allergy"
@@ -1083,14 +1136,14 @@ export function AllergiesPanel({
                   width={14}
                   height={14}
                   unoptimized
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
                 />
               </div>
             </button>
             <button
               type="button"
               onClick={() => onHistoryClick?.("Dust Mites")}
-              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:2589"
               data-name="Record history"
               title="View History"
@@ -1102,7 +1155,7 @@ export function AllergiesPanel({
                   width={14}
                   height={14}
                   unoptimized
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
                 />
               </div>
             </button>
@@ -1117,24 +1170,24 @@ export function AllergiesPanel({
         >
           {/* Reaction Type Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
             data-node-id="299:2591"
             data-name="Medical detail"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:2592"
             >
               REACTION TYPE
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="299:2593"
             >
               Sneezing &amp; respiratory irritation
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans pt-[2px]"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans pt-[2px]"
               data-node-id="299:2594"
             >
               May trigger wheezing with dust exposure.
@@ -1143,24 +1196,24 @@ export function AllergiesPanel({
 
           {/* Precautions Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
             data-node-id="299:2595"
             data-name="Medical detail"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:2596"
             >
               PRECAUTIONS
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="299:2597"
             >
               Reduce dust exposure
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans pt-[2px]"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans pt-[2px]"
               data-node-id="299:2598"
             >
               Use allergen-proof bedding; follow the existing asthma relief plan.
@@ -1170,7 +1223,7 @@ export function AllergiesPanel({
 
         {/* Escalation Guidance matching Node 299:2599 */}
         <p
-          className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+          className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
           data-node-id="299:2599"
         >
           Seek urgent care for severe wheezing or breathing difficulty not relieved by the prescribed inhaler.
@@ -1178,7 +1231,7 @@ export function AllergiesPanel({
 
         {/* Card Footer matching Node 299:2600 */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2"
           data-node-id="299:2600"
           data-name="Record footer"
         >
@@ -1194,31 +1247,39 @@ export function AllergiesPanel({
               />
             </div>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="299:2604"
             >
               Recorded with respiratory care history
             </span>
           </div>
           <span
-            className="font-medium text-[12px] text-[#078bde] leading-normal font-sans"
+            className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans"
             data-node-id="299:2605"
           >
             Status: Active
           </span>
         </div>
       </div>
+        </>
+      )}
+
+      {!isDemo && customItems.length === 0 && (
+        <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#bfc7d3] dark:border-[#292b2f] rounded-[8px] p-[24px] w-full text-center text-sm text-[#41474f] dark:text-[#bacfd7]">
+          No allergies logged yet in your backend medical profile. Click &ldquo;Add Allergy&rdquo; to document an allergy.
+        </div>
+      )}
 
       {/* Dynamic Additional Items */}
       {customItems.map((item) => (
         <div
           key={item.id || item.name}
-          className="bg-white border border-[rgba(191,199,211,0.7)] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+          className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         >
           <div className="absolute bg-[#078bde] h-[4px] left-0 right-0 top-0" />
-          <div className="border-[rgba(191,199,211,0.3)] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full">
+          <div className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full">
             <div className="content-stretch flex gap-[14px] items-start relative shrink-0">
-              <div className="bg-[rgba(255,218,214,0.3)] content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]">
+              <div className="bg-[rgba(255,218,214,0.3)] dark:bg-rose-950/60 content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]">
                 <div className="relative shrink-0 size-[14px]">
                   <Image
                     src="/assets/medical-info/subcat-allergy.svg"
@@ -1232,17 +1293,17 @@ export function AllergiesPanel({
               </div>
               <div className="content-stretch flex flex-col gap-[4px] items-start relative">
                 <div className="content-stretch flex flex-wrap gap-[12px] items-center relative">
-                  <h3 className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal font-sans">
+                  <h3 className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans">
                     {item.name}
                   </h3>
-                  <div className="bg-[#ffe8e6] content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0">
+                  <div className="bg-[#ffe8e6] dark:bg-rose-950/60 content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0">
                     <div className="bg-[#ba1a1a] relative rounded-full shrink-0 size-[6px]" />
-                    <span className="font-medium text-[#ba1a1a] text-[12px] whitespace-nowrap leading-normal font-sans">
+                    <span className="font-medium text-[#ba1a1a] dark:text-rose-300 text-[12px] whitespace-nowrap leading-normal font-sans">
                       {item.severity || "Documented"}
                     </span>
                   </div>
                 </div>
-                <p className="font-normal text-[12px] text-[#41474f] leading-normal font-sans">
+                <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                   Clinical allergy record • {item.date || "Active"}
                 </p>
               </div>
@@ -1250,25 +1311,25 @@ export function AllergiesPanel({
           </div>
 
           <div className="content-stretch grid grid-cols-1 md:grid-cols-2 gap-[16px] items-start justify-center relative shrink-0 w-full">
-            <div className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
-              <span className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider">
+            <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
+              <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
                 REACTION TYPE
               </span>
-              <span className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans">
+              <span className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans">
                 {item.reactionType || "Documented sensitivity"}
               </span>
             </div>
-            <div className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
-              <span className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider">
+            <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
+              <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
                 PRECAUTIONS
               </span>
-              <span className="font-normal text-[12px] text-[#41474f] leading-normal font-sans">
+              <span className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                 {item.precautions || "Strict avoidance recommended"}
               </span>
             </div>
           </div>
 
-          <div className="border-[rgba(191,199,211,0.3)] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2">
+          <div className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2">
             <div className="content-stretch flex gap-[6px] items-center relative shrink-0">
               <div className="relative shrink-0 size-[13px]">
                 <Image
@@ -1280,11 +1341,11 @@ export function AllergiesPanel({
                   className="absolute block inset-0 max-w-none size-full"
                 />
               </div>
-              <span className="font-normal text-[12px] text-[#41474f] leading-normal font-sans">
+              <span className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                 Allergy documented in patient record
               </span>
             </div>
-            <span className="font-medium text-[12px] text-[#078bde] leading-normal font-sans">
+            <span className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans">
               Status: Active
             </span>
           </div>
@@ -1296,6 +1357,7 @@ export function AllergiesPanel({
 
 interface MedicationsPanelProps {
   readonly medications?: UIPatientProfile["currentMedications"];
+  readonly isDemo?: boolean;
   readonly onAddClick: () => void;
   readonly onEditClick?: (medicationName: string) => void;
   readonly onHistoryClick?: (medicationName: string) => void;
@@ -1303,15 +1365,18 @@ interface MedicationsPanelProps {
 
 export function MedicationsPanel({
   medications,
+  isDemo = false,
   onAddClick,
   onEditClick,
 }: MedicationsPanelProps) {
   const list = medications ?? [];
-  const displayCount = Math.max(list.length, 2);
+  const displayCount = isDemo ? Math.max(list.length, 2) : list.length;
 
-  const customItems = list.filter(
-    (item) => item.name && item.name !== "Lisinopril" && item.name !== "Ventolin Inhaler"
-  );
+  const customItems = isDemo
+    ? list.filter(
+        (item) => item.name && item.name !== "Lisinopril" && item.name !== "Ventolin Inhaler"
+      )
+    : list;
 
   return (
     <div
@@ -1337,18 +1402,18 @@ export function MedicationsPanel({
             data-name="Container"
           >
             <h2
-              className="font-bold text-[22px] text-[#01091e] leading-normal font-sans"
+              className="font-bold text-[22px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
               data-node-id="567:2353"
             >
               Current Medications
             </h2>
             <div
-              className="bg-[#e2eff6] content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+              className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
               data-node-id="567:2354"
               data-name="Overlay"
             >
               <span
-                className="font-semibold text-[#078bde] text-[12px] whitespace-nowrap leading-normal font-sans"
+                className="font-semibold text-[#078bde] dark:text-[#34d8e1] text-[12px] whitespace-nowrap leading-normal font-sans"
                 data-node-id="567:2355"
               >
                 {displayCount} Active
@@ -1356,7 +1421,7 @@ export function MedicationsPanel({
             </div>
           </div>
           <p
-            className="font-normal text-[13px] text-[#41474f] leading-normal font-sans"
+            className="font-normal text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="567:2357"
           >
             Current prescriptions, dosage schedules, automated dispensing telemetry, and administration instructions.
@@ -1366,7 +1431,7 @@ export function MedicationsPanel({
         <button
           type="button"
           onClick={onAddClick}
-          className="border border-[#bfc7d3] border-solid content-stretch flex gap-[6px] items-center overflow-hidden px-[12px] py-[6px] relative rounded-[4px] shrink-0 bg-white hover:bg-slate-50 transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
+          className="border border-[#bfc7d3] dark:border-[#292b2f] border-solid content-stretch flex gap-[6px] items-center overflow-hidden px-[12px] py-[6px] relative rounded-[4px] shrink-0 bg-white dark:bg-[#3f4042] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
           data-node-id="567:2358"
           data-name="Button"
         >
@@ -1377,11 +1442,11 @@ export function MedicationsPanel({
               width={12}
               height={12}
               unoptimized
-              className="absolute block inset-0 max-w-none size-full"
+              className="absolute block inset-0 max-w-none size-full dark:invert"
             />
           </div>
           <span
-            className="font-bold text-[13px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+            className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
             data-node-id="567:2361"
           >
             Add Medication
@@ -1389,21 +1454,23 @@ export function MedicationsPanel({
         </button>
       </div>
 
+      {isDemo && (
+        <>
       {/* Card 1: Lisinopril matching Figma Node 567:2362 */}
       <div
-        className="bg-white border border-[rgba(191,199,211,0.7)] border-solid content-stretch flex flex-col gap-[16px] items-start p-[20px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[16px] items-start p-[20px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         data-node-id="567:2362"
         data-name="Article - MEDICATION CARD 1: Lisinopril (Long-Term Maintenance)"
       >
         {/* Card Header matching Node 567:2364 */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
           data-node-id="567:2364"
           data-name="Card Header"
         >
           <div className="content-stretch flex gap-[12px] items-start relative shrink-0" data-node-id="567:2365">
             <div
-              className="bg-[#dae2ff] content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+              className="bg-[#dae2ff] dark:bg-[#078bde]/20 content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
               data-node-id="567:2367"
               data-name="Category icon"
             >
@@ -1421,13 +1488,13 @@ export function MedicationsPanel({
             <div className="content-stretch flex flex-col gap-[3px] items-start relative" data-node-id="567:2369">
               <div className="content-stretch flex flex-wrap gap-[10px] items-center relative" data-node-id="567:2370">
                 <h3
-                  className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+                  className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="567:2372"
                 >
                   Lisinopril
                 </h3>
                 <div
-                  className="bg-[#e2eff6] content-stretch flex gap-[6px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+                  className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex gap-[6px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
                   data-node-id="567:2373"
                   data-name="Long-Term Maintenance Indicator"
                 >
@@ -1436,7 +1503,7 @@ export function MedicationsPanel({
                     data-node-id="567:2374"
                   />
                   <span
-                    className="font-medium text-[#00609b] text-[12px] whitespace-nowrap leading-normal font-sans"
+                    className="font-medium text-[#00609b] dark:text-[#7cc1f3] text-[12px] whitespace-nowrap leading-normal font-sans"
                     data-node-id="567:2375"
                   >
                     Active prescription • Long-Term Maintenance
@@ -1444,7 +1511,7 @@ export function MedicationsPanel({
                 </div>
               </div>
               <p
-                className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+                className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
                 data-node-id="567:2377"
               >
                 Mild hypertension • Oral medication
@@ -1456,7 +1523,7 @@ export function MedicationsPanel({
           <button
             type="button"
             onClick={() => onEditClick?.("Lisinopril")}
-            className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
             data-node-id="567:2379"
             data-name="Button - Edit prescription"
             title="Edit Prescription"
@@ -1468,7 +1535,7 @@ export function MedicationsPanel({
                 width={14}
                 height={14}
                 unoptimized
-                className="absolute block inset-0 max-w-none size-full"
+                className="absolute block inset-0 max-w-none size-full dark:invert"
               />
             </div>
           </button>
@@ -1482,24 +1549,24 @@ export function MedicationsPanel({
         >
           {/* Prescribed Dosage Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]"
             data-node-id="567:2383"
             data-name="Background+Border"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="567:2385"
             >
               PRESCRIBED DOSAGE
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="567:2387"
             >
               10 mg tablet
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="567:2389"
             >
               1 tablet per dose
@@ -1508,24 +1575,24 @@ export function MedicationsPanel({
 
           {/* Frequency Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]"
             data-node-id="567:2390"
             data-name="Background+Border"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="567:2392"
             >
               FREQUENCY
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="567:2394"
             >
               Once daily • Morning
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="567:2396"
             >
               Daily maintenance therapy
@@ -1535,24 +1602,24 @@ export function MedicationsPanel({
 
         {/* Administration Instructions Box matching Node 567:2397 */}
         <div
-          className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[13px] relative rounded-[8px] shrink-0 w-full"
+          className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[13px] relative rounded-[8px] shrink-0 w-full"
           data-node-id="567:2397"
           data-name="Administration Instructions Box"
         >
           <span
-            className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+            className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
             data-node-id="567:2399"
           >
             ADMINISTRATION INSTRUCTIONS
           </span>
           <h4
-            className="font-bold text-[13px] text-[#01091e] leading-normal font-sans"
+            className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
             data-node-id="567:2401"
           >
             Take 1 tablet daily with a meal.
           </h4>
           <p
-            className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+            className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="567:2403"
           >
             Continue home blood pressure monitoring as recorded in the care plan.
@@ -1561,7 +1628,7 @@ export function MedicationsPanel({
 
         {/* Card Footer: Verification & Automated Dispensing Sync matching Node 567:2404 */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-t border-solid content-stretch flex items-center justify-between pt-[12px] relative shrink-0 w-full gap-2"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-t border-solid content-stretch flex items-center justify-between pt-[12px] relative shrink-0 w-full gap-2"
           data-node-id="567:2404"
           data-name="Card Footer: Verification & Automated Dispensing Sync"
         >
@@ -1576,14 +1643,14 @@ export function MedicationsPanel({
                 className="absolute block inset-0 max-w-none size-full"
               />
             </div>
-            <p className="font-normal text-[12px] text-[#41474f] leading-normal font-sans truncate">
+            <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans truncate">
               <span>Assigned therapy: </span>
-              <span className="font-semibold text-[#01091e]">Dr. Sherif Mansour</span>
+              <span className="font-semibold text-[#01091e] dark:text-[#fbfeff]">Dr. Sherif Mansour</span>
               <span> • Dispensed: El-Ezaby Pharmacy (Synced)</span>
             </p>
           </div>
           <span
-            className="font-medium text-[12px] text-[#078bde] leading-normal font-sans shrink-0"
+            className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans shrink-0"
             data-node-id="567:2415"
           >
             Prescription: Ongoing • Auto-Renewing
@@ -1593,19 +1660,19 @@ export function MedicationsPanel({
 
       {/* Card 2: Ventolin Inhaler matching Figma Node 567:2416 */}
       <div
-        className="bg-white border border-[rgba(191,199,211,0.7)] border-solid content-stretch flex flex-col gap-[16px] items-start p-[20px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[16px] items-start p-[20px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         data-node-id="567:2416"
         data-name="Article - MEDICATION CARD 2: Ventolin Inhaler (PRN / As-Needed Course)"
       >
         {/* Card Header */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
           data-node-id="567:2418"
           data-name="Card Header"
         >
           <div className="content-stretch flex gap-[12px] items-start relative shrink-0" data-node-id="567:2419">
             <div
-              className="bg-[#dae2ff] content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+              className="bg-[#dae2ff] dark:bg-[#078bde]/20 content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
               data-node-id="567:2420"
               data-name="Category icon"
             >
@@ -1623,13 +1690,13 @@ export function MedicationsPanel({
             <div className="content-stretch flex flex-col gap-[3px] items-start relative" data-node-id="567:2422">
               <div className="content-stretch flex flex-wrap gap-[10px] items-center relative" data-node-id="567:2423">
                 <h3
-                  className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+                  className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="567:2425"
                 >
                   Ventolin Inhaler
                 </h3>
                 <div
-                  className="bg-[#e6f4ea] content-stretch flex gap-[6px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+                  className="bg-[#e6f4ea] dark:bg-emerald-950/60 content-stretch flex gap-[6px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
                   data-node-id="567:2426"
                   data-name="Overlay"
                 >
@@ -1638,7 +1705,7 @@ export function MedicationsPanel({
                     data-node-id="567:2427"
                   />
                   <span
-                    className="font-medium text-[#137333] text-[12px] whitespace-nowrap leading-normal font-sans"
+                    className="font-medium text-[#137333] dark:text-emerald-300 text-[12px] whitespace-nowrap leading-normal font-sans"
                     data-node-id="567:2428"
                   >
                     Active • PRN (As Needed)
@@ -1646,7 +1713,7 @@ export function MedicationsPanel({
                 </div>
               </div>
               <p
-                className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+                className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
                 data-node-id="567:2430"
               >
                 Mild intermittent asthma • Inhaled salbutamol
@@ -1658,7 +1725,7 @@ export function MedicationsPanel({
           <button
             type="button"
             onClick={() => onEditClick?.("Ventolin Inhaler")}
-            className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
             data-node-id="567:2432"
             data-name="Button"
             title="Edit Prescription"
@@ -1670,7 +1737,7 @@ export function MedicationsPanel({
                 width={14}
                 height={14}
                 unoptimized
-                className="absolute block inset-0 max-w-none size-full"
+                className="absolute block inset-0 max-w-none size-full dark:invert"
               />
             </div>
           </button>
@@ -1683,23 +1750,23 @@ export function MedicationsPanel({
         >
           {/* Prescribed Dosage Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]"
             data-node-id="567:2437"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="567:2439"
             >
               PRESCRIBED DOSAGE
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="567:2441"
             >
               100 mcg per puff
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="567:2443"
             >
               2 puffs per dose
@@ -1708,23 +1775,23 @@ export function MedicationsPanel({
 
           {/* Frequency Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]"
             data-node-id="567:2444"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="567:2446"
             >
               FREQUENCY
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="567:2448"
             >
               PRN • As needed
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="567:2450"
             >
               Relief inhaler; not scheduled daily
@@ -1734,23 +1801,23 @@ export function MedicationsPanel({
 
         {/* Administration Instructions Box */}
         <div
-          className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[13px] relative rounded-[8px] shrink-0 w-full"
+          className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[13px] relative rounded-[8px] shrink-0 w-full"
           data-node-id="567:2451"
         >
           <span
-            className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+            className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
             data-node-id="567:2453"
           >
             ADMINISTRATION INSTRUCTIONS
           </span>
           <h4
-            className="font-bold text-[13px] text-[#01091e] leading-normal font-sans"
+            className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
             data-node-id="567:2455"
           >
             2 puffs as needed for wheezing or prior to heavy exercise.
           </h4>
           <p
-            className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+            className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="567:2457"
           >
             Follow the asthma action plan. Seek urgent care if breathing difficulty persists.
@@ -1759,7 +1826,7 @@ export function MedicationsPanel({
 
         {/* Card Footer */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-t border-solid content-stretch flex items-center justify-between pt-[12px] relative shrink-0 w-full gap-4"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-t border-solid content-stretch flex items-center justify-between pt-[12px] relative shrink-0 w-full gap-4"
           data-node-id="567:2457"
           data-name="Card Footer: Verification & Automated Dispensing Sync"
         >
@@ -1774,30 +1841,38 @@ export function MedicationsPanel({
                 className="absolute block inset-0 max-w-none size-full"
               />
             </div>
-            <p className="font-normal text-[12px] text-[#41474f] leading-normal font-sans">
+            <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
               <span>Verified through respiratory care record</span>
-              <span className="mx-1 text-[#707883]">•</span>
+              <span className="mx-1 text-[#707883] dark:text-[#8b8b8b]">•</span>
               <span>Dispensed: Al-Borg Pharmacy Network</span>
             </p>
           </div>
           <span
-            className="font-medium text-[12px] text-[#078bde] leading-normal font-sans shrink-0 whitespace-nowrap"
+            className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans shrink-0 whitespace-nowrap"
             data-node-id="567:2468"
           >
             Prescription: Ongoing (Active through Dec2026)
           </span>
         </div>
       </div>
+        </>
+      )}
+
+      {!isDemo && customItems.length === 0 && (
+        <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#bfc7d3] dark:border-[#292b2f] rounded-[8px] p-[24px] w-full text-center text-sm text-[#41474f] dark:text-[#bacfd7]">
+          No current medications recorded yet. Click &ldquo;Add Medication&rdquo; to add an active medication.
+        </div>
+      )}
 
       {/* Dynamic Additional Items */}
       {customItems.map((item) => (
         <div
           key={item.id || item.name}
-          className="bg-white border border-[rgba(191,199,211,0.7)] border-solid content-stretch flex flex-col gap-[16px] items-start p-[20px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+          className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[16px] items-start p-[20px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         >
-          <div className="border-[rgba(191,199,211,0.3)] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full">
+          <div className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full">
             <div className="content-stretch flex gap-[12px] items-start relative shrink-0">
-              <div className="bg-[#dae2ff] content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]">
+              <div className="bg-[#dae2ff] dark:bg-[#078bde]/20 content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]">
                 <div className="relative shrink-0 size-[15px]">
                   <Image
                     src="/assets/medical-info/subcat-medication.svg"
@@ -1811,17 +1886,17 @@ export function MedicationsPanel({
               </div>
               <div className="content-stretch flex flex-col gap-[3px] items-start relative">
                 <div className="content-stretch flex flex-wrap gap-[10px] items-center relative">
-                  <h3 className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal font-sans">
+                  <h3 className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans">
                     {item.name}
                   </h3>
-                  <div className="bg-[#e2eff6] content-stretch flex gap-[6px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0">
+                  <div className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex gap-[6px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0">
                     <div className="bg-[#00609b] relative rounded-full shrink-0 size-[6px]" />
-                    <span className="font-medium text-[#00609b] text-[12px] whitespace-nowrap leading-normal font-sans">
+                    <span className="font-medium text-[#00609b] dark:text-[#7cc1f3] text-[12px] whitespace-nowrap leading-normal font-sans">
                       {item.status || "Active"}
                     </span>
                   </div>
                 </div>
-                <p className="font-normal text-[12px] text-[#41474f] leading-normal font-sans">
+                <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                   Assigned by: {item.assignedBy || "Physician"} • Date: {item.date || "Recorded"}
                 </p>
               </div>
@@ -1829,36 +1904,36 @@ export function MedicationsPanel({
           </div>
 
           <div className="content-stretch grid grid-cols-1 md:grid-cols-2 gap-[14px] items-start justify-center relative shrink-0 w-full">
-            <div className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]">
-              <span className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider">
+            <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]">
+              <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
                 PRESCRIBED DOSAGE
               </span>
-              <span className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans">
+              <span className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans">
                 {item.dosage || "Standard Dose"}
               </span>
             </div>
-            <div className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]">
-              <span className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider">
+            <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]">
+              <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
                 FREQUENCY
               </span>
-              <span className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans">
+              <span className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans">
                 {item.frequency || "As prescribed"}
               </span>
             </div>
           </div>
 
           {item.instructions && (
-            <div className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[13px] relative rounded-[8px] shrink-0 w-full">
-              <span className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider">
+            <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[13px] relative rounded-[8px] shrink-0 w-full">
+              <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
                 ADMINISTRATION INSTRUCTIONS
               </span>
-              <p className="font-normal text-[12px] text-[#41474f] leading-normal font-sans">
+              <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                 {item.instructions}
               </p>
             </div>
           )}
 
-          <div className="border-[rgba(191,199,211,0.3)] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2">
+          <div className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2">
             <div className="content-stretch flex gap-[6px] items-center relative shrink-0">
               <div className="relative shrink-0 size-[13px]">
                 <Image
@@ -1870,11 +1945,11 @@ export function MedicationsPanel({
                   className="absolute block inset-0 max-w-none size-full"
                 />
               </div>
-              <span className="font-normal text-[12px] text-[#41474f] leading-normal font-sans">
+              <span className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                 Verified through patient prescription registry
               </span>
             </div>
-            <span className="font-medium text-[12px] text-[#078bde] leading-normal font-sans">
+            <span className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans">
               Prescription: Active
             </span>
           </div>
@@ -1886,6 +1961,7 @@ export function MedicationsPanel({
 
 interface SurgeriesPanelProps {
   readonly surgeries?: UIPatientProfile["previousSurgicalProcedures"];
+  readonly isDemo?: boolean;
   readonly onAddClick: () => void;
   readonly onEditClick?: (surgeryName: string) => void;
   readonly onHistoryClick?: (surgeryName: string) => void;
@@ -1893,16 +1969,19 @@ interface SurgeriesPanelProps {
 
 export function SurgeriesPanel({
   surgeries,
+  isDemo = false,
   onAddClick,
   onEditClick,
   onHistoryClick,
 }: SurgeriesPanelProps) {
   const list = surgeries ?? [];
-  const displayCount = Math.max(list.length, 1);
+  const displayCount = isDemo ? Math.max(list.length, 1) : list.length;
 
-  const customItems = list.filter(
-    (item) => item.name && !item.name.includes("Appendectomy")
-  );
+  const customItems = isDemo
+    ? list.filter(
+        (item) => item.name && !item.name.includes("Appendectomy")
+      )
+    : list;
 
   return (
     <div
@@ -1928,18 +2007,18 @@ export function SurgeriesPanel({
             data-name="Category title"
           >
             <h2
-              className="font-bold text-[22px] text-[#01091e] leading-normal font-sans"
+              className="font-bold text-[22px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
               data-node-id="299:3145"
             >
               Previous Surgeries
             </h2>
             <div
-              className="bg-[#e2eff6] content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+              className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
               data-node-id="299:3146"
               data-name="Record count"
             >
               <span
-                className="font-semibold text-[#078bde] text-[12px] whitespace-nowrap leading-normal font-sans"
+                className="font-semibold text-[#078bde] dark:text-[#34d8e1] text-[12px] whitespace-nowrap leading-normal font-sans"
                 data-node-id="299:3147"
               >
                 {displayCount} Recorded
@@ -1947,7 +2026,7 @@ export function SurgeriesPanel({
             </div>
           </div>
           <p
-            className="font-normal text-[13px] text-[#41474f] leading-normal font-sans"
+            className="font-normal text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="299:3148"
           >
             Surgical history, treating facilities, and documented recovery information.
@@ -1957,7 +2036,7 @@ export function SurgeriesPanel({
         <button
           type="button"
           onClick={onAddClick}
-          className="border border-[#bfc7d3] border-solid content-stretch flex gap-[6px] items-center overflow-hidden px-[12px] py-[6px] relative rounded-[4px] shrink-0 bg-white hover:bg-slate-50 transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
+          className="border border-[#bfc7d3] dark:border-[#292b2f] border-solid content-stretch flex gap-[6px] items-center overflow-hidden px-[12px] py-[6px] relative rounded-[4px] shrink-0 bg-white dark:bg-[#3f4042] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
           data-node-id="299:3149"
           data-name="Category action"
         >
@@ -1968,11 +2047,11 @@ export function SurgeriesPanel({
               width={12}
               height={12}
               unoptimized
-              className="absolute block inset-0 max-w-none size-full"
+              className="absolute block inset-0 max-w-none size-full dark:invert"
             />
           </div>
           <span
-            className="font-bold text-[13px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+            className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
             data-node-id="299:3152"
           >
             Add Surgery
@@ -1980,9 +2059,11 @@ export function SurgeriesPanel({
         </button>
       </div>
 
+      {isDemo && (
+        <>
       {/* Card 1: Appendectomy matching Figma Node 299:3153 */}
       <div
-        className="bg-white border border-[rgba(191,199,211,0.7)] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         data-node-id="299:3153"
         data-name="Clinical record"
       >
@@ -1995,13 +2076,13 @@ export function SurgeriesPanel({
 
         {/* Record Heading matching Node 299:3154 */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full"
           data-node-id="299:3154"
           data-name="Record heading"
         >
           <div className="content-stretch flex gap-[14px] items-start relative shrink-0" data-node-id="299:3157">
             <div
-              className="bg-[#d0e4ff] content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
+              className="bg-[#d0e4ff] dark:bg-[#078bde]/20 content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]"
               data-node-id="299:3155"
               data-name="Category icon"
             >
@@ -2019,13 +2100,13 @@ export function SurgeriesPanel({
             <div className="content-stretch flex flex-col gap-[4px] items-start relative" data-node-id="299:3158">
               <div className="content-stretch flex flex-wrap gap-[12px] items-center relative">
                 <h3
-                  className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal font-sans"
+                  className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="299:3159"
                 >
                   Appendectomy
                 </h3>
                 <div
-                  className="bg-[#b3ebff] content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
+                  className="bg-[#b3ebff] dark:bg-cyan-950/60 content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
                   data-node-id="299:3160"
                   data-name="Status"
                 >
@@ -2033,7 +2114,7 @@ export function SurgeriesPanel({
                     className="bg-[#00657a] relative rounded-full shrink-0 size-[6px]"
                   />
                   <span
-                    className="font-medium text-[#00657a] text-[12px] whitespace-nowrap leading-normal font-sans"
+                    className="font-medium text-[#00657a] dark:text-cyan-300 text-[12px] whitespace-nowrap leading-normal font-sans"
                     data-node-id="299:3161"
                   >
                     Fully recovered
@@ -2041,7 +2122,7 @@ export function SurgeriesPanel({
                 </div>
               </div>
               <p
-                className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+                className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
                 data-node-id="299:3162"
               >
                 Procedure date: 18 Jun 2018 • Laparoscopic surgery
@@ -2054,7 +2135,7 @@ export function SurgeriesPanel({
             <button
               type="button"
               onClick={() => onEditClick?.("Appendectomy")}
-              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:3163"
               data-name="Edit record"
               title="Edit Surgery"
@@ -2066,14 +2147,14 @@ export function SurgeriesPanel({
                   width={14}
                   height={14}
                   unoptimized
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
                 />
               </div>
             </button>
             <button
               type="button"
               onClick={() => onHistoryClick?.("Appendectomy")}
-              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:3164"
               data-name="Record history"
               title="View History"
@@ -2085,7 +2166,7 @@ export function SurgeriesPanel({
                   width={14}
                   height={14}
                   unoptimized
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
                 />
               </div>
             </button>
@@ -2100,24 +2181,24 @@ export function SurgeriesPanel({
         >
           {/* Hospital Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
             data-node-id="299:3166"
             data-name="Medical detail"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:3167"
             >
               HOSPITAL
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="299:3168"
             >
               Cairo University Hospitals
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans pt-[2px]"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans pt-[2px]"
               data-node-id="299:3169"
             >
               Cairo, Egypt • General Surgery
@@ -2126,24 +2207,24 @@ export function SurgeriesPanel({
 
           {/* Operating Surgeon Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
             data-node-id="299:3170"
             data-name="Medical detail"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:3171"
             >
               OPERATING SURGEON
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="299:3172"
             >
               Dr. Mohamed Adel
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans pt-[2px]"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans pt-[2px]"
               data-node-id="299:3173"
             >
               Consultant General Surgeon
@@ -2159,24 +2240,24 @@ export function SurgeriesPanel({
         >
           {/* Reason for Surgery Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
             data-node-id="299:3175"
             data-name="Medical detail"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:3176"
             >
               REASON FOR SURGERY
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="299:3177"
             >
               Acute appendicitis
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans pt-[2px]"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans pt-[2px]"
               data-node-id="299:3178"
             >
               Appendix removed laparoscopically.
@@ -2185,24 +2266,24 @@ export function SurgeriesPanel({
 
           {/* Recovery Status Box */}
           <div
-            className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
+            className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]"
             data-node-id="299:3179"
             data-name="Medical detail"
           >
             <span
-              className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+              className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:3180"
             >
               RECOVERY STATUS
             </span>
             <span
-              className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans"
+              className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
               data-node-id="299:3181"
             >
               Complete • No complications
             </span>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans pt-[2px]"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans pt-[2px]"
               data-node-id="299:3182"
             >
               Returned to normal daily activities.
@@ -2212,24 +2293,24 @@ export function SurgeriesPanel({
 
         {/* Follow-up Information Box matching Node 299:3183 */}
         <div
-          className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px] shrink-0 w-full"
+          className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px] shrink-0 w-full"
           data-node-id="299:3183"
           data-name="Medical detail"
         >
           <span
-            className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider"
+            className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
             data-node-id="299:3184"
           >
             FOLLOW-UP INFORMATION
           </span>
           <span
-            className="font-bold text-[13px] text-[#01091e] w-full leading-normal font-sans"
+            className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
             data-node-id="299:3185"
           >
             Post-operative review completed
           </span>
           <p
-            className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+            className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="299:3186"
           >
             Wounds healed. No ongoing surgical treatment or additional follow-up required for this procedure.
@@ -2238,7 +2319,7 @@ export function SurgeriesPanel({
 
         {/* Card Footer matching Node 299:3187 */}
         <div
-          className="border-[rgba(191,199,211,0.3)] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2"
+          className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2"
           data-node-id="299:3187"
           data-name="Record footer"
         >
@@ -2254,31 +2335,39 @@ export function SurgeriesPanel({
               />
             </div>
             <span
-              className="font-normal text-[12px] text-[#41474f] leading-normal font-sans"
+              className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="299:3191"
             >
               Surgical history recorded in patient record
             </span>
           </div>
           <span
-            className="font-medium text-[12px] text-[#078bde] leading-normal font-sans"
+            className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans"
             data-node-id="299:3192"
           >
             Recovery: Complete
           </span>
         </div>
       </div>
+        </>
+      )}
+
+      {!isDemo && customItems.length === 0 && (
+        <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#bfc7d3] dark:border-[#292b2f] rounded-[8px] p-[24px] w-full text-center text-sm text-[#41474f] dark:text-[#bacfd7]">
+          No previous surgical procedures recorded yet. Click &ldquo;Add Surgery&rdquo; to document a procedure.
+        </div>
+      )}
 
       {/* Dynamic Additional Items */}
       {customItems.map((item) => (
         <div
           key={item.id || item.name}
-          className="bg-white border border-[rgba(191,199,211,0.7)] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
+          className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[20px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         >
           <div className="absolute bg-[#078bde] h-[4px] left-0 right-0 top-0" />
-          <div className="border-[rgba(191,199,211,0.3)] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full">
+          <div className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid content-stretch flex items-start justify-between pb-[16px] relative shrink-0 w-full">
             <div className="content-stretch flex gap-[14px] items-start relative shrink-0">
-              <div className="bg-[#d0e4ff] content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]">
+              <div className="bg-[#d0e4ff] dark:bg-[#078bde]/20 content-stretch flex items-center justify-center relative rounded-[8px] shrink-0 size-[40px]">
                 <div className="relative shrink-0 size-[16px]">
                   <Image
                     src="/assets/medical-info/subcat-surgery.svg"
@@ -2292,17 +2381,17 @@ export function SurgeriesPanel({
               </div>
               <div className="content-stretch flex flex-col gap-[4px] items-start relative">
                 <div className="content-stretch flex flex-wrap gap-[12px] items-center relative">
-                  <h3 className="font-bold text-[18px] text-[#01091e] whitespace-nowrap leading-normal font-sans">
+                  <h3 className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans">
                     {item.name}
                   </h3>
-                  <div className="bg-[#b3ebff] content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0">
+                  <div className="bg-[#b3ebff] dark:bg-cyan-950/60 content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0">
                     <div className="bg-[#00657a] relative rounded-full shrink-0 size-[6px]" />
-                    <span className="font-medium text-[#00657a] text-[12px] whitespace-nowrap leading-normal font-sans">
+                    <span className="font-medium text-[#00657a] dark:text-cyan-300 text-[12px] whitespace-nowrap leading-normal font-sans">
                       {item.recoveryStatus || "Documented"}
                     </span>
                   </div>
                 </div>
-                <p className="font-normal text-[12px] text-[#41474f] leading-normal font-sans">
+                <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                   Procedure date: {item.date || "Past"} • Hospital: {item.hospital || "Recorded"}
                 </p>
               </div>
@@ -2310,25 +2399,25 @@ export function SurgeriesPanel({
           </div>
 
           <div className="content-stretch grid grid-cols-1 md:grid-cols-2 gap-[16px] items-start justify-center relative shrink-0 w-full">
-            <div className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
-              <span className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider">
+            <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
+              <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
                 SURGEON / TEAM
               </span>
-              <span className="font-bold text-[14px] text-[#01091e] w-full leading-normal font-sans">
+              <span className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans">
                 {item.surgeon || "Attending Surgical Team"}
               </span>
             </div>
-            <div className="bg-[#f1f3ff] border border-[rgba(191,199,211,0.4)] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
-              <span className="font-medium text-[11px] text-[#41474f] uppercase w-full leading-normal font-sans tracking-wider">
+            <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
+              <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
                 FOLLOW-UP STATUS
               </span>
-              <span className="font-normal text-[12px] text-[#41474f] leading-normal font-sans">
+              <span className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                 {item.followUpNotes || "Discharged without complications"}
               </span>
             </div>
           </div>
 
-          <div className="border-[rgba(191,199,211,0.3)] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2">
+          <div className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-t border-solid content-stretch flex flex-wrap items-center justify-between pt-[12px] relative shrink-0 w-full gap-2">
             <div className="content-stretch flex gap-[6px] items-center relative shrink-0">
               <div className="relative shrink-0 size-[13px]">
                 <Image
@@ -2340,11 +2429,11 @@ export function SurgeriesPanel({
                   className="absolute block inset-0 max-w-none size-full"
                 />
               </div>
-              <span className="font-normal text-[12px] text-[#41474f] leading-normal font-sans">
+              <span className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                 Surgical history recorded in patient record
               </span>
             </div>
-            <span className="font-medium text-[12px] text-[#078bde] leading-normal font-sans">
+            <span className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans">
               Recovery: {item.recoveryStatus || "Recorded"}
             </span>
           </div>

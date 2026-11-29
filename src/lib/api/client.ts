@@ -38,9 +38,151 @@ export function resolveApiBaseUrl(explicitUrl?: string): string {
 export const AUTH_TOKEN_KEY = "pulseid_auth_token";
 export const AUTH_ROLE_KEY = "pulseid_auth_role";
 export const AUTH_USER_ID_KEY = "pulseid_auth_user_id";
+export const AUTH_USER_NAME_KEY = "pulseid_auth_user_name";
+export const APP_MODE_KEY = "pulseid_app_mode";
+export const DEMO_SESSION_KEY = "pulseid_demo_session";
+// TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+export const DEV_PREVIEW_SESSION_KEY = "pulseid_demo_dev_preview";
+export const AUTH_UNAUTHORIZED_EVENT = "pulseid:auth-unauthorized";
+
+export type AppMode = "demo" | "backend";
 
 // Legacy keys for cleanup
 const LEGACY_TOKEN_KEYS = ["pulseid_patient_token"];
+
+/**
+ * Purges all isolated demo session and fixture keys from browser storage.
+ */
+export function purgeAllDemoSessionData(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith("pulseid_demo_")) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage unavailable
+  }
+}
+
+/**
+ * Purges cached per-user UI preferences and leftover registration wizard state
+ * so account switches never leak prior user flags.
+ */
+export function purgeUserSpecificCaches(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (
+        key &&
+        (key === "pulseid_patient_profile_completed" ||
+          key.startsWith("pulseid_patient_profile_completed:") ||
+          key.startsWith("pulseid_doctor_profile_") ||
+          key === "pulseid_register_phone" ||
+          key === "pulseid_register_role")
+      ) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage unavailable
+  }
+}
+
+/**
+ * Builds a user-scoped storage key for per-user preferences.
+ */
+export function getScopedStorageKey(baseKey: string, userId?: string | null): string {
+  const cleanId = userId?.trim();
+  return cleanId ? `${baseKey}:${cleanId}` : baseKey;
+}
+
+/**
+ * Returns explicit persisted application mode. Defaults strictly to "backend".
+ */
+export function getStoredAppMode(): AppMode {
+  if (typeof window === "undefined") return "backend";
+  try {
+    const token = TokenStorage.get();
+    if (token) return "backend";
+    const explicitMode = localStorage.getItem(APP_MODE_KEY);
+    if (explicitMode === "backend") return "backend";
+    if (explicitMode === "demo") {
+      const rawDemo = localStorage.getItem(DEMO_SESSION_KEY);
+      if (rawDemo) {
+        const parsed = JSON.parse(rawDemo) as { active?: boolean };
+        if (parsed?.active) return "demo";
+      }
+      // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+      if (process.env.NODE_ENV === "development") {
+        const rawPreview = localStorage.getItem(DEV_PREVIEW_SESSION_KEY);
+        if (rawPreview) {
+          const parsedPreview = JSON.parse(rawPreview) as { active?: boolean };
+          if (parsedPreview?.active) return "demo";
+        }
+      }
+      return "backend";
+    }
+    // Backwards-compatible check when an explicit demo session object is stored without token
+    const rawDemo = localStorage.getItem(DEMO_SESSION_KEY);
+    if (rawDemo) {
+      const parsed = JSON.parse(rawDemo) as { active?: boolean };
+      if (parsed?.active) return "demo";
+    }
+    // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+    if (process.env.NODE_ENV === "development") {
+      const rawPreview = localStorage.getItem(DEV_PREVIEW_SESSION_KEY);
+      if (rawPreview) {
+        const parsedPreview = JSON.parse(rawPreview) as { active?: boolean };
+        if (parsedPreview?.active) return "demo";
+      }
+    }
+  } catch {
+    // Ignore storage/parse errors and default to backend mode
+  }
+  return "backend";
+}
+
+export function setStoredAppMode(mode: AppMode): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(APP_MODE_KEY, mode);
+    if (mode === "backend") {
+      purgeAllDemoSessionData();
+    }
+  } catch {
+    // Storage unavailable
+  }
+}
+
+export function isDemoModeActive(): boolean {
+  return getStoredAppMode() === "demo";
+}
+
+// TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+export function isDevPreviewActive(): boolean {
+  if (process.env.NODE_ENV !== "development") return false;
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = localStorage.getItem(DEV_PREVIEW_SESSION_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { active?: boolean };
+    return Boolean(parsed?.active && getStoredAppMode() === "demo");
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Token Storage Helper
@@ -80,6 +222,8 @@ export const TokenStorage = {
     try {
       if (token && !TokenStorage.isFakeToken(token)) {
         localStorage.setItem(AUTH_TOKEN_KEY, token);
+        localStorage.setItem(APP_MODE_KEY, "backend");
+        purgeAllDemoSessionData();
       } else {
         localStorage.removeItem(AUTH_TOKEN_KEY);
       }
@@ -98,6 +242,7 @@ export const TokenStorage = {
       localStorage.removeItem(AUTH_TOKEN_KEY);
       localStorage.removeItem(AUTH_ROLE_KEY);
       localStorage.removeItem(AUTH_USER_ID_KEY);
+      localStorage.removeItem(AUTH_USER_NAME_KEY);
       for (const legacyKey of LEGACY_TOKEN_KEYS) {
         localStorage.removeItem(legacyKey);
       }
@@ -218,15 +363,30 @@ export class ApiClient {
     body?: unknown,
     options: RequestOptions = {}
   ): Promise<ApiResponse<T>> {
+    // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+    // Prevent preview or offline demo sessions from calling protected backend APIs
+    if (!options.skipAuth && (isDevPreviewActive() || isDemoModeActive())) {
+      throw new ApiError({
+        message: "Blocked protected backend API call while in local preview mode.",
+        kind: "UNAUTHENTICATED",
+        statusCode: 401,
+      });
+    }
+
     const url = this.buildUrl(path);
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
     // Timeout & Cancellation
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    const onExternalAbort = () => controller.abort();
 
     if (options.signal) {
-      options.signal.addEventListener("abort", () => controller.abort());
+      if (options.signal.aborted) {
+        clearTimeout(timeoutId);
+        throw new DOMException("Aborted", "AbortError");
+      }
+      options.signal.addEventListener("abort", onExternalAbort, { once: true });
     }
 
     // Build Headers
@@ -276,6 +436,9 @@ export class ApiClient {
       clearTimeout(timeoutId);
 
       if (err instanceof DOMException && err.name === "AbortError") {
+        if (options.signal?.aborted) {
+          throw err;
+        }
         throw new ApiError({
           message: `Request timed out after ${timeoutMs}ms`,
           kind: "TIMEOUT_ERROR",
@@ -290,6 +453,9 @@ export class ApiClient {
       });
     } finally {
       clearTimeout(timeoutId);
+      if (options.signal) {
+        options.signal.removeEventListener("abort", onExternalAbort);
+      }
     }
 
     // Read Response Text
@@ -381,6 +547,13 @@ export class ApiClient {
 
     // Case 3: 401 Unauthenticated
     if (status === 401) {
+      if (!isDemoModeActive()) {
+        TokenStorage.clear();
+        setStoredAppMode("backend");
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent(AUTH_UNAUTHORIZED_EVENT));
+        }
+      }
       throw new ApiError({
         message: "Authentication required. Please sign in to continue.",
         kind: "UNAUTHENTICATED",

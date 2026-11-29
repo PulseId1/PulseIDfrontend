@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { ReferenceService } from "./reference-service";
 import { StatesDTO, CitysDTO, BloodTypeDTO } from "./types";
 import { DEMO_EGYPTIAN_STATES, DEMO_EGYPTIAN_CITIES } from "@/lib/demo/demo-data";
+
+export interface UseReferenceDataOptions {
+  mode?: "live" | "demo";
+}
 
 export interface UseReferenceDataReturn {
   // States
@@ -32,14 +36,19 @@ export interface UseReferenceDataReturn {
   refetchBloodTypes: () => Promise<void>;
 }
 
-export function useReferenceData(): UseReferenceDataReturn {
-  const [states, setStates] = useState<StatesDTO[]>([]);
-  const [isLoadingStates, setIsLoadingStates] = useState<boolean>(true);
+export function useReferenceData(
+  options: UseReferenceDataOptions = {}
+): UseReferenceDataReturn {
+  const mode = options.mode ?? "live";
+
+  const [states, setStates] = useState<StatesDTO[]>(() =>
+    mode === "demo" ? DEMO_EGYPTIAN_STATES : []
+  );
+  const [isLoadingStates, setIsLoadingStates] = useState<boolean>(mode === "live");
   const [statesError, setStatesError] = useState<string | null>(null);
 
   const [selectedStateId, setSelectedStateIdState] = useState<number | null>(null);
 
-  const [allCities, setAllCities] = useState<CitysDTO[]>([]);
   const [cities, setCities] = useState<CitysDTO[]>([]);
   const [isLoadingCities, setIsLoadingCities] = useState<boolean>(false);
   const [citiesError, setCitiesError] = useState<string | null>(null);
@@ -50,111 +59,211 @@ export function useReferenceData(): UseReferenceDataReturn {
   const [isLoadingBloodTypes, setIsLoadingBloodTypes] = useState<boolean>(false);
   const [bloodTypesError, setBloodTypesError] = useState<string | null>(null);
 
-  // Fetch States from API with local demo fallback
+  const selectedStateIdRef = useRef<number | null>(null);
+  const statesAbortRef = useRef<AbortController | null>(null);
+  const citiesAbortRef = useRef<AbortController | null>(null);
+  const citiesRequestSeqRef = useRef<number>(0);
+  const citiesCacheRef = useRef<Map<number, CitysDTO[]>>(new Map());
+
+  // Fetch States from API (no demo fallback in live mode)
   const fetchStates = useCallback(async () => {
+    statesAbortRef.current?.abort();
+
+    if (mode === "demo") {
+      setStates(DEMO_EGYPTIAN_STATES);
+      setIsLoadingStates(false);
+      setStatesError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    statesAbortRef.current = controller;
     setIsLoadingStates(true);
     setStatesError(null);
-    try {
-      const data = await ReferenceService.getStates();
-      setStates(data && data.length > 0 ? data : DEMO_EGYPTIAN_STATES);
-    } catch {
-      setStates(DEMO_EGYPTIAN_STATES);
-    } finally {
-      setIsLoadingStates(false);
-    }
-  }, []);
 
-  // Fetch Cities from API with local demo fallback
-  const fetchCities = useCallback(async (stateId?: number | null) => {
-    setIsLoadingCities(true);
-    setCitiesError(null);
     try {
-      const data = await ReferenceService.getCities();
-      const dataset = data && data.length > 0 ? data : DEMO_EGYPTIAN_CITIES;
-      setAllCities(dataset);
-      if (stateId !== undefined && stateId !== null) {
-        setCities(dataset.filter((c) => c.stateId === stateId));
-      } else {
-        setCities(dataset);
+      const res = await ReferenceService.getStatesWithStatus({
+        signal: controller.signal,
+        allowDemoFallback: false,
+      });
+      if (!controller.signal.aborted) {
+        setStates(res.items);
       }
-    } catch {
-      setAllCities(DEMO_EGYPTIAN_CITIES);
-      if (stateId !== undefined && stateId !== null) {
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setStates([]);
+      setStatesError(
+        err instanceof Error ? err.message : "Failed to load states from backend."
+      );
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsLoadingStates(false);
+      }
+    }
+  }, [mode]);
+
+  // Fetch Cities for a specific stateId (no demo fallback in live mode)
+  const fetchCitiesForState = useCallback(
+    async (stateId: number | null, fetchOptions?: { force?: boolean }) => {
+      citiesAbortRef.current?.abort();
+      const seq = ++citiesRequestSeqRef.current;
+
+      if (stateId === null) {
+        setCities([]);
+        setIsLoadingCities(false);
+        setCitiesError(null);
+        return;
+      }
+
+      if (mode === "demo") {
         setCities(DEMO_EGYPTIAN_CITIES.filter((c) => c.stateId === stateId));
-      } else {
-        setCities(DEMO_EGYPTIAN_CITIES);
+        setIsLoadingCities(false);
+        setCitiesError(null);
+        return;
       }
-    } finally {
-      setIsLoadingCities(false);
-    }
-  }, []);
 
-  // Fetch Blood Types from API with local demo fallback
+      if (!fetchOptions?.force && citiesCacheRef.current.has(stateId)) {
+        const cached = citiesCacheRef.current.get(stateId) || [];
+        setCities(cached);
+        setIsLoadingCities(false);
+        setCitiesError(null);
+        return;
+      }
+
+      const controller = new AbortController();
+      citiesAbortRef.current = controller;
+      setIsLoadingCities(true);
+      setCitiesError(null);
+      setCities([]);
+
+      try {
+        const res = await ReferenceService.getCitiesWithStatus(stateId, {
+          signal: controller.signal,
+          allowDemoFallback: false,
+        });
+        if (
+          controller.signal.aborted ||
+          seq !== citiesRequestSeqRef.current ||
+          selectedStateIdRef.current !== stateId
+        ) {
+          return;
+        }
+        citiesCacheRef.current.set(stateId, res.items);
+        setCities(res.items);
+      } catch (err) {
+        if (controller.signal.aborted || seq !== citiesRequestSeqRef.current) {
+          return;
+        }
+        setCities([]);
+        setCitiesError(
+          err instanceof Error ? err.message : "Failed to load cities for this state."
+        );
+      } finally {
+        if (!controller.signal.aborted && seq === citiesRequestSeqRef.current) {
+          setIsLoadingCities(false);
+        }
+      }
+    },
+    [mode]
+  );
+
+  // Fetch Blood Types from API via ReferenceService.getBloodTypesWithStatus
   const fetchBloodTypes = useCallback(async () => {
     setIsLoadingBloodTypes(true);
     setBloodTypesError(null);
     try {
-      const data = await ReferenceService.getBloodTypes();
+      const res = await ReferenceService.getBloodTypesWithStatus();
       setBloodTypes(
-        data && data.length > 0 ? data : ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES
+        res.items && res.items.length > 0
+          ? res.items
+          : mode === "demo"
+          ? ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES
+          : []
       );
     } catch {
-      setBloodTypes(ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES);
+      setBloodTypes(mode === "demo" ? ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES : []);
     } finally {
       setIsLoadingBloodTypes(false);
     }
-  }, []);
+  }, [mode]);
 
-  // Initial load of states without synchronous setState in effect body
+  const [prevMode, setPrevMode] = useState<"live" | "demo">(mode);
+  if (prevMode !== mode) {
+    setPrevMode(mode);
+    setSelectedStateIdState(null);
+    setSelectedCityId(null);
+    setCities([]);
+    setCitiesError(null);
+    setStatesError(null);
+    setStates(mode === "demo" ? DEMO_EGYPTIAN_STATES : []);
+    setIsLoadingStates(mode === "live");
+    setIsLoadingCities(false);
+  }
+
+  // Reset refs/caches on mode change & load states asynchronously without synchronous setState in effect
   useEffect(() => {
-    let isSubscribed = true;
+    citiesCacheRef.current.clear();
+    selectedStateIdRef.current = null;
+    statesAbortRef.current?.abort();
+    citiesAbortRef.current?.abort();
 
-    ReferenceService.getStates()
-      .then((data) => {
-        if (isSubscribed) {
-          setStates(data && data.length > 0 ? data : DEMO_EGYPTIAN_STATES);
-          setIsLoadingStates(false);
+    if (mode === "demo") {
+      return;
+    }
+
+    const controller = new AbortController();
+    statesAbortRef.current = controller;
+
+    ReferenceService.getStatesWithStatus({
+      signal: controller.signal,
+      allowDemoFallback: false,
+    })
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setStates(res.items);
         }
       })
-      .catch(() => {
-        if (isSubscribed) {
-          setStates(DEMO_EGYPTIAN_STATES);
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setStates([]);
+          setStatesError(
+            err instanceof Error ? err.message : "Failed to load states from backend."
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
           setIsLoadingStates(false);
         }
       });
 
     return () => {
-      isSubscribed = false;
+      statesAbortRef.current?.abort();
+      citiesAbortRef.current?.abort();
     };
-  }, []);
+  }, [mode]);
 
-  // When selected state changes:
-  // 1. Clear selected city
-  // 2. Filter or fetch cities for that state
+  // Dependent state change handler: clears selected city immediately, prevents duplicate fetches, cancels stale requests
   const setSelectedStateId = useCallback(
     (stateId: number | null) => {
-      setSelectedStateIdState(stateId);
-      // Operational Rule: Changing selected state must never leave a city selected from the previous state
-      setSelectedCityId(null);
-
-      if (stateId === null) {
-        setCities([]);
+      if (stateId === selectedStateIdRef.current && !citiesError) {
         return;
       }
 
-      // If we already loaded allCities, filter synchronously
-      if (allCities.length > 0) {
-        setCities(allCities.filter((c) => c.stateId === stateId));
-      } else {
-        fetchCities(stateId);
-      }
+      selectedStateIdRef.current = stateId;
+      setSelectedStateIdState(stateId);
+      // Never retain a city belonging to a previous state
+      setSelectedCityId(null);
+      setCitiesError(null);
+
+      void fetchCitiesForState(stateId);
     },
-    [allCities, fetchCities]
+    [fetchCitiesForState, citiesError]
   );
 
   const refetchCities = useCallback(async () => {
-    await fetchCities(selectedStateId);
-  }, [fetchCities, selectedStateId]);
+    await fetchCitiesForState(selectedStateIdRef.current, { force: true });
+  }, [fetchCitiesForState]);
 
   return {
     states,

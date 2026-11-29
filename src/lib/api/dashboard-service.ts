@@ -14,14 +14,10 @@ export class DashboardService {
    * Endpoint: GET /api/v1/DashBoard/GetDoctorsDashBoard?id={doctorId}
    */
   static async getDoctorsDashboard(doctorId: string): Promise<Record<string, unknown> | null> {
-    try {
-      const response = await apiClient.get<Record<string, unknown>>(
-        `/api/v1/DashBoard/GetDoctorsDashBoard?id=${encodeURIComponent(doctorId)}`
-      );
-      return response.data || null;
-    } catch {
-      return null;
-    }
+    const response = await apiClient.get<Record<string, unknown>>(
+      `/api/v1/DashBoard/GetDoctorsDashBoard?id=${encodeURIComponent(doctorId)}`
+    );
+    return response.data || null;
   }
 
   /**
@@ -29,14 +25,10 @@ export class DashboardService {
    * Endpoint: GET /api/v1/DashBoard/GetDoctorsPatients?Id={doctorId}
    */
   static async getDoctorsPatients(doctorId: string): Promise<DashboardDoctorPatientItem[]> {
-    try {
-      const response = await apiClient.get<DashboardDoctorPatientItem[]>(
-        `/api/v1/DashBoard/GetDoctorsPatients?Id=${encodeURIComponent(doctorId)}`
-      );
-      return Array.isArray(response.data) ? response.data : [];
-    } catch {
-      return [];
-    }
+    const response = await apiClient.get<DashboardDoctorPatientItem[]>(
+      `/api/v1/DashBoard/GetDoctorsPatients?Id=${encodeURIComponent(doctorId)}`
+    );
+    return Array.isArray(response.data) ? response.data : [];
   }
 
   /**
@@ -51,14 +43,10 @@ export class DashboardService {
       ? `?Id=${encodeURIComponent(doctorId)}&StatusId=${encodeURIComponent(statusId)}`
       : `?Id=${encodeURIComponent(doctorId)}`;
 
-    try {
-      const response = await apiClient.get<DashboardDoctorRequestItem[]>(
-        `/api/v1/DashBoard/GetDoctorsPatientsRequets${qs}`
-      );
-      return Array.isArray(response.data) ? response.data : [];
-    } catch {
-      return [];
-    }
+    const response = await apiClient.get<DashboardDoctorRequestItem[]>(
+      `/api/v1/DashBoard/GetDoctorsPatientsRequets${qs}`
+    );
+    return Array.isArray(response.data) ? response.data : [];
   }
 
   /**
@@ -78,32 +66,29 @@ export class DashboardService {
 
   /**
    * Searches patients across the database by nationalId, name, or phone.
-   * Endpoint: GET /api/v1/DashBoard/GetPatients?SearchWord={searchWord}
+   * Swagger v2 removed /api/v1/DashBoard/GetPatients (404) and moved search to:
+   * GET /api/v1/Patient/GetAll?SearchWord={searchWord}
    */
   static async searchPatients(searchWord: string): Promise<DashboardDoctorPatientItem[]> {
     if (!searchWord || !searchWord.trim()) return [];
-    try {
-      const response = await apiClient.get<DashboardDoctorPatientItem[]>(
-        `/api/v1/DashBoard/GetPatients?SearchWord=${encodeURIComponent(searchWord.trim())}`
-      );
-      return Array.isArray(response.data) ? response.data : [];
-    } catch {
-      return [];
-    }
+    const response = await apiClient.get<
+      DashboardDoctorPatientItem[] | { result?: DashboardDoctorPatientItem[] }
+    >(`/api/v1/Patient/GetAll?SearchWord=${encodeURIComponent(searchWord.trim())}`);
+    const d = response.data;
+    if (Array.isArray(d)) return d;
+    if (d && typeof d === "object" && Array.isArray(d.result)) return d.result;
+    return [];
   }
 
   /**
    * Retrieves full patient details by ID for provider view.
-   * Endpoint: GET /api/v1/DashBoard/GetPatientDetailsById?Id={patientId}
+   * Swagger v2 removed /api/v1/DashBoard/GetPatientDetailsById (404); routes to:
+   * GET /api/v1/Patient/getById?Id={patientId}
    */
   static async getPatientDetailsById(patientId: string): Promise<Record<string, unknown> | null> {
-    try {
-      const response = await apiClient.get<Record<string, unknown>>(
-        `/api/v1/DashBoard/GetPatientDetailsById?Id=${encodeURIComponent(patientId)}`
-      );
-      return response.data || null;
-    } catch {
-      return null;
-    }
+    const response = await apiClient.get<Record<string, unknown>>(
+      `/api/v1/Patient/getById?Id=${encodeURIComponent(patientId)}`
+    );
+    return response.data || null;
   }
 }

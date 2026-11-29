@@ -119,7 +119,7 @@ export function SubcategoryNav({
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
     >
       <div
-        className="bg-white border border-[rgba(191,199,211,0.6)] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[4px] items-start p-[10px] relative rounded-[8px] shrink-0 w-full"
+        className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.6)] dark:border-[#292b2f] border-solid drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[4px] items-start p-[10px] relative rounded-[8px] shrink-0 w-full"
         data-node-id="299:1719"
         data-name="Group 1 Subcategories List"
       >
@@ -130,7 +130,7 @@ export function SubcategoryNav({
           data-name="Container"
         >
           <span
-            className="font-medium text-[12px] text-[#41474f] uppercase whitespace-nowrap leading-normal"
+            className="font-medium text-[12px] text-[#41474f] dark:text-[#bacfd7] uppercase whitespace-nowrap leading-normal"
             data-node-id="299:1722"
           >
             PERSONAL HEALTH SUBCATEGORIES
@@ -142,7 +142,7 @@ export function SubcategoryNav({
               width={11}
               height={11}
               unoptimized
-              className="absolute block inset-0 max-w-none size-full"
+              className="absolute block inset-0 max-w-none size-full dark:invert"
             />
           </div>
         </div>
@@ -158,8 +158,8 @@ export function SubcategoryNav({
               onClick={() => onSelectTab(cat.id)}
               className={`w-full text-left transition-colors flex items-center justify-between cursor-pointer ${
                 isActive
-                  ? "bg-[rgba(192,202,227,0.1)] border border-[rgba(0,96,155,0.2)] border-solid p-[12px] rounded-[4px]"
-                  : "border border-transparent hover:bg-slate-50 p-[12px] rounded-[4px]"
+                  ? "bg-[rgba(192,202,227,0.1)] dark:bg-[#078bde]/15 border border-[rgba(0,96,155,0.2)] dark:border-[#078bde]/40 border-solid p-[12px] rounded-[4px]"
+                  : "border border-transparent hover:bg-slate-50 dark:hover:bg-[#2b2b2b] p-[12px] rounded-[4px]"
               }`}
               data-node-id={cat.nodeId}
               data-name={cat.name}
@@ -203,13 +203,13 @@ export function SubcategoryNav({
                 {/* Category Labels */}
                 <div className="flex flex-col items-start leading-normal whitespace-nowrap overflow-hidden">
                   <span
-                    className="font-bold text-[14px] text-[#01091e] leading-normal"
+                    className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] leading-normal"
                     data-node-id={cat.nameNodeId}
                   >
                     {cat.name}
                   </span>
                   <span
-                    className="font-normal text-[12px] text-[#41474f] leading-normal whitespace-nowrap"
+                    className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal whitespace-nowrap"
                     data-node-id={cat.subtitleNodeId}
                   >
                     {cat.subtitle}
@@ -220,7 +220,7 @@ export function SubcategoryNav({
               {/* Count Badge */}
               <div
                 className={`px-[8px] py-[2px] rounded-[12px] shrink-0 flex items-center justify-center ${
-                  isActive ? "bg-[#02307d]" : "bg-[#e9edff]"
+                  isActive ? "bg-[#02307d] dark:bg-[#078bde]" : "bg-[#e9edff] dark:bg-[#2b2b2b]"
                 }`}
                 data-node-id={isActive ? "299:1732" : undefined}
               >
@@ -228,7 +228,7 @@ export function SubcategoryNav({
                   className={`text-[12px] whitespace-nowrap leading-[16px] ${
                     isActive
                       ? "text-white font-normal font-sans"
-                      : "text-[#404751] font-medium font-['Space_Grotesk']"
+                      : "text-[#404751] dark:text-[#bacfd7] font-medium font-['Space_Grotesk']"
                   }`}
                   data-node-id={isActive ? "299:1733" : undefined}
                 >

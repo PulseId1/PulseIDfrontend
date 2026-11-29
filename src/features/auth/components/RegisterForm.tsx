@@ -176,8 +176,8 @@ export function RegisterForm() {
         className="w-full space-y-5 text-start"
       >
         {/* Active Role Indicator */}
-        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+        <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#292b2f]">
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-[#bacfd7]">
             <span>{t.register.selectedRoleLabel}</span>
             <Badge variant="blue" size="sm">
               {roleName}
@@ -185,7 +185,7 @@ export function RegisterForm() {
           </div>
           <Link
             href={`/auth/role?lang=${language}`}
-            className="text-xs text-[#0080DF] hover:underline font-semibold flex items-center gap-1"
+            className="text-xs text-[#0080DF] dark:text-[#7cc1f3] hover:underline font-semibold flex items-center gap-1"
           >
             <span>{t.register.changeRole}</span>
             <span aria-hidden="true" className={language === "ar" ? "rotate-180" : ""}>
@@ -196,10 +196,10 @@ export function RegisterForm() {
 
         {/* Header (Matching 3-info.jpg) */}
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#002D62] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#002D62] dark:text-[#fbfeff] tracking-tight">
             {language === "ar" ? "البيانات الشخصية" : "Personal Information"}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-[#bacfd7] leading-relaxed">
             {language === "ar"
               ? "سجل الدخول للوصول إلى هويتك الصحية الرقمية والبقاء على اتصال."
               : "Sign in to access your healthcare identity and stay connected."}
@@ -209,7 +209,7 @@ export function RegisterForm() {
         {/* Form Fields */}
         <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
           {errors.form && (
-            <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600">
+            <div className="p-2.5 bg-red-50 dark:bg-rose-950/60 border border-red-200 dark:border-rose-800/60 rounded-xl text-xs text-red-600 dark:text-rose-300">
               {errors.form}
             </div>
           )}
@@ -328,7 +328,7 @@ export function RegisterForm() {
 
               {/* Gender Selector (Matching 3-info.jpg) */}
               <div className="w-full text-start">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-[#bacfd7] mb-1.5">
                   {language === "ar" ? "الجنس" : "Gender"}
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -337,8 +337,8 @@ export function RegisterForm() {
                     onClick={() => setGender("female")}
                     className={`h-11 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       gender === "female"
-                        ? "border-[#0080DF] bg-[#F0F9FF] text-[#0080DF] ring-1 ring-[#0080DF]/30"
-                        : "border-slate-200 bg-[#F8FAFC] text-slate-600 hover:border-slate-300"
+                        ? "border-[#0080DF] dark:border-[#34d8e1] bg-[#F0F9FF] dark:bg-[#078bde]/20 text-[#0080DF] dark:text-[#fbfeff] ring-1 ring-[#0080DF]/30"
+                        : "border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-600 dark:text-[#bacfd7] hover:border-slate-300 dark:hover:border-[#078bde]/50"
                     }`}
                   >
                     <span className="text-sm">♀</span>
@@ -350,8 +350,8 @@ export function RegisterForm() {
                     onClick={() => setGender("male")}
                     className={`h-11 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       gender === "male"
-                        ? "border-[#0080DF] bg-[#F0F9FF] text-[#0080DF] ring-1 ring-[#0080DF]/30"
-                        : "border-slate-200 bg-[#F8FAFC] text-slate-600 hover:border-slate-300"
+                        ? "border-[#0080DF] dark:border-[#34d8e1] bg-[#F0F9FF] dark:bg-[#078bde]/20 text-[#0080DF] dark:text-[#fbfeff] ring-1 ring-[#0080DF]/30"
+                        : "border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-600 dark:text-[#bacfd7] hover:border-slate-300 dark:hover:border-[#078bde]/50"
                     }`}
                   >
                     <span className="text-sm">♂</span>
@@ -530,28 +530,28 @@ export function RegisterForm() {
                   setAgreedToTerms(e.target.checked);
                   if (errors.terms) setErrors((prev) => ({ ...prev, terms: "" }));
                 }}
-                className="mt-0.5 rounded text-[#0080DF] focus:ring-[#0080DF]"
+                className="mt-0.5 rounded dark:bg-[#2b2b2b] dark:border-[#292b2f] text-[#0080DF] focus:ring-[#0080DF]"
               />
-              <span className="text-xs text-slate-600 leading-snug">
+              <span className="text-xs text-slate-600 dark:text-[#bacfd7] leading-snug">
                 {language === "ar" ? (
                   <>
                     أوافق على{" "}
-                    <span className="text-[#0080DF] font-semibold hover:underline">
+                    <span className="text-[#0080DF] dark:text-[#7cc1f3] font-semibold hover:underline">
                       الشروط والأحكام
                     </span>{" "}
                     و{" "}
-                    <span className="text-[#0080DF] font-semibold hover:underline">
+                    <span className="text-[#0080DF] dark:text-[#7cc1f3] font-semibold hover:underline">
                       سياسة الخصوصية
                     </span>
                   </>
                 ) : (
                   <>
                     I agree to the{" "}
-                    <span className="text-[#0080DF] font-semibold hover:underline">
+                    <span className="text-[#0080DF] dark:text-[#7cc1f3] font-semibold hover:underline">
                       Terms & Conditions
                     </span>{" "}
                     and{" "}
-                    <span className="text-[#0080DF] font-semibold hover:underline">
+                    <span className="text-[#0080DF] dark:text-[#7cc1f3] font-semibold hover:underline">
                       Privacy Policy
                     </span>
                   </>
@@ -559,7 +559,7 @@ export function RegisterForm() {
               </span>
             </label>
             {errors.terms && (
-              <p className="mt-1 text-xs text-red-500 font-medium">
+              <p className="mt-1 text-xs text-red-500 dark:text-rose-400 font-medium">
                 {errors.terms}
               </p>
             )}
@@ -581,11 +581,11 @@ export function RegisterForm() {
         </form>
 
         {/* Switch to Login */}
-        <div className="text-center pt-1 text-xs text-slate-500">
+        <div className="text-center pt-1 text-xs text-slate-500 dark:text-[#bacfd7]">
           <span>{t.register.alreadyRegistered} </span>
           <Link
             href={`/auth/login?role=${role}&lang=${language}`}
-            className="text-[#0080DF] hover:underline font-semibold"
+            className="text-[#0080DF] dark:text-[#7cc1f3] hover:underline font-semibold"
           >
             {language === "ar" ? "تسجيل الدخول" : "Sign In"}
           </Link>

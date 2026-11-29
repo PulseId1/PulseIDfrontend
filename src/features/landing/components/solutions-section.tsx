@@ -136,7 +136,7 @@ export function SolutionsSection() {
   return (
     <section
       id="solutions"
-      className="scroll-mt-20 w-full bg-white lg:bg-[#FBFEFF] border-t border-[#f1f5f9] lg:border-t-0 pt-10 pb-0 lg:pt-8 lg:pb-0 overflow-hidden"
+      className="scroll-mt-20 w-full bg-white lg:bg-[#FBFEFF] dark:bg-[#01091e] lg:dark:bg-[#01091e] border-t border-[#f1f5f9] dark:border-[#292b2f] lg:border-t-0 pt-10 pb-0 lg:pt-8 lg:pb-0 overflow-hidden"
       data-node-id="218:515"
       data-name="SolutionsSection"
     >
@@ -147,11 +147,11 @@ export function SolutionsSection() {
       */}
       <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 mb-6 lg:mb-[62px]">
         <div className="max-w-[770px] text-left">
-          <h2 className="text-[24px] lg:text-[36px] font-bold text-[#02307D] lg:text-[#078BDE] tracking-tight leading-tight text-left font-sans">
+          <h2 className="text-[24px] lg:text-[36px] font-bold text-[#02307D] lg:text-[#078BDE] dark:text-[#7cc1f3] lg:dark:text-[#34d8e1] tracking-tight leading-tight text-left font-sans">
             <span className="block lg:inline">How PulseID Makes a </span>
             <span className="block lg:inline">Difference</span>
           </h2>
-          <p className="mt-1 lg:mt-2 text-[12px] lg:text-[16px] text-[#41474F] leading-normal font-sans text-left">
+          <p className="mt-1 lg:mt-2 text-[12px] lg:text-[16px] text-[#41474F] dark:text-[#bacfd7] leading-normal font-sans text-left">
             We designed practical solutions to address these challenges and create
             a smoother, more accessible healthcare experience for everyone.
           </p>
@@ -164,9 +164,9 @@ export function SolutionsSection() {
         Background: Wave mesh matrix from sec3-bg-clippath.svg, dual ambient radiance orbs, and connecting arcs
       */}
       <div className="hidden lg:block w-full">
-        <div className="w-full relative min-h-[579px] h-[579px] overflow-hidden bg-gradient-to-b from-[#E7F2FF] via-[#FAF8FF] via-[51.5%] to-[#F0F3FB] rounded-none border-y border-[#E1EAF5]">
+        <div className="w-full relative min-h-[579px] h-[579px] overflow-hidden bg-gradient-to-b from-[#E7F2FF] via-[#FAF8FF] via-[51.5%] to-[#F0F3FB] dark:from-[#01091e] dark:via-[#0B192B] dark:to-[#01091e] rounded-none border-y border-[#E1EAF5] dark:border-[#292b2f]">
           {/* Layer 1: Figma Node 233:507 / 233:510 Wave Mesh Background Layer from sec3-bg-clippath.svg */}
-          <div className="absolute inset-0 pointer-events-none select-none overflow-hidden flex items-center justify-center z-0" aria-hidden="true">
+          <div className="absolute inset-0 pointer-events-none select-none overflow-hidden flex items-center justify-center z-0 dark:opacity-20" aria-hidden="true">
             <div className="relative w-full max-w-[1280px] h-[579px]">
               <Image
                 src="/sec3-bg-clippath.svg"
@@ -186,7 +186,7 @@ export function SolutionsSection() {
           </div>
 
           {/* Layer 3: Figma Node 233:554 Radial Connecting Arcs */}
-          <div className="absolute inset-0 w-full h-full pointer-events-none select-none z-0 flex items-center justify-center" aria-hidden="true">
+          <div className="absolute inset-0 w-full h-full pointer-events-none select-none z-0 flex items-center justify-center dark:opacity-40" aria-hidden="true">
             <div className="relative w-[1214px] h-[500px]">
               <Image
                 src="/assets/figma/landing/solution-connecting-arcs.svg"
@@ -220,15 +220,15 @@ export function SolutionsSection() {
               <div className="col-span-4 flex justify-center items-center relative">
                 {/* Figma Node 233:602 Ambient ID Card behind doctor */}
                 <div className="absolute inset-0 flex items-center justify-center opacity-40 pointer-events-none z-0" aria-hidden="true">
-                  <div className="-rotate-1 bg-white border border-[#B9D9F8] rounded-[16px] w-[288px] h-[176px] p-[13px] shadow-sm flex flex-col justify-between">
+                  <div className="-rotate-1 bg-white dark:bg-[#3f4042] border border-[#B9D9F8] dark:border-[#292b2f] rounded-[16px] w-[288px] h-[176px] p-[13px] shadow-sm flex flex-col justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-[12px] bg-[#EBF1F9]" />
+                      <div className="w-8 h-8 rounded-[12px] bg-[#EBF1F9] dark:bg-[#2b2b2b]" />
                       <div className="flex flex-col gap-1">
-                        <div className="w-16 h-2 rounded-[2px] bg-[#DCE4F0]" />
-                        <div className="w-10 h-1.5 rounded-[2px] bg-[#EBF1F9]" />
+                        <div className="w-16 h-2 rounded-[2px] bg-[#DCE4F0] dark:bg-[#292b2f]" />
+                        <div className="w-10 h-1.5 rounded-[2px] bg-[#EBF1F9] dark:bg-[#2b2b2b]" />
                       </div>
                     </div>
-                    <div className="w-full h-1 rounded-[2px] bg-[#F4F8FC]" />
+                    <div className="w-full h-1 rounded-[2px] bg-[#F4F8FC] dark:bg-[#2b2b2b]" />
                   </div>
                 </div>
 
@@ -264,10 +264,10 @@ export function SolutionsSection() {
           return (
             <div
               key={card.id}
-              className="w-full bg-[#f8fafc] rounded-[16px] p-3.5 sm:p-4 border border-[#e1eaf5] shadow-[0px_1px_2px_rgba(0,0,0,0.05)] flex gap-2.5 sm:gap-3 items-start transition-all"
+              className="w-full bg-[#f8fafc] dark:bg-[#3f4042] rounded-[16px] p-3.5 sm:p-4 border border-[#e1eaf5] dark:border-[#292b2f] shadow-[0px_1px_2px_rgba(0,0,0,0.05)] flex gap-2.5 sm:gap-3 items-start transition-all"
             >
               {/* Left: 36x36 Icon Container matching Figma 218:526 */}
-              <div className="size-[36px] rounded-[12px] bg-[#ecfdf5] border border-[#a7f3d0] flex items-center justify-center shrink-0 p-px">
+              <div className="size-[36px] rounded-[12px] bg-[#ecfdf5] dark:bg-emerald-950/60 border border-[#a7f3d0] dark:border-emerald-800/60 flex items-center justify-center shrink-0 p-px">
                 <Image
                   src={card.iconSrc}
                   alt=""
@@ -283,14 +283,14 @@ export function SolutionsSection() {
               <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
                 {/* Header Row: Title + Details Button */}
                 <div className="flex items-center justify-between gap-1.5 w-full">
-                  <h3 className="font-bold text-[#01091e] text-[12px] leading-tight font-sans whitespace-nowrap">
+                  <h3 className="font-bold text-[#01091e] dark:text-[#fbfeff] text-[12px] leading-tight font-sans whitespace-nowrap">
                     {card.title}
                   </h3>
 
                   <button
                     type="button"
                     onClick={() => toggleExpand(card.id)}
-                    className="text-[#078bde] hover:text-[#0060a8] text-[11px] font-semibold flex items-center gap-[2px] shrink-0 cursor-pointer"
+                    className="text-[#078bde] dark:text-[#34d8e1] hover:text-[#0060a8] dark:hover:text-[#7cc1f3] text-[11px] font-semibold flex items-center gap-[2px] shrink-0 cursor-pointer"
                     aria-expanded={isExpanded}
                   >
                     <span>Details</span>
@@ -307,14 +307,14 @@ export function SolutionsSection() {
                 </div>
 
                 {/* Description alongside the icon */}
-                <p className="font-normal text-[11px] text-[#41474f] leading-[15px] font-sans">
+                <p className="font-normal text-[11px] text-[#41474f] dark:text-[#bacfd7] leading-[15px] font-sans">
                   {card.description}
                 </p>
 
                 {/* Accordion detail if expanded */}
                 {isExpanded && (
-                  <div className="mt-2 pt-2 border-t border-[#e1eaf5] text-[11px] text-[#41474f] italic bg-white/70 p-2 rounded-lg animate-in fade-in duration-200">
-                    <span className="font-semibold text-[#02307d] not-italic block mb-0.5">
+                  <div className="mt-2 pt-2 border-t border-[#e1eaf5] dark:border-[#292b2f] text-[11px] text-[#41474f] dark:text-[#bacfd7] italic bg-white/70 dark:bg-[#2b2b2b] p-2 rounded-lg animate-in fade-in duration-200">
+                    <span className="font-semibold text-[#02307d] dark:text-[#7cc1f3] not-italic block mb-0.5">
                       Architecture & Benefit:
                     </span>
                     {card.expandedDetail}
@@ -333,13 +333,13 @@ function SolutionCardDesktop({ data }: { readonly data: SolutionCardData }) {
   const isDrugAlerts = data.id === "sol-05";
   return (
     <div
-      className="relative bg-white rounded-[16px] p-6 pl-7 border border-[#DCE4F0] border-l-4 shadow-[0px_4px_6px_-1px_rgba(0,0,0,0.06),0px_2px_4px_-2px_rgba(0,0,0,0.06)] transition-all duration-300 hover:shadow-md"
+      className="relative bg-white dark:bg-[#3f4042] rounded-[16px] p-6 pl-7 border border-[#DCE4F0] dark:border-[#292b2f] border-l-4 shadow-[0px_4px_6px_-1px_rgba(0,0,0,0.06),0px_2px_4px_-2px_rgba(0,0,0,0.06)] transition-all duration-300 hover:shadow-md"
       style={{ borderLeftColor: data.accentStroke }}
     >
       <div className="relative z-10 flex items-start gap-4">
         <div
           className={`w-12 h-12 rounded-[8px] flex items-center justify-center shrink-0 drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] ${
-            isDrugAlerts ? "bg-[#FFF0F1]" : "bg-[#EBF1F9]"
+            isDrugAlerts ? "bg-[#FFF0F1] dark:bg-rose-950/60" : "bg-[#EBF1F9] dark:bg-[#078bde]/15"
           }`}
         >
           <Image
@@ -351,10 +351,10 @@ function SolutionCardDesktop({ data }: { readonly data: SolutionCardData }) {
           />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="text-[18px] font-bold text-[#02307D] leading-normal tracking-tight font-heading">
+          <h3 className="text-[18px] font-bold text-[#02307D] dark:text-[#7cc1f3] leading-normal tracking-tight font-heading">
             {data.title}
           </h3>
-          <p className="mt-1.5 text-[14px] font-normal text-[#41474F] leading-normal">
+          <p className="mt-1.5 text-[14px] font-normal text-[#41474F] dark:text-[#bacfd7] leading-normal">
             {data.description}
           </p>
         </div>

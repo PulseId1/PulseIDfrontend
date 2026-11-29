@@ -18,20 +18,23 @@ export class EmergencyContactService {
     pageNumber: number = 1,
     pageSize: number = 20
   ): Promise<PaginatedResult<EmergencyContactDTO>> {
+    if (!patientId?.trim()) {
+      return { pageNumber, pageSize, totalCount: 0, result: [] };
+    }
     const params = new URLSearchParams({
       PageNumber: String(pageNumber),
       PageSize: String(pageSize),
-      "Filter.PatientId": patientId,
+      PatientId: patientId.trim(),
     });
 
-    try {
-      const response = await apiClient.get<PaginatedResult<EmergencyContactDTO>>(
-        `/api/v1/EmergencyContact/GetAll?${params.toString()}`
-      );
-      return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
-    } catch {
-      return { pageNumber, pageSize, totalCount: 0, result: [] };
-    }
+    const response = await apiClient.get<PaginatedResult<EmergencyContactDTO>>(
+      `/api/v1/EmergencyContact/GetAll?${params.toString()}`
+    );
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    return {
+      ...data,
+      result: (data.result || []).filter((c) => !c.patientId || c.patientId === patientId.trim()),
+    };
   }
 
   static async getById(id: number): Promise<EmergencyContactDTO | null> {

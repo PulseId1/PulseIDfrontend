@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import {
   X,
   Home,
@@ -30,8 +31,9 @@ export function MobilePatientHeader({
 }: MobilePatientHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { logout, userId, isDemo } = useAuth();
+  const { logout, userId, userName, isDemo } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
 
   const activeDemoAccount = isDemo && typeof window !== "undefined" ? DemoService.getActiveAccount() : null;
   const displayName =
@@ -40,21 +42,22 @@ export function MobilePatientHeader({
       ? activeDemoAccount.fullName
       : isDemo
       ? "Ahmed Hassan"
-      : userId
-      ? `Patient (${userId})`
-      : "Patient Account");
+      : userName || (userId ? `Patient (${userId})` : "Patient Account"));
   const displayBloodType =
     bloodType ||
-    (activeDemoAccount?.bloodType
+    (isDemo && activeDemoAccount?.bloodType
       ? `${activeDemoAccount.bloodType} (Positive)`
-      : "O+ (Positive)");
+      : isDemo
+      ? "O+ (Positive)"
+      : "Not recorded");
   const initials =
     displayName
       .split(" ")
       .map((n) => n[0])
       .filter(Boolean)
       .slice(0, 2)
-      .join("") || "AH";
+      .join("")
+      .toUpperCase() || "ID";
 
   const handleLogout = () => {
     logout();
@@ -100,10 +103,11 @@ export function MobilePatientHeader({
 
           {/* Right Header Actions matching Figma 364:4470 */}
           <div className="flex items-center gap-2" data-node-id="364:4470">
+            <ThemeToggle variant="navy" className="size-[40px]" />
             {/* Search Button matching Figma 364:4472 */}
             <Link
               href="/patient/records"
-              className="size-[40px] rounded-[12px] bg-[#EAEDF6] border border-[#d0deff] flex items-center justify-center text-[#02307D] hover:bg-white transition-colors"
+              className="size-[40px] rounded-[12px] bg-[#EAEDF6] dark:bg-[#2b2b2b] border border-[#d0deff] dark:border-[#292b2f] flex items-center justify-center text-[#02307D] dark:text-[#7cc1f3] hover:bg-white dark:hover:bg-[#3f4042] transition-colors"
               aria-label="Search Medical Records"
               data-node-id="364:4472"
             >
@@ -121,6 +125,7 @@ export function MobilePatientHeader({
             {/* Notifications Button matching Figma 364:4473 */}
             <button
               type="button"
+              onClick={() => setNotifOpen((prev) => !prev)}
               className="size-[40px] rounded-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#078bde] flex items-center justify-center text-white hover:bg-white/10 transition-colors cursor-pointer"
               aria-label="Notifications"
               data-node-id="364:4473"
@@ -152,6 +157,36 @@ export function MobilePatientHeader({
         </div>
       </header>
 
+      {/* Mobile Notifications Popover */}
+      {notifOpen && (
+        <div className="fixed inset-x-3 top-16 z-50 bg-white dark:bg-[#3f4042] rounded-xl border border-[#D0DEFF] dark:border-[#292b2f] shadow-2xl overflow-hidden text-left">
+          <div className="px-4 py-3 bg-[#02307D] text-white flex items-center justify-between">
+            <span className="text-xs font-bold">Notifications</span>
+            <button type="button" onClick={() => setNotifOpen(false)} className="text-white/80 cursor-pointer">
+              <X className="size-4" />
+            </button>
+          </div>
+          <div className="divide-y divide-slate-100 dark:divide-[#292b2f] p-2 text-xs">
+            {isDemo ? (
+              <>
+                <div className="p-2.5">
+                  <p className="font-bold text-[#01091E] dark:text-[#fbfeff]">Doctor Follow-up Reminder</p>
+                  <p className="text-[#41474F] dark:text-[#bacfd7] mt-0.5">Complete HbA1c blood draw before your 28 Jan 2027 visit.</p>
+                </div>
+                <div className="p-2.5">
+                  <p className="font-bold text-[#01091E] dark:text-[#fbfeff]">Records Synchronized</p>
+                  <p className="text-[#41474F] dark:text-[#bacfd7] mt-0.5">Latest Dar Al Fouad clinical notes are ready to review.</p>
+                </div>
+              </>
+            ) : (
+              <div className="p-3 text-center text-slate-500 dark:text-[#bacfd7]">
+                No notifications yet.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Slide-over Navigation Drawer */}
       {drawerOpen && (
         <div
@@ -167,7 +202,7 @@ export function MobilePatientHeader({
             onClick={() => setDrawerOpen(false)}
           />
 
-          <aside className="relative w-[320px] max-w-[85vw] h-full bg-white text-slate-900 shadow-2xl flex flex-col z-10 overflow-y-auto">
+          <aside className="relative w-[320px] max-w-[85vw] h-full bg-white dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] shadow-2xl flex flex-col z-10 overflow-y-auto border-l border-transparent dark:border-[#292b2f]">
             {/* Drawer Header */}
             <div className="p-4 bg-[#02307D] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -190,31 +225,33 @@ export function MobilePatientHeader({
             </div>
 
             {/* Quick Health Summary Vitals */}
-            <div className="p-4 bg-[#F8FAFC] border-b border-slate-200">
-              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 font-sans">
+            <div className="p-4 bg-[#F8FAFC] dark:bg-[#0B192B] border-b border-slate-200 dark:border-[#292b2f]">
+              <p className="text-[11px] font-bold text-slate-500 dark:text-[#bacfd7] uppercase tracking-wider mb-2 font-sans">
                 Patient Vitals Snapshot
               </p>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-lg bg-white border border-slate-200">
-                  <div className="flex items-center gap-1.5 text-slate-500 mb-0.5">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-[#3f4042] border border-slate-200 dark:border-[#292b2f]">
+                  <div className="flex items-center gap-1.5 text-slate-500 dark:text-[#bacfd7] mb-0.5">
                     <Heart className="w-3.5 h-3.5 text-rose-500" />
                     <span>Blood Type</span>
                   </div>
-                  <span className="font-bold text-[#02307D]">{displayBloodType}</span>
+                  <span className="font-bold text-[#02307D] dark:text-[#fbfeff]">{displayBloodType}</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-white border border-slate-200">
-                  <div className="flex items-center gap-1.5 text-slate-500 mb-0.5">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-[#3f4042] border border-slate-200 dark:border-[#292b2f]">
+                  <div className="flex items-center gap-1.5 text-slate-500 dark:text-[#bacfd7] mb-0.5">
                     <Calendar className="w-3.5 h-3.5 text-[#078BDE]" />
                     <span>DOB</span>
                   </div>
-                  <span className="font-bold text-[#02307D]">14 Sep 1988</span>
+                  <span className="font-bold text-[#02307D] dark:text-[#fbfeff]">
+                    {isDemo ? activeDemoAccount?.birthDate || "14 Sep 1988" : "Not recorded"}
+                  </span>
                 </div>
               </div>
             </div>
 
             {/* Navigation Links */}
             <nav className="p-4 space-y-1.5 flex-1">
-              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 font-sans">
+              <p className="text-[11px] font-bold text-slate-500 dark:text-[#bacfd7] uppercase tracking-wider mb-2 font-sans">
                 Navigation
               </p>
               {navLinks.map((item) => {
@@ -231,34 +268,36 @@ export function MobilePatientHeader({
                     onClick={() => setDrawerOpen(false)}
                     className={`flex items-center justify-between p-2.5 rounded-xl text-sm font-medium transition-colors ${
                       isActive
-                        ? "bg-blue-50 text-[#02307D] font-bold"
-                        : "text-slate-700 hover:bg-slate-100"
+                        ? "bg-blue-50 dark:bg-[#078bde]/20 text-[#02307D] dark:text-[#7cc1f3] font-bold"
+                        : "text-slate-700 dark:text-[#bacfd7] hover:bg-slate-100 dark:hover:bg-[#3f4042]"
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <IconComp
                         className={`w-5 h-5 ${
-                          isActive ? "text-[#078BDE]" : "text-slate-400"
+                          isActive ? "text-[#078BDE]" : "text-slate-400 dark:text-[#bacfd7]/70"
                         }`}
                       />
                       <span>{item.label}</span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                    <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#bacfd7]/60" />
                   </Link>
                 );
               })}
             </nav>
 
             {/* Drawer Footer with Logout */}
-            <div className="p-4 border-t border-slate-200 space-y-3">
-              <div className="flex items-center justify-between text-xs text-slate-500">
+            <div className="p-4 border-t border-slate-200 dark:border-[#292b2f] space-y-3">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#bacfd7]">
                 <span>EHR ID</span>
-                <span className="font-mono font-semibold text-slate-700">PID-8924-EGY</span>
+                <span className="font-mono font-semibold text-slate-700 dark:text-[#fbfeff]">
+                  {isDemo ? activeDemoAccount?.id || "PID-8924-EGY" : userId || "—"}
+                </span>
               </div>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full py-2.5 px-3 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 flex items-center justify-center gap-2 text-sm font-semibold transition-colors cursor-pointer"
+                className="w-full py-2.5 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/80 flex items-center justify-center gap-2 text-sm font-semibold transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>

@@ -56,10 +56,10 @@ export function VerificationSuccessModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
           transition={{ duration: 0.2 }}
-          className="w-full max-w-md bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-8 space-y-5 text-center shadow-2xl border border-slate-100"
+          className="w-full max-w-md bg-white dark:bg-[#3f4042] rounded-2xl sm:rounded-3xl p-6 sm:p-8 space-y-5 text-center shadow-2xl border border-slate-100 dark:border-[#292b2f]"
         >
           {/* Animated Success Checkmark */}
-          <div className="w-14 h-14 mx-auto rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-md">
+          <div className="w-14 h-14 mx-auto rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-300 shadow-md">
             <svg
               className="w-7 h-7 stroke-[2.5]"
               fill="none"
@@ -80,12 +80,12 @@ export function VerificationSuccessModal({
                 ? "تم التحقق بنجاح (محاكاة)"
                 : "Verified Successfully (Simulation)"}
             </Badge>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#002D62]">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#002D62] dark:text-[#fbfeff]">
               {language === "ar"
                 ? "اكتمل التحقق بنجاح"
                 : "Authentication Complete"}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-[#bacfd7]">
               {language === "ar"
                 ? `مرحبًا بك، ${displayName}`
                 : `Welcome, ${displayName}`}
@@ -93,26 +93,26 @@ export function VerificationSuccessModal({
           </div>
 
           {/* Verified Details Card */}
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2 text-start">
-            <div className="flex justify-between items-center py-1 border-b border-slate-200/70">
-              <span className="text-slate-500">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] text-xs space-y-2 text-start">
+            <div className="flex justify-between items-center py-1 border-b border-slate-200/70 dark:border-[#292b2f]">
+              <span className="text-slate-500 dark:text-[#bacfd7]">
                 {language === "ar" ? "نوع الحساب:" : "Account Role:"}
               </span>
-              <span className="font-bold text-[#0080DF]">{roleName}</span>
+              <span className="font-bold text-[#0080DF] dark:text-[#7cc1f3]">{roleName}</span>
             </div>
-            <div className="flex justify-between items-center py-1 border-b border-slate-200/70">
-              <span className="text-slate-500">
+            <div className="flex justify-between items-center py-1 border-b border-slate-200/70 dark:border-[#292b2f]">
+              <span className="text-slate-500 dark:text-[#bacfd7]">
                 {language === "ar" ? "الهاتف الموثق:" : "Verified Phone:"}
               </span>
-              <span className="font-mono text-slate-800 font-semibold dir-ltr">
+              <span className="font-mono text-slate-800 dark:text-[#fbfeff] font-semibold dir-ltr">
                 {countryCode ? `+${countryCode} ` : "+20 "}{activePhone}
               </span>
             </div>
             <div className="flex justify-between items-center py-1">
-              <span className="text-slate-500">
+              <span className="text-slate-500 dark:text-[#bacfd7]">
                 {language === "ar" ? "حالة الأمان:" : "Security Status:"}
               </span>
-              <span className="text-emerald-600 font-medium flex items-center gap-1.5">
+              <span className="text-emerald-600 dark:text-emerald-300 font-medium flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 {language === "ar"
                   ? "جلسة مصادقة تجريبية نشطة"
@@ -121,7 +121,7 @@ export function VerificationSuccessModal({
             </div>
           </div>
 
-          <p className="text-xs text-slate-500 leading-relaxed">
+          <p className="text-xs text-slate-500 dark:text-[#8b8b8b] leading-relaxed">
             {language === "ar"
               ? "تمت محاكاة عملية المصادقة بالكامل في واجهة المستخدم دون أي إرسال للبيانات إلى خادم خارجي."
               : "Authentication flow completed successfully in UI simulation mode without connecting to live backend endpoints."}

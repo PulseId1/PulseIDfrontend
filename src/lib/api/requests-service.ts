@@ -10,21 +10,30 @@ import { RequestsDTO, RequestsStatusTypeDTO, PaginatedResult } from "./types";
 
 export class RequestsService {
   /**
-   * Fetches all access requests with pagination.
+   * Fetches access requests for a patient (Swagger v2 requires PatientId on Requests/GetAll).
    * Endpoint: GET /api/v1/Requests/GetAll
    */
   static async getAll(
     pageNumber: number = 1,
-    pageSize: number = 20
+    pageSize: number = 20,
+    patientId?: string
   ): Promise<PaginatedResult<RequestsDTO>> {
-    try {
-      const response = await apiClient.get<PaginatedResult<RequestsDTO>>(
-        `/api/v1/Requests/GetAll?PageNumber=${pageNumber}&PageSize=${pageSize}`
-      );
-      return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
-    } catch {
+    if (!patientId || !patientId.trim()) {
       return { pageNumber, pageSize, totalCount: 0, result: [] };
     }
+    const params = new URLSearchParams({
+      PageNumber: String(pageNumber),
+      PageSize: String(pageSize),
+      PatientId: patientId.trim(),
+    });
+    const response = await apiClient.get<PaginatedResult<RequestsDTO>>(
+      `/api/v1/Requests/GetAll?${params.toString()}`
+    );
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    return {
+      ...data,
+      result: (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim()),
+    };
   }
 
   static async getById(id: number): Promise<RequestsDTO | null> {
@@ -89,22 +98,19 @@ export class RequestsService {
   }
 
   /**
-   * Approves or rejects a request through the DashBoard controller.
-   * Endpoint: GET /api/v1/DashBoard/PatientsRequetsApprove?id={requestId}&StatusId={statusId}
+   * Approves or rejects a request through the Patient/DashBoard endpoint.
+   * Endpoint: POST /api/v1/DashBoard/PatientsRequetsApprove?id={requestId}&StatusId={statusId}
+   * Changed from HTTP GET -> POST in Swagger v2 (GET now returns 405).
    * StatusId: 2 = Approved, 3 = Rejected
    */
   static async setRequestStatus(
     requestId: number,
     statusId: number
   ): Promise<boolean> {
-    try {
-      const response = await apiClient.get<unknown>(
-        `/api/v1/DashBoard/PatientsRequetsApprove?id=${encodeURIComponent(requestId)}&StatusId=${encodeURIComponent(statusId)}`
-      );
-      return response.success;
-    } catch {
-      return false;
-    }
+    const response = await apiClient.post<unknown>(
+      `/api/v1/DashBoard/PatientsRequetsApprove?id=${encodeURIComponent(requestId)}&StatusId=${encodeURIComponent(statusId)}`
+    );
+    return response.success;
   }
 
   /**

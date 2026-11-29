@@ -39,7 +39,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="block lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-2 pb-safe"
+      className="block lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0B192B]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#292b2f] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-2 pb-safe"
     >
       <div className="flex items-center justify-around h-16 max-w-md mx-auto">
         {NAV_ITEMS.map((item) => {
@@ -54,19 +54,19 @@ export function MobileBottomNav() {
               key={item.label}
               href={item.href}
               className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-center transition-colors ${
-                isActive ? "text-[#02307D]" : "text-slate-400 hover:text-slate-600"
+                isActive ? "text-[#02307D] dark:text-[#fbfeff]" : "text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#bacfd7]"
               }`}
             >
               <div
                 className={`p-1 rounded-xl transition-all ${
-                  isActive ? "bg-blue-50 text-[#078BDE]" : ""
+                  isActive ? "bg-blue-50 dark:bg-[#078bde]/20 text-[#078BDE] dark:text-[#34d8e1]" : ""
                 }`}
               >
                 <IconComponent className="w-5 h-5" strokeWidth={isActive ? 2.5 : 2} />
               </div>
               <span
                 className={`text-[10px] mt-0.5 font-medium leading-none ${
-                  isActive ? "text-[#02307D] font-bold" : "text-slate-500"
+                  isActive ? "text-[#02307D] dark:text-[#7cc1f3] font-bold" : "text-slate-500 dark:text-[#8b8b8b]"
                 }`}
               >
                 {item.label}

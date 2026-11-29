@@ -71,7 +71,7 @@ export function ConnectsEveryoneSection() {
   return (
     <section
       id="connects-everyone"
-      className="w-full bg-gradient-to-b from-white via-[#cfe4fd]/60 to-white py-16 sm:py-24 relative overflow-hidden"
+      className="w-full bg-gradient-to-b from-white via-[#cfe4fd]/60 to-white dark:from-[#01091e] dark:via-[#c0cae3]/10 dark:to-[#01091e] py-16 sm:py-24 relative overflow-hidden transition-colors duration-200"
       data-node-id="665:3750"
       data-name="ConnectsEveryoneSection"
     >
@@ -88,13 +88,13 @@ export function ConnectsEveryoneSection() {
           data-node-id="665:3752"
         >
           <h2
-            className="font-sans font-semibold text-[34px] sm:text-[42px] lg:text-[48px] leading-[1.2] text-[#01091e] tracking-tight"
+            className="font-sans font-semibold text-[34px] sm:text-[42px] lg:text-[48px] leading-[1.2] text-[#01091e] dark:text-[#fbfeff] tracking-tight"
             data-node-id="665:3753"
           >
             Healthcare That Connects Everyone
           </h2>
           <p
-            className="mt-4 text-[15px] sm:text-[16px] text-[#41474f] leading-relaxed max-w-[440px]"
+            className="mt-4 text-[15px] sm:text-[16px] text-[#41474f] dark:text-[#bacfd7] leading-relaxed max-w-[440px]"
             data-node-id="665:3754"
           >
             PulseID brings patients, doctors, and pharmacists together through a smarter,
@@ -122,7 +122,7 @@ export function ConnectsEveryoneSection() {
               animate={{ opacity: 0.72, x: 0, scale: 1 }}
               transition={{ duration: 0.5, ease: "easeOut" }}
               onClick={() => setActiveIndex(leftIndex)}
-              className="bg-white h-[256px] w-[540px] xl:w-[652px] rounded-[16px] shadow-sm border border-slate-200/90 relative overflow-hidden flex items-center shrink-0 cursor-pointer transition-all duration-300 hover:opacity-100 hover:border-[#078bde]/50 hover:shadow-md group"
+              className="bg-white dark:bg-[#3f4042] h-[256px] w-[540px] xl:w-[652px] rounded-[16px] shadow-sm border border-slate-200/90 dark:border-[#292b2f] relative overflow-hidden flex items-center shrink-0 cursor-pointer transition-all duration-300 hover:opacity-100 hover:border-[#078bde]/50 hover:shadow-md group"
               data-node-id="665:3756"
               data-name="LeftCard"
               title={`Click to switch to ${leftCard.role}`}
@@ -140,18 +140,18 @@ export function ConnectsEveryoneSection() {
 
               {/* Text content */}
               <div className="absolute left-[216px] xl:left-[248px] right-[40px] top-1/2 -translate-y-1/2 flex flex-col gap-6 xl:gap-8 items-start">
-                <p className="font-sans font-medium text-[14.5px] xl:text-[16px] text-[#01091e] leading-relaxed line-clamp-3">
+                <p className="font-sans font-medium text-[14.5px] xl:text-[16px] text-[#01091e] dark:text-[#fbfeff] leading-relaxed line-clamp-3">
                   {leftCard.description}
                 </p>
                 <div className="flex items-center gap-2">
-                  <span className="font-sans font-medium text-[15px] xl:text-[16px] text-[#01091e]">
+                  <span className="font-sans font-medium text-[15px] xl:text-[16px] text-[#01091e] dark:text-[#fbfeff]">
                     {leftCard.role}
                   </span>
                 </div>
               </div>
 
               {/* Quote icon SVG */}
-              <div className="absolute right-[20px] xl:right-[24px] top-[18px] opacity-32 pointer-events-none">
+              <div className="absolute right-[20px] xl:right-[24px] top-[18px] opacity-32 pointer-events-none dark:invert">
                 <Image
                   src="/assets/landing-new/quote-card-665.svg"
                   alt=""
@@ -168,7 +168,7 @@ export function ConnectsEveryoneSection() {
               initial={{ opacity: 0.6, x: 40, scale: 0.97 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
               transition={{ duration: 0.55, ease: "easeOut" }}
-              className="bg-white h-[318px] w-[580px] xl:w-[652px] rounded-[16px] shadow-[0px_10px_35px_rgba(2,48,125,0.1)] border border-slate-100 relative overflow-hidden flex items-center shrink-0 z-20"
+              className="bg-white dark:bg-[#3f4042] h-[318px] w-[580px] xl:w-[652px] rounded-[16px] shadow-[0px_10px_35px_rgba(2,48,125,0.1)] dark:shadow-[0px_10px_35px_rgba(0,0,0,0.35)] border border-slate-100 dark:border-[#292b2f] relative overflow-hidden flex items-center shrink-0 z-20"
               data-node-id="665:3767"
               data-name="ActiveCenterCard"
             >
@@ -186,11 +186,11 @@ export function ConnectsEveryoneSection() {
 
               {/* Text content */}
               <div className="absolute left-[260px] xl:left-[295px] right-[48px] top-1/2 -translate-y-1/2 flex flex-col gap-4 xl:gap-5 items-start">
-                <p className="font-sans font-medium text-[15px] xl:text-[16px] text-[#01091e] leading-relaxed">
+                <p className="font-sans font-medium text-[15px] xl:text-[16px] text-[#01091e] dark:text-[#fbfeff] leading-relaxed">
                   {centerCard.description}
                 </p>
                 <div className="flex flex-col gap-2.5 items-start">
-                  <span className="font-sans font-bold text-[16px] xl:text-[17px] text-[#02307d]">
+                  <span className="font-sans font-bold text-[16px] xl:text-[17px] text-[#02307d] dark:text-[#7cc1f3]">
                     {centerCard.role}
                   </span>
                   <InteractiveHoverButton
@@ -203,7 +203,7 @@ export function ConnectsEveryoneSection() {
               </div>
 
               {/* Quote icon SVG */}
-              <div className="absolute right-[24px] top-[18px] opacity-32 pointer-events-none">
+              <div className="absolute right-[24px] top-[18px] opacity-32 pointer-events-none dark:invert">
                 <Image
                   src="/assets/landing-new/quote-card-665.svg"
                   alt=""
@@ -221,7 +221,7 @@ export function ConnectsEveryoneSection() {
               animate={{ opacity: 0.72, x: 0, scale: 1 }}
               transition={{ duration: 0.5, ease: "easeOut" }}
               onClick={() => setActiveIndex(rightIndex)}
-              className="bg-white h-[256px] w-[540px] xl:w-[652px] rounded-[16px] shadow-sm border border-slate-200/90 relative overflow-hidden flex items-center shrink-0 cursor-pointer transition-all duration-300 hover:opacity-100 hover:border-[#078bde]/50 hover:shadow-md group"
+              className="bg-white dark:bg-[#3f4042] h-[256px] w-[540px] xl:w-[652px] rounded-[16px] shadow-sm border border-slate-200/90 dark:border-[#292b2f] relative overflow-hidden flex items-center shrink-0 cursor-pointer transition-all duration-300 hover:opacity-100 hover:border-[#078bde]/50 hover:shadow-md group"
               data-node-id="665:3756"
               data-name="RightCard"
               title={`Click to switch to ${rightCard.role}`}
@@ -239,18 +239,18 @@ export function ConnectsEveryoneSection() {
 
               {/* Text content */}
               <div className="absolute left-[216px] xl:left-[248px] right-[40px] top-1/2 -translate-y-1/2 flex flex-col gap-6 xl:gap-8 items-start">
-                <p className="font-sans font-medium text-[14.5px] xl:text-[16px] text-[#01091e] leading-relaxed line-clamp-3">
+                <p className="font-sans font-medium text-[14.5px] xl:text-[16px] text-[#01091e] dark:text-[#fbfeff] leading-relaxed line-clamp-3">
                   {rightCard.description}
                 </p>
                 <div className="flex items-center gap-2">
-                  <span className="font-sans font-medium text-[15px] xl:text-[16px] text-[#01091e]">
+                  <span className="font-sans font-medium text-[15px] xl:text-[16px] text-[#01091e] dark:text-[#fbfeff]">
                     {rightCard.role}
                   </span>
                 </div>
               </div>
 
               {/* Quote icon SVG */}
-              <div className="absolute right-[20px] xl:right-[24px] top-[18px] opacity-32 pointer-events-none">
+              <div className="absolute right-[20px] xl:right-[24px] top-[18px] opacity-32 pointer-events-none dark:invert">
                 <Image
                   src="/assets/landing-new/quote-card-665.svg"
                   alt=""
@@ -274,10 +274,10 @@ export function ConnectsEveryoneSection() {
                 exit={{ opacity: 0, scale: 0.97 }}
                 transition={{ duration: 0.4 }}
                 onClick={handleNext}
-                className="bg-white rounded-[16px] p-6 shadow-xl border border-slate-100 relative overflow-hidden flex flex-col sm:flex-row gap-5 items-center cursor-pointer"
+                className="bg-white dark:bg-[#3f4042] rounded-[16px] p-6 shadow-xl border border-slate-100 dark:border-[#292b2f] relative overflow-hidden flex flex-col sm:flex-row gap-5 items-center cursor-pointer"
               >
                 {/* Quote icon */}
-                <div className="absolute right-4 top-4 opacity-32 pointer-events-none">
+                <div className="absolute right-4 top-4 opacity-32 pointer-events-none dark:invert">
                   <Image
                     src="/assets/landing-new/quote-card-665.svg"
                     alt=""
@@ -301,11 +301,11 @@ export function ConnectsEveryoneSection() {
 
                 {/* Content */}
                 <div className="flex flex-col justify-between flex-1 py-1 text-left">
-                  <p className="font-sans font-medium text-[15px] text-[#01091e] leading-relaxed">
+                  <p className="font-sans font-medium text-[15px] text-[#01091e] dark:text-[#fbfeff] leading-relaxed">
                     {centerCard.description}
                   </p>
                   <div className="mt-4 flex flex-col gap-2.5 items-start">
-                    <span className="font-sans font-bold text-[16px] text-[#02307d] block">
+                    <span className="font-sans font-bold text-[16px] text-[#02307d] dark:text-[#7cc1f3] block">
                       {centerCard.role}
                     </span>
                     <InteractiveHoverButton

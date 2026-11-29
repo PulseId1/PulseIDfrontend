@@ -8,11 +8,21 @@ import { ArrowRightLeft, RotateCcw, LogOut, ChevronDown, ChevronUp } from "lucid
 
 export function DemoModeBanner() {
   const router = useRouter();
-  const { isDemo, userRole, loginDemo, logout } = useAuth();
+  const { mode, isDemo, isAuthenticated, isDevPreview, userRole, loginDemo, enterDevPreview, logout } = useAuth();
   const [isExpanded, setIsExpanded] = useState(false);
   const [resetMessage, setResetMessage] = useState(false);
 
-  if (!isDemo) return null;
+  // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
+  const isActiveDevPreview =
+    process.env.NODE_ENV === "development" &&
+    mode === "demo" &&
+    isDemo &&
+    isDevPreview &&
+    Boolean(userRole);
+
+  if (mode !== "demo" || !isDemo || (!isAuthenticated && !isActiveDevPreview)) return null;
+
+  const activeAccount = typeof window !== "undefined" ? DemoService.getActiveAccount() : null;
 
   const roleLabel =
     userRole === "doctor"
@@ -21,27 +31,33 @@ export function DemoModeBanner() {
       ? "Pharmacist Experience"
       : "Patient Experience";
   const userLabel =
-    userRole === "doctor"
+    activeAccount?.fullName ||
+    (userRole === "doctor"
       ? "Dr. Tarek Al-Husseini"
       : userRole === "pharmacist"
       ? "Pharmacist Mohamed Ali"
-      : "Ahmed Hassan";
+      : "Ahmed Hassan");
+
+  const activateWorkspaceRole = (targetRole: "patient" | "doctor" | "pharmacist") => {
+    if (isActiveDevPreview) {
+      enterDevPreview(targetRole);
+    } else {
+      loginDemo(targetRole);
+    }
+    router.push(`/${targetRole}`);
+  };
 
   const handleSwitchRole = (targetRole?: "patient" | "doctor" | "pharmacist") => {
     if (targetRole) {
-      loginDemo(targetRole);
-      router.push(`/${targetRole}`);
+      activateWorkspaceRole(targetRole);
       return;
     }
     if (userRole === "doctor") {
-      loginDemo("pharmacist");
-      router.push("/pharmacist");
+      activateWorkspaceRole("pharmacist");
     } else if (userRole === "pharmacist") {
-      loginDemo("patient");
-      router.push("/patient");
+      activateWorkspaceRole("patient");
     } else {
-      loginDemo("doctor");
-      router.push("/doctor");
+      activateWorkspaceRole("doctor");
     }
   };
 
@@ -61,15 +77,29 @@ export function DemoModeBanner() {
 
   return (
     <aside 
-      aria-label="Demo Mode Control Panel"
-      className="sticky top-0 z-[100] w-full bg-gradient-to-r from-amber-600 via-amber-500 to-orange-500 text-white shadow-md border-b border-amber-400/40 text-xs sm:text-sm font-sans"
+      aria-label={isActiveDevPreview ? "Development Workspace Preview Panel" : "Demo Mode Control Panel"}
+      className={`sticky top-0 z-[100] w-full text-white shadow-md border-b text-xs sm:text-sm font-sans ${
+        isActiveDevPreview
+          ? "bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-amber-400/50"
+          : "bg-gradient-to-r from-amber-600 via-amber-500 to-orange-500 border-amber-400/40"
+      }`}
     >
       <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
         {/* Left Side: Status pill & identity */}
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-white font-bold tracking-wider text-[11px] uppercase border border-white/30 shrink-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
-            Demo Mode
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold tracking-wider text-[11px] uppercase border shrink-0 ${
+              isActiveDevPreview
+                ? "bg-amber-400/20 text-amber-200 border-amber-300/50"
+                : "bg-white/20 text-white border-white/30"
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full animate-pulse ${
+                isActiveDevPreview ? "bg-amber-300" : "bg-emerald-300"
+              }`}
+            />
+            {isActiveDevPreview ? "DEV PREVIEW — NOT AUTHENTICATED" : "Demo Mode"}
           </span>
           <span className="truncate text-white/95 font-medium">
             <span className="hidden sm:inline">Active Role: </span>
@@ -121,15 +151,15 @@ export function DemoModeBanner() {
                 <span className="hidden md:inline">Reset Data</span>
               </button>
 
-              {/* Exit Demo Button */}
+              {/* Exit Demo / Preview Button */}
               <button
                 type="button"
                 onClick={handleExitDemo}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/25 hover:bg-black/40 text-white transition-colors border border-white/30 font-medium text-xs cursor-pointer"
-                title="Exit Demo Mode and return to real login screen"
+                title={isActiveDevPreview ? "Exit Development Workspace Preview and return to login" : "Exit Demo Mode and return to real login screen"}
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Exit Demo</span>
+                <span>{isActiveDevPreview ? "Exit Preview" : "Exit Demo"}</span>
               </button>
             </>
           )}

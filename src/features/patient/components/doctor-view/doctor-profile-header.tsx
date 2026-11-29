@@ -18,6 +18,8 @@ export interface DoctorProfileData {
   firstVisitDate: string;
   lastVisitDate: string;
   totalVisits: number;
+  totalPrescriptions?: number;
+  totalDiagnoses?: number;
   activePermissionsCount: number;
 }
 
@@ -34,6 +36,8 @@ export const DEFAULT_DOCTOR_DATA: DoctorProfileData = {
   firstVisitDate: "8 Apr 2026",
   lastVisitDate: "28 Oct 2026",
   totalVisits: 3,
+  totalPrescriptions: 2,
+  totalDiagnoses: 2,
   activePermissionsCount: 3,
 };
 
@@ -51,7 +55,7 @@ export function DoctorProfileHeader({
       {/* Back button */}
       <Link
         href={backHref}
-        className="inline-flex items-center gap-[8px] text-[#02307D] text-[14px] font-semibold hover:opacity-80 transition-opacity"
+        className="inline-flex items-center gap-[8px] text-[#02307D] dark:text-[#7cc1f3] text-[14px] font-semibold hover:opacity-80 transition-opacity"
         data-node-id="583:5556"
       >
         <ArrowLeft className="size-[18px]" />
@@ -60,10 +64,10 @@ export function DoctorProfileHeader({
 
       {/* Page introduction */}
       <div className="flex flex-col gap-[8px] text-left w-full" data-node-id="583:5560">
-        <h1 className="text-[32px] font-bold text-[#01091E] font-heading leading-tight" data-node-id="583:5561">
+        <h1 className="text-[32px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-tight" data-node-id="583:5561">
           Doctor Profile
         </h1>
-        <p className="text-[15px] font-normal text-[#41474F] font-sans leading-[1.5]" data-node-id="583:5562">
+        <p className="text-[15px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans leading-[1.5]" data-node-id="583:5562">
           View your doctor&apos;s information, previous visits, and medical recommendations.
         </p>
       </div>
@@ -83,18 +87,31 @@ export function DoctorProfileHeader({
         {/* Identity Row */}
         <div className="flex flex-wrap items-center justify-between gap-[20px] z-10 w-full" data-node-id="583:5564">
           <div className="flex items-center gap-[20px]">
-            <div className="size-[80px] rounded-[100px] overflow-hidden relative bg-[#EBF5FF] border-2 border-white/60 shrink-0 shadow-sm" data-node-id="583:5565">
-              <Image
-                src={doctor.avatarUrl}
-                alt={doctor.name}
-                fill
-                unoptimized
-                className="object-cover"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                }}
-              />
-              <span className="w-full h-full flex items-center justify-center text-xl font-bold text-[#02307D] bg-white select-none">
+            <div className="size-[80px] rounded-[100px] overflow-hidden relative bg-[#EBF5FF] border-2 border-white/60 shrink-0 shadow-sm flex items-center justify-center" data-node-id="583:5565">
+              {doctor.avatarUrl ? (
+                <Image
+                  src={doctor.avatarUrl}
+                  alt={doctor.name}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              ) : (
+                <span className="text-xl font-bold text-[#02307D] dark:text-[#7cc1f3] select-none">
+                  {doctor.name
+                    .replace(/^Dr\.\s*/i, "")
+                    .split(/\s+/)
+                    .map((n) => n[0])
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase() || "DR"}
+                </span>
+              )}
+              <span className="w-full h-full flex items-center justify-center text-xl font-bold text-[#02307D] dark:text-[#7cc1f3] bg-white dark:bg-[#2b2b2b] select-none">
                 {doctor.name.split(" ").map((n) => n[0]).filter(Boolean).slice(-2).join("")}
               </span>
             </div>
@@ -111,8 +128,8 @@ export function DoctorProfileHeader({
             </div>
           </div>
 
-          <div className="bg-[#EAF7EF] px-[10px] py-[5px] rounded-[100px] shrink-0" data-node-id="583:5570">
-            <span className="text-[#16734E] text-[12px] font-semibold whitespace-nowrap" data-node-id="583:5571">
+          <div className="bg-[#EAF7EF] dark:bg-emerald-950/80 dark:border dark:border-emerald-800/60 px-[10px] py-[5px] rounded-[100px] shrink-0" data-node-id="583:5570">
+            <span className="text-[#16734E] dark:text-emerald-300 text-[12px] font-semibold whitespace-nowrap" data-node-id="583:5571">
               Currently associated
             </span>
           </div>
@@ -158,57 +175,70 @@ export function DoctorProfileHeader({
         </div>
       </div>
 
-      {/* 4 Statistics Cards matching Figma Node 583:5585 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[16px] w-full" data-node-id="583:5585">
-        <div className="bg-white border border-[#D0DEFF] rounded-[8px] p-[20px] flex flex-col gap-[8px] text-left shadow-xs" data-node-id="583:5586">
-          <div className="flex items-center gap-[8px] text-[#02307D]" data-node-id="583:5587">
-            <Clock3 className="size-[18px]" />
-            <span className="text-[14px] font-medium" data-node-id="583:5590">Total Visits</span>
+      {/* 5 Statistics Cards matching Figma Node 583:5585 */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-[16px] w-full" data-node-id="583:5585">
+        <div className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-[20px] flex flex-col gap-[8px] text-left shadow-xs" data-node-id="583:5586">
+          <div className="flex items-center gap-[8px] text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5587">
+            <Clock3 className="size-[16px] text-[#B45309] dark:text-amber-400" />
+            <span className="text-[13px] font-semibold" data-node-id="583:5590">Total Visits</span>
           </div>
-          <span className="text-[28px] font-bold text-[#02307D] font-mono leading-none" data-node-id="583:5591">
+          <span className="text-[28px] font-bold text-[#02307D] dark:text-[#fbfeff] font-mono leading-none" data-node-id="583:5591">
             {String(doctor.totalVisits).padStart(2, "0")}
           </span>
-          <span className="text-[12px] font-normal text-[#41474F]" data-node-id="583:5592">
+          <span className="text-[12px] font-normal text-[#41474F] dark:text-[#bacfd7]" data-node-id="583:5592">
             Recorded consultations
           </span>
         </div>
 
-        <div className="bg-white border border-[#D0DEFF] rounded-[8px] p-[20px] flex flex-col gap-[8px] text-left shadow-xs" data-node-id="583:5593">
-          <div className="flex items-center gap-[8px] text-[#02307D]" data-node-id="583:5594">
-            <Clock3 className="size-[18px]" />
-            <span className="text-[14px] font-medium" data-node-id="583:5597">First Visit</span>
+        <div className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-[20px] flex flex-col gap-[8px] text-left shadow-xs" data-node-id="583:5593">
+          <div className="flex items-center gap-[8px] text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5594">
+            <Clock3 className="size-[16px] text-[#B45309] dark:text-amber-400" />
+            <span className="text-[13px] font-semibold" data-node-id="583:5597">First Visit</span>
           </div>
-          <span className="text-[20px] font-bold text-[#02307D] leading-none pt-1" data-node-id="583:5598">
+          <span className="text-[20px] font-bold text-[#02307D] dark:text-[#fbfeff] leading-none pt-1" data-node-id="583:5598">
             {doctor.firstVisitDate}
           </span>
-          <span className="text-[12px] font-normal text-[#41474F]" data-node-id="583:5599">
+          <span className="text-[12px] font-normal text-[#41474F] dark:text-[#bacfd7]" data-node-id="583:5599">
             Care journey began
           </span>
         </div>
 
-        <div className="bg-white border border-[#D0DEFF] rounded-[8px] p-[20px] flex flex-col gap-[8px] text-left shadow-xs" data-node-id="583:5600">
-          <div className="flex items-center gap-[8px] text-[#02307D]" data-node-id="583:5601">
-            <Clock3 className="size-[18px]" />
-            <span className="text-[14px] font-medium">Last Visit</span>
+        <div className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-[20px] flex flex-col gap-[8px] text-left shadow-xs" data-node-id="583:5600">
+          <div className="flex items-center gap-[8px] text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5601">
+            <Clock3 className="size-[16px] text-[#B45309] dark:text-amber-400" />
+            <span className="text-[13px] font-semibold">Last Visit</span>
           </div>
-          <span className="text-[20px] font-bold text-[#02307D] leading-none pt-1">
+          <span className="text-[20px] font-bold text-[#02307D] dark:text-[#fbfeff] leading-none pt-1">
             {doctor.lastVisitDate}
           </span>
-          <span className="text-[12px] font-normal text-[#41474F]">
+          <span className="text-[12px] font-normal text-[#41474F] dark:text-[#bacfd7]">
             Most recent consultation
           </span>
         </div>
 
-        <div className="bg-white border border-[#D0DEFF] rounded-[8px] p-[20px] flex flex-col gap-[8px] text-left shadow-xs" data-node-id="583:5607">
-          <div className="flex items-center gap-[8px] text-[#02307D]">
-            <ShieldCheck className="size-[18px]" />
-            <span className="text-[14px] font-medium">Active Permissions</span>
+        <div className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-[20px] flex flex-col gap-[8px] text-left shadow-xs" data-node-id="583:5607">
+          <div className="flex items-center gap-[8px] text-[#02307D] dark:text-[#7cc1f3]">
+            <ShieldCheck className="size-[16px] text-[#16734E] dark:text-emerald-400" />
+            <span className="text-[13px] font-semibold">Total Prescriptions</span>
           </div>
-          <span className="text-[20px] font-bold text-[#02307D] leading-none pt-1">
-            {doctor.activePermissionsCount} Record categories
+          <span className="text-[28px] font-bold text-[#02307D] dark:text-[#fbfeff] font-mono leading-none">
+            {String(doctor.totalPrescriptions ?? 2).padStart(2, "0")}
           </span>
-          <span className="text-[12px] font-normal text-[#41474F]">
-            View access granted
+          <span className="text-[12px] font-normal text-[#41474F] dark:text-[#bacfd7]">
+            Across all visits
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-[20px] flex flex-col gap-[8px] text-left shadow-xs" data-node-id="583:5614">
+          <div className="flex items-center gap-[8px] text-[#02307D] dark:text-[#7cc1f3]">
+            <ShieldCheck className="size-[16px] text-[#16734E] dark:text-emerald-400" />
+            <span className="text-[13px] font-semibold">Total Diagnoses</span>
+          </div>
+          <span className="text-[28px] font-bold text-[#02307D] dark:text-[#fbfeff] font-mono leading-none">
+            {String(doctor.totalDiagnoses ?? 2).padStart(2, "0")}
+          </span>
+          <span className="text-[12px] font-normal text-[#41474F] dark:text-[#bacfd7]">
+            Unique diagnoses
           </span>
         </div>
       </div>

@@ -10,7 +10,7 @@ import { MedicalDiagnosesDTO, PaginatedResult } from "./types";
 
 export class DiagnosesService {
   /**
-   * Fetches diagnoses with optional patientId or doctorId filter.
+   * Fetches diagnoses for a patient (Swagger v2 requires top-level PatientId).
    * Endpoint: GET /api/v1/MedicalDiagnoses/GetAll
    */
   static async getAll(
@@ -19,26 +19,24 @@ export class DiagnosesService {
     pageNumber: number = 1,
     pageSize: number = 20
   ): Promise<PaginatedResult<MedicalDiagnosesDTO>> {
+    if (!patientId || !patientId.trim()) {
+      return { pageNumber, pageSize, totalCount: 0, result: [] };
+    }
     const params = new URLSearchParams({
       PageNumber: String(pageNumber),
       PageSize: String(pageSize),
+      PatientId: patientId.trim(),
     });
 
-    if (patientId && patientId.trim()) {
-      params.append("Filter.PatientId", patientId.trim());
-    }
+    const response = await apiClient.get<PaginatedResult<MedicalDiagnosesDTO>>(
+      `/api/v1/MedicalDiagnoses/GetAll?${params.toString()}`
+    );
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    let filtered = (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim());
     if (doctorId && doctorId.trim()) {
-      params.append("Filter.DoctorId", doctorId.trim());
+      filtered = filtered.filter((r) => r.doctorId === doctorId.trim());
     }
-
-    try {
-      const response = await apiClient.get<PaginatedResult<MedicalDiagnosesDTO>>(
-        `/api/v1/MedicalDiagnoses/GetAll?${params.toString()}`
-      );
-      return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
-    } catch {
-      return { pageNumber, pageSize, totalCount: 0, result: [] };
-    }
+    return { ...data, result: filtered };
   }
 
   static async getById(id: number): Promise<MedicalDiagnosesDTO | null> {

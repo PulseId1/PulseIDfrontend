@@ -21,6 +21,7 @@ import {
   BiometricTab,
   EcosystemTab,
   AnalyticsTab,
+  OtcTab,
 } from "./interactive";
 
 // ==========================================
@@ -101,6 +102,7 @@ const FEATURE_TABS: readonly FeatureTab[] = [
   { id: "bio", label: "Biometric", anchor: "#bio", icon: <LockIcon className="size-4" /> },
   { id: "eco", label: "Ecosystem", anchor: "#eco", icon: <GlobeIcon className="size-4" /> },
   { id: "ana", label: "Analytics", anchor: "#ana", icon: <ChartIcon className="size-4" /> },
+  { id: "otc", label: "OTC", anchor: "#otc", icon: <PillIcon className="size-4" /> },
 ];
 
 export function FeaturesInteractiveSection() {
@@ -123,7 +125,7 @@ export function FeaturesInteractiveSection() {
   return (
     <section
       id="solutions"
-      className="scroll-mt-20 w-full bg-white py-16 sm:py-24"
+      className="scroll-mt-20 w-full bg-white dark:bg-[#01091e] py-16 sm:py-24 transition-colors duration-200"
       data-node-id="665:3591"
       data-name="FeaturesInteractiveSection"
     >
@@ -190,10 +192,10 @@ export function FeaturesInteractiveSection() {
           transition={{ duration: 0.6, delay: 0.1 }}
           className="pt-2 sm:pt-2 text-center max-w-[680px] mx-auto flex flex-col items-center"
         >
-          <h2 className="font-sans font-bold text-[34px] sm:text-[42px] lg:text-[46px] leading-[1.2] text-[#01091e] tracking-tight">
+          <h2 className="font-sans font-bold text-[34px] sm:text-[42px] lg:text-[46px] leading-[1.2] text-[#01091e] dark:text-[#fbfeff] tracking-tight">
             Healthcare Features Designed Around You
           </h2>
-          <p className="mt-4 text-[15px] sm:text-[17px] text-[#5c6063] leading-relaxed max-w-[540px]">
+          <p className="mt-4 text-[15px] sm:text-[17px] text-[#5c6063] dark:text-[#bacfd7] leading-relaxed max-w-[540px]">
             From managing medical records to understanding your health, PulseID makes healthcare
             information smarter, simpler, and more accessible.
           </p>
@@ -212,11 +214,11 @@ export function FeaturesInteractiveSection() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-[12px] text-[13px] sm:text-[14px] font-medium transition-all cursor-pointer ${
                   isActive
-                    ? "bg-[#02307d] text-white shadow-md shadow-blue-900/20 scale-[1.02]"
-                    : "bg-white border border-slate-200/90 text-slate-700 hover:border-[#078bde]/40 hover:bg-slate-50 drop-shadow-[0px_1px_1px_rgba(0,0,0,0.04)]"
+                    ? "bg-[#02307d] dark:bg-[#078bde] text-white shadow-md shadow-blue-900/20 scale-[1.02]"
+                    : "bg-white dark:bg-[#3f4042] border border-slate-200/90 dark:border-[#292b2f] text-slate-700 dark:text-[#bacfd7] hover:border-[#078bde]/40 hover:bg-slate-50 dark:hover:bg-[#3f4042]/80 drop-shadow-[0px_1px_1px_rgba(0,0,0,0.04)]"
                 }`}
               >
-                <span className={isActive ? "text-cyan-300" : "text-slate-500"}>
+                <span className={isActive ? "text-cyan-300" : "text-slate-500 dark:text-[#bacfd7]/70"}>
                   {tab.icon}
                 </span>
                 <span>{tab.label}</span>
@@ -238,6 +240,7 @@ export function FeaturesInteractiveSection() {
           {activeTab === "bio" && <BiometricTab />}
           {activeTab === "eco" && <EcosystemTab />}
           {activeTab === "ana" && <AnalyticsTab />}
+          {activeTab === "otc" && <OtcTab />}
         </div>
       </div>
     </section>

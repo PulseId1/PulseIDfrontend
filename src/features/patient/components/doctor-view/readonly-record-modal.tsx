@@ -1,11 +1,13 @@
 "use client";
 
 import React from "react";
-import { Eye, X, ShieldAlert } from "lucide-react";
+import { Eye, X } from "lucide-react";
+import { useAuth } from "@/lib/auth/auth-context";
 
 export interface ReadonlyRecordItem {
   id: string;
   title: string;
+  dosageForm?: string;
   status: "Active" | "Pending" | "Completed";
   type: "prescription" | "test";
   dosage?: string;
@@ -22,61 +24,69 @@ interface ReadonlyRecordModalProps {
   item: ReadonlyRecordItem | null;
   isOpen: boolean;
   onClose: () => void;
+  patientName?: string;
+  patientId?: string;
 }
 
 export function ReadonlyRecordModal({
   item,
   isOpen,
   onClose,
+  patientName,
+  patientId,
 }: ReadonlyRecordModalProps) {
+  const { isDemo, userName, userId } = useAuth();
   if (!isOpen || !item) return null;
 
   const isPrescription = item.type === "prescription";
+  const resolvedPatientName =
+    patientName || (isDemo ? "Ahmed Hassan" : userName || "Authenticated Patient");
+  const resolvedPatientId = patientId || (isDemo ? "PID-8924-EGY" : userId || "—");
+  const facilityLine = isDemo
+    ? "Dar Al Fouad Hospital • Authorized clinical system"
+    : "PulseID Authorized Clinical Network";
 
   return (
     <div
-      className="fixed inset-0 z-[150] bg-slate-900/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 overflow-y-auto custom-scrollbar pt-16 sm:pt-20 pb-12"
+      className="fixed inset-0 z-[150] bg-slate-900/50 dark:bg-black/75 backdrop-blur-xs flex justify-center items-center p-4 sm:p-6 overflow-y-auto custom-scrollbar"
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
+      onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[560px] bg-white rounded-[16px] p-6 sm:p-[28px] shadow-2xl border border-[#D8DFEB] animate-in fade-in zoom-in-95 duration-200 my-auto text-left flex flex-col gap-[20px]"
-        data-node-id="583:6370"
+        className="relative w-full max-w-[540px] bg-white dark:bg-[#3f4042] rounded-[16px] p-6 sm:p-[28px] shadow-2xl border border-[#D8DFEB] dark:border-[#292b2f] animate-in fade-in zoom-in-95 duration-200 text-left flex flex-col gap-[18px]"
+        data-node-id="583:6486"
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Header: Badge + Close */}
+        {/* Top Header matching Figma Node 583:6486 */}
         <div className="flex items-center justify-between">
-          <div className="bg-[#EFF8FE] px-[10px] py-[4px] rounded-[4px] flex items-center gap-[6px]">
-            <ShieldAlert className="size-[14px] text-[#02307D]" />
-            <span className="text-[11px] font-bold text-[#02307D] tracking-wider uppercase">
-              CLINICAL RECORD • READ ONLY
-            </span>
-          </div>
-
+          <span className="text-[11px] font-bold text-[#02307D] dark:text-[#7cc1f3] tracking-wider uppercase">
+            CLINICAL RECORD • READ ONLY
+          </span>
           <button
             type="button"
             onClick={onClose}
-            className="size-[32px] rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+            aria-label="Close modal"
+            className="size-[28px] rounded-full hover:bg-slate-100 dark:hover:bg-[#2b2b2b] flex items-center justify-center text-slate-400 dark:text-[#8b8b8b] hover:text-slate-700 dark:hover:text-[#fbfeff] transition-colors cursor-pointer"
           >
-            <X className="size-[18px]" />
+            <X className="size-[16px]" />
           </button>
         </div>
 
-        {/* Title */}
+        {/* Title & Status Row */}
         <div className="flex flex-col gap-[8px]">
-          <h2 className="text-[22px] sm:text-[24px] font-bold text-[#01091E] font-heading leading-snug">
+          <h2 className="text-[22px] sm:text-[24px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-snug">
             {item.title}
           </h2>
 
           <div className="flex items-center gap-[12px]">
-            <span className="text-[13px] font-mono font-medium text-[#41474F]">
+            <span className="text-[13px] font-mono font-semibold text-[#02307D] dark:text-[#7cc1f3]">
               {item.id}
             </span>
             <span
               className={`px-[10px] py-[2px] rounded-[100px] text-[12px] font-semibold ${
-                item.status === "Active"
-                  ? "bg-[#EAF7EF] text-[#16734E]"
-                  : item.status === "Pending"
-                  ? "bg-[#FFF6DE] text-[#966000]"
-                  : "bg-slate-100 text-slate-700"
+                item.status === "Active" || item.status === "Completed"
+                  ? "bg-[#EAF7EF] dark:bg-emerald-950/60 text-[#16734E] dark:text-emerald-300"
+                  : "bg-[#FFF6DE] dark:bg-amber-950/60 text-[#966000] dark:text-amber-300"
               }`}
             >
               {item.status}
@@ -84,101 +94,104 @@ export function ReadonlyRecordModal({
           </div>
         </div>
 
-        {/* 4 Metadata Grid (Figma Node 583:6377) */}
-        <div className="grid grid-cols-2 gap-[16px] p-[16px] rounded-[8px] bg-[#F5F8FC] border border-[#D8DFEB]">
+        {/* Clean Borderless 2x2 Metadata Grid (Figma Node 583:6377 / 583:6486) */}
+        <div className="grid grid-cols-2 gap-x-[24px] gap-y-[16px] pt-1">
           {isPrescription ? (
             <>
-              <div className="flex flex-col gap-[2px]">
-                <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider">
+              <div className="flex flex-col gap-[3px]">
+                <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
                   DOSAGE &amp; FREQUENCY
                 </span>
-                <span className="text-[12px] font-semibold text-[#01091E]">
-                  {item.dosage || "1 tablet twice daily"}
+                <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {item.dosage || "500 mg • Twice daily"}
                 </span>
               </div>
-              <div className="flex flex-col gap-[2px]">
-                <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider">
-                  PRESCRIPTION DATE
+              <div className="flex flex-col gap-[3px]">
+                <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
+                  PRESCRIBED DATE
                 </span>
-                <span className="text-[12px] font-semibold text-[#01091E]">
+                <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
                   {item.prescribedDate || "8 Apr 2026"}
                 </span>
               </div>
-              <div className="flex flex-col gap-[2px]">
-                <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider">
+              <div className="flex flex-col gap-[3px]">
+                <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
                   DURATION
                 </span>
-                <span className="text-[12px] font-semibold text-[#01091E]">
+                <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
                   {item.duration || "Ongoing"}
                 </span>
               </div>
-              <div className="flex flex-col gap-[2px]">
-                <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider">
+              <div className="flex flex-col gap-[3px]">
+                <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
                   RELATED VISIT
                 </span>
-                <span className="text-[12px] font-semibold text-[#01091E]">
+                <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
                   {item.relatedVisit || "VIS-0408"}
                 </span>
               </div>
             </>
           ) : (
             <>
-              <div className="flex flex-col gap-[2px]">
-                <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider">
+              <div className="flex flex-col gap-[3px]">
+                <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
                   REQUEST TYPE
                 </span>
-                <span className="text-[12px] font-semibold text-[#01091E]">
-                  {item.requestType || "Laboratory Test"}
+                <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {item.requestType || "Radiology & imaging"}
                 </span>
               </div>
-              <div className="flex flex-col gap-[2px]">
-                <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider">
+              <div className="flex flex-col gap-[3px]">
+                <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
                   REQUEST DATE
                 </span>
-                <span className="text-[12px] font-semibold text-[#01091E]">
-                  {item.prescribedDate || "28 Oct 2026"}
+                <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {item.prescribedDate || "15 Jul 2026"}
                 </span>
               </div>
-              <div className="flex flex-col gap-[2px]">
-                <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider">
-                  FOLLOW-UP DATE
-                </span>
-                <span className="text-[12px] font-semibold text-[#01091E]">
-                  {item.followUpDate || "Before next visit"}
-                </span>
-              </div>
-              <div className="flex flex-col gap-[2px]">
-                <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider">
+              <div className="flex flex-col gap-[3px]">
+                <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
                   RELATED VISIT
                 </span>
-                <span className="text-[12px] font-semibold text-[#01091E]">
-                  {item.relatedVisit || "VIS-1028"}
+                <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {item.relatedVisit || "15 Jul 2026 • VIS-0715"}
+                </span>
+              </div>
+              <div className="flex flex-col gap-[3px]">
+                <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
+                  FOLLOW-UP DATE
+                </span>
+                <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {item.followUpDate || "Completed 22 Jul 2026"}
                 </span>
               </div>
             </>
           )}
         </div>
 
-        {/* Clinical instructions box (Figma Node 583:6390) */}
-        <div className="flex flex-col gap-[6px]">
-          <span className="text-[11px] font-bold text-[#667085] uppercase tracking-wider">
-            CLINICAL INSTRUCTIONS
+        {/* Doctor's instructions soft-blue box matching Figma 583:6486 */}
+        <div className="bg-[#EFF8FE] dark:bg-[#2b2b2b] rounded-[10px] p-[16px] flex flex-col gap-[6px] border border-transparent dark:border-[#292b2f]">
+          <span className="text-[13px] font-bold text-[#02307D] dark:text-[#7cc1f3]">
+            Doctor&apos;s instructions
           </span>
-          <p className="text-[13px] text-[#41474F] leading-[1.6] bg-slate-50 p-[14px] rounded-[8px] border border-slate-100">
+          <p className="text-[13px] text-[#41474F] dark:text-[#bacfd7] leading-[1.6]">
             {item.instructions}
           </p>
         </div>
 
-        {/* Provenance note */}
-        <div className="flex flex-col gap-[4px] pt-1 text-[12px] text-[#667085]">
-          <p className="font-medium text-[#02307D]">{item.authorText}</p>
-          <p className="text-[11px] text-slate-400">
-            This record cannot be edited or deleted in the Patient App. It represents an authenticated clinical order from the treating provider.
-          </p>
+        {/* 3-Line Author Provenance */}
+        <div className="flex flex-col gap-[3px] text-[12px] text-[#41474F] dark:text-[#bacfd7]">
+          <p>{item.authorText}</p>
+          <p>{facilityLine}</p>
+          <p>Patient: {resolvedPatientName} • {resolvedPatientId}</p>
         </div>
 
-        {/* Close button (Figma Node 583:6395) */}
-        <div className="pt-2 flex justify-end">
+        <p className="text-[12px] text-[#667085] dark:text-[#8b8b8b] leading-[1.5]">
+          This record cannot be edited or deleted in the Patient App. Contact your care team if information appears incorrect.
+        </p>
+
+        {/* Bottom-left primary Close record button matching Figma */}
+        <div className="pt-1 flex justify-start">
           <button
             type="button"
             onClick={onClose}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PulseLogo } from "@/components/ui/logo";
 import { APP_NAME, ADMIN_EMAIL } from "@/lib/constants";
 import { Footer } from "@/components/common";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export const metadata = {
   title: "Terms & Conditions | PulseID",
@@ -12,18 +13,21 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-[#FBFEFF] text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#FBFEFF] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] flex flex-col font-sans transition-colors duration-200">
       {/* Header */}
-      <header className="w-full border-b border-[#dde7ff] bg-white py-4 px-6 sm:px-12 flex items-center justify-between sticky top-0 z-50 shadow-xs">
+      <header className="w-full border-b border-[#dde7ff] dark:border-[#292b2f] bg-white dark:bg-[#02307d] py-4 px-6 sm:px-12 flex items-center justify-between sticky top-0 z-50 shadow-xs">
         <Link href="/" className="flex items-center">
           <PulseLogo size="md" theme="dark" />
         </Link>
-        <Link
-          href="/"
-          className="text-sm font-semibold text-[#02307d] hover:text-[#078bde] bg-[#f0f7ff] hover:bg-[#e1effe] border border-[#dde7ff] px-4 py-2 rounded-xl transition-colors"
-        >
-          ← Back to Home
-        </Link>
+        <div className="flex items-center gap-2.5">
+          <ThemeToggle variant="surface" />
+          <Link
+            href="/"
+            className="text-sm font-semibold text-[#02307d] dark:text-[#fbfeff] hover:text-[#078bde] bg-[#f0f7ff] dark:bg-[#3f4042] hover:bg-[#e1effe] dark:hover:bg-[#3f4042]/80 border border-[#dde7ff] dark:border-[#292b2f] px-4 py-2 rounded-xl transition-colors"
+          >
+            ← Back to Home
+          </Link>
+        </div>
       </header>
 
       {/* Content Container */}
@@ -32,17 +36,17 @@ export default function TermsPage() {
           <span className="text-xs font-bold tracking-widest text-[#078bde] uppercase">
             Platform Agreement
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#02307d] mt-2">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#02307d] dark:text-[#fbfeff] mt-2">
             PulseID Terms &amp; Conditions
           </h1>
-          <p className="text-sm text-[#41474f] mt-2">
+          <p className="text-sm text-[#41474f] dark:text-[#bacfd7] mt-2">
             Last updated: November 2026 &bull; Effective upon launch
           </p>
         </div>
 
-        <div className="space-y-6 text-[#41474f] text-sm sm:text-base leading-relaxed">
-          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
-            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+        <div className="space-y-6 text-[#41474f] dark:text-[#bacfd7] text-sm sm:text-base leading-relaxed">
+          <section className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] dark:text-[#fbfeff] mb-3 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
               1. Acceptance of Terms
             </h2>
@@ -54,8 +58,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
-            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+          <section className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] dark:text-[#fbfeff] mb-3 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
               2. Medical Identity &amp; Credential Integrity
             </h2>
@@ -67,8 +71,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
-            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+          <section className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] dark:text-[#fbfeff] mb-3 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
               3. Clinical Responsibility &amp; Emergency Care
             </h2>
@@ -80,8 +84,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
-            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+          <section className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] dark:text-[#fbfeff] mb-3 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
               4. Electronic Prescriptions &amp; Dispensing Protocol
             </h2>
@@ -92,8 +96,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section className="bg-white border border-[#dde7ff] rounded-2xl p-6 sm:p-8 shadow-xs">
-            <h2 className="text-xl font-bold text-[#02307d] mb-3 flex items-center gap-2">
+          <section className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-2xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-xl font-bold text-[#02307d] dark:text-[#fbfeff] mb-3 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#078bde]" />
               5. Inquiries &amp; Legal Notices
             </h2>

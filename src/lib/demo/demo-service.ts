@@ -418,6 +418,67 @@ export class DemoService {
   }
 
   /**
+   * Registers a new demo pharmacist cleanly under TypeId 3 in isolated DemoStorage.
+   */
+  static registerDemoPharmacist(
+    input: RegisterDoctorInput & { pharmacyName?: string }
+  ): { success: boolean; account?: DemoAccount; error?: string } {
+    const accounts = this.getAccounts();
+    const duplicate = accounts.find(
+      (a) =>
+        a.email.toLowerCase() === input.email.trim().toLowerCase() ||
+        a.phone === input.phone.trim() ||
+        a.nationalId === input.nationalId.trim() ||
+        (input.license && a.license === input.license.trim())
+    );
+    if (duplicate) {
+      return {
+        success: false,
+        error: "A pharmacist with this email, phone, National ID, or License already exists in demo storage.",
+      };
+    }
+
+    const newId = `PHM-DEMO-${Date.now().toString().slice(-6)}`;
+    const formattedName = input.fullName.trim().startsWith("Ph.")
+      ? input.fullName.trim()
+      : `Pharmacist ${input.fullName.trim()}`;
+
+    const newAccount: DemoAccount = {
+      id: newId,
+      role: "pharmacist",
+      typeId: 3,
+      fullName: formattedName,
+      fullNameAr: formattedName,
+      email: input.email.trim(),
+      phone: input.phone.trim(),
+      password: input.password,
+      userName: input.userName || input.email.trim().split("@")[0] || input.phone.trim(),
+      nationalId: input.nationalId.trim(),
+      gender: input.gender,
+      birthDate: input.birthDate,
+      createdAt: new Date().toISOString(),
+      license: input.license.trim(),
+      specialty: input.pharmacyName || "Community Pharmacy Practice",
+      hospitalAffiliation: input.pharmacyName || input.hospitalAffiliation || "PulseID Partner Pharmacy",
+      clinicAddress: input.clinicAddress || `${input.city || "Cairo"}, Egypt`,
+      title: "Licensed Clinical Pharmacist",
+      address: input.address,
+      state: input.state,
+      city: input.city,
+      medicalLicenseName: input.medicalLicenseName,
+      medicalLicenseSize: input.medicalLicenseSize,
+      professionalIdName: input.professionalIdName,
+      professionalIdSize: input.professionalIdSize,
+      verificationStatus: "verified",
+    };
+
+    const updatedAccounts = [...accounts, newAccount];
+    this.saveAccounts(updatedAccounts);
+    this.setActiveAccount(newAccount);
+    return { success: true, account: newAccount };
+  }
+
+  /**
    * Retrieves the currently active demo account.
    */
   static getActiveAccount(): DemoAccount | null {

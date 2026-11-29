@@ -1,16 +1,18 @@
 /**
  * PulseID Medical Records API Service
  *
- * Implements real backend CRUD operations for clinical sub-domains:
+ * Implements real backend CRUD operations for clinical sub-domains (Swagger v2):
  * - AllergyMenu
  * - ChronicDiseases
  * - CurrentMedications
  * - PastMedicalHistory
+ * - MedicalHistory
  * - PreviousSurgicalProcedures
  *
- * All operations consume the centralized ApiClient.
- * Strips frontend-only presentation properties to match OpenAPI schemas strictly.
- * Ground rule: Omits empty orderByValue arrays to avoid backend EF Core HTTP 500 crashes.
+ * Swagger v2 updates:
+ * - GetAll endpoints require top-level `PatientId` query parameter (replacing `Filter.PatientId`).
+ * - Responses are defensively filtered client-side to guarantee patient isolation.
+ * - Omits empty orderByValue arrays to avoid backend EF Core HTTP 500 crashes.
  */
 
 import { apiClient } from "./client";
@@ -19,6 +21,7 @@ import {
   ChronicDiseasesDTO,
   CurrentMedicationsDTO,
   PastMedicalHistoryDTO,
+  MedicalHistoryDTO,
   PreviousSurgicalProceduresDTO,
   PaginatedResult,
 } from "./types";
@@ -31,13 +34,18 @@ export class MedicalService {
   static async getAllergies(
     patientId: string,
     pageNumber: number = 1,
-    pageSize: number = 20
+    pageSize: number = 50
   ): Promise<PaginatedResult<AllergyMenuDTO>> {
-    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&Filter.PatientId=${encodeURIComponent(patientId)}`;
+    if (!patientId?.trim()) return { pageNumber, pageSize, totalCount: 0, result: [] };
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&PatientId=${encodeURIComponent(patientId.trim())}`;
     const response = await apiClient.get<PaginatedResult<AllergyMenuDTO>>(
       `/api/v1/AllergyMenu/GetAll${qs}`
     );
-    return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    return {
+      ...data,
+      result: (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim()),
+    };
   }
 
   static async createAllergy(dto: AllergyMenuDTO): Promise<AllergyMenuDTO> {
@@ -67,13 +75,18 @@ export class MedicalService {
   static async getChronicDiseases(
     patientId: string,
     pageNumber: number = 1,
-    pageSize: number = 20
+    pageSize: number = 50
   ): Promise<PaginatedResult<ChronicDiseasesDTO>> {
-    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&Filter.PatientId=${encodeURIComponent(patientId)}`;
+    if (!patientId?.trim()) return { pageNumber, pageSize, totalCount: 0, result: [] };
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&PatientId=${encodeURIComponent(patientId.trim())}`;
     const response = await apiClient.get<PaginatedResult<ChronicDiseasesDTO>>(
       `/api/v1/ChronicDiseases/GetAll${qs}`
     );
-    return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    return {
+      ...data,
+      result: (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim()),
+    };
   }
 
   static async createChronicDisease(
@@ -105,13 +118,18 @@ export class MedicalService {
   static async getCurrentMedications(
     patientId: string,
     pageNumber: number = 1,
-    pageSize: number = 20
+    pageSize: number = 50
   ): Promise<PaginatedResult<CurrentMedicationsDTO>> {
-    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&Filter.PatientId=${encodeURIComponent(patientId)}`;
+    if (!patientId?.trim()) return { pageNumber, pageSize, totalCount: 0, result: [] };
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&PatientId=${encodeURIComponent(patientId.trim())}`;
     const response = await apiClient.get<PaginatedResult<CurrentMedicationsDTO>>(
       `/api/v1/CurrentMedications/GetAll${qs}`
     );
-    return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    return {
+      ...data,
+      result: (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim()),
+    };
   }
 
   static async createCurrentMedication(
@@ -143,13 +161,18 @@ export class MedicalService {
   static async getPastMedicalHistory(
     patientId: string,
     pageNumber: number = 1,
-    pageSize: number = 20
+    pageSize: number = 50
   ): Promise<PaginatedResult<PastMedicalHistoryDTO>> {
-    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&Filter.PatientId=${encodeURIComponent(patientId)}`;
+    if (!patientId?.trim()) return { pageNumber, pageSize, totalCount: 0, result: [] };
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&PatientId=${encodeURIComponent(patientId.trim())}`;
     const response = await apiClient.get<PaginatedResult<PastMedicalHistoryDTO>>(
       `/api/v1/PastMedicalHistory/GetAll${qs}`
     );
-    return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    return {
+      ...data,
+      result: (data.result || []).filter((r) => !r.userId || r.userId === patientId.trim()),
+    };
   }
 
   static async createPastMedicalHistory(
@@ -168,19 +191,62 @@ export class MedicalService {
   }
 
   // ==========================================================================
+  // MEDICAL HISTORY
+  // ==========================================================================
+
+  static async getMedicalHistory(
+    patientId: string,
+    pageNumber: number = 1,
+    pageSize: number = 50
+  ): Promise<PaginatedResult<MedicalHistoryDTO>> {
+    if (!patientId?.trim()) return { pageNumber, pageSize, totalCount: 0, result: [] };
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&PatientId=${encodeURIComponent(patientId.trim())}`;
+    const response = await apiClient.get<PaginatedResult<MedicalHistoryDTO>>(
+      `/api/v1/MedicalHistory/GetAll${qs}`
+    );
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    return {
+      ...data,
+      result: (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim()),
+    };
+  }
+
+  static async createMedicalHistory(
+    dto: Omit<MedicalHistoryDTO, "id">
+  ): Promise<MedicalHistoryDTO> {
+    const response = await apiClient.post<MedicalHistoryDTO>(
+      "/api/v1/MedicalHistory/Create",
+      dto
+    );
+    return response.data || (dto as MedicalHistoryDTO);
+  }
+
+  static async deleteMedicalHistory(id: number): Promise<boolean> {
+    const response = await apiClient.post(
+      `/api/v1/MedicalHistory/delete?id=${encodeURIComponent(id)}`
+    );
+    return response.success;
+  }
+
+  // ==========================================================================
   // PREVIOUS SURGICAL PROCEDURES
   // ==========================================================================
 
   static async getPreviousSurgicalProcedures(
     patientId: string,
     pageNumber: number = 1,
-    pageSize: number = 20
+    pageSize: number = 50
   ): Promise<PaginatedResult<PreviousSurgicalProceduresDTO>> {
-    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&Filter.PatientId=${encodeURIComponent(patientId)}`;
+    if (!patientId?.trim()) return { pageNumber, pageSize, totalCount: 0, result: [] };
+    const qs = `?PageNumber=${pageNumber}&PageSize=${pageSize}&PatientId=${encodeURIComponent(patientId.trim())}`;
     const response = await apiClient.get<
       PaginatedResult<PreviousSurgicalProceduresDTO>
     >(`/api/v1/PreviousSurgicalProcedures/GetAll${qs}`);
-    return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    return {
+      ...data,
+      result: (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim()),
+    };
   }
 
   static async createPreviousSurgicalProcedure(
@@ -196,5 +262,12 @@ export class MedicalService {
       clean
     );
     return response.data || clean;
+  }
+
+  static async deletePreviousSurgicalProcedure(id: number): Promise<boolean> {
+    const response = await apiClient.post(
+      `/api/v1/PreviousSurgicalProcedures/delete?id=${encodeURIComponent(id)}`
+    );
+    return response.success;
   }
 }

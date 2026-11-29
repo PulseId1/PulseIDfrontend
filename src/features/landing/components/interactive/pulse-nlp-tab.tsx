@@ -112,17 +112,17 @@ export function PulseNlpTab() {
         {/* =========================================================
             COLUMN 1: ORIGINAL PRESCRIPTION (100% Fully Displayed, Zero Cropping)
             ========================================================= */}
-        <div className="lg:col-span-5 bg-white border border-[#dde7ff] rounded-[18px] p-4 sm:p-5 shadow-sm flex flex-col">
-          <div className="flex items-center justify-between mb-3 text-[13px] font-bold text-[#02307d]">
+        <div className="lg:col-span-5 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-[18px] p-4 sm:p-5 shadow-sm flex flex-col">
+          <div className="flex items-center justify-between mb-3 text-[13px] font-bold text-[#02307d] dark:text-[#fbfeff]">
             <span className="tracking-wide">1 &middot; PRESCRIPTION</span>
-            <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-[#bacfd7] bg-slate-100 dark:bg-[#2b2b2b] px-2 py-0.5 rounded">
               Original Rx
             </span>
           </div>
 
           {/* Full Prescription Image Container with natural image height: ZERO CROPPING, PROPORTIONALLY CONSTRAINED */}
           <div className="w-full max-w-[310px] sm:max-w-[330px] mx-auto">
-            <div className="relative w-full rounded-[10px] overflow-hidden bg-white border border-slate-200 shadow-sm">
+            <div className="relative w-full rounded-[10px] overflow-hidden bg-white border border-slate-200 dark:border-[#292b2f] shadow-sm">
               {/* Next.js Image with exact natural dimensions: zero cropping, 100% visible */}
               <Image
                 src="/IMG-20261120-WA0013.jpg"
@@ -196,7 +196,7 @@ export function PulseNlpTab() {
                 <button
                   type="button"
                   onClick={startSequentialScan}
-                  className="py-2.5 px-3 rounded-[10px] border border-slate-200 hover:bg-slate-50 text-slate-700 text-[12.5px] font-semibold transition-all cursor-pointer flex items-center gap-1.5"
+                  className="py-2.5 px-3 rounded-[10px] border border-slate-200 dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-slate-700 dark:text-[#fbfeff] text-[12.5px] font-semibold transition-all cursor-pointer flex items-center gap-1.5"
                   title="Scan again"
                 >
                   <RefreshIcon className="size-3.5" />
@@ -208,18 +208,18 @@ export function PulseNlpTab() {
         </div>
 
         {/* =========================================================
-            COLUMN 2: EXTRACTED TEXT (Matching Image 3 Reference in Pure Light Mode)
+            COLUMN 2: EXTRACTED TEXT
             ========================================================= */}
-        <div className="lg:col-span-7 bg-white border border-[#dde7ff] rounded-[18px] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-7 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-[18px] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-3 text-[13px] font-bold text-[#02307d]">
+            <div className="flex items-center justify-between mb-3 text-[13px] font-bold text-[#02307d] dark:text-[#fbfeff]">
               <div className="flex items-center gap-2">
                 <span>2 &middot; EXTRACTED TEXT</span>
-                <span className="text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded">
+                <span className="text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 px-2 py-0.5 rounded">
                   AI draft
                 </span>
               </div>
-              <span className="text-[11.5px] font-semibold text-emerald-600">
+              <span className="text-[11.5px] font-semibold text-emerald-600 dark:text-emerald-400">
                 {activeScanStep === 0 && scanState === "scanning"
                   ? "Analyzing handwriting..."
                   : `${Math.min(activeScanStep, 5)} / 5 identified`}
@@ -227,11 +227,11 @@ export function PulseNlpTab() {
             </div>
 
             {/* Extracted Fields Subhead */}
-            <div className="mb-3 flex items-center justify-between pb-2 border-b border-slate-100">
+            <div className="mb-3 flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#292b2f]">
               <span className="text-[12px] font-mono font-bold uppercase tracking-wider text-[#078bde]">
                 EXTRACTED FIELDS
               </span>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-400 dark:text-[#bacfd7]/70">
                 PulseNLP Clinical OCR Engine
               </span>
             </div>
@@ -247,7 +247,7 @@ export function PulseNlpTab() {
                   return (
                     <div
                       key={med.id}
-                      className="p-3 rounded-[10px] border border-dashed border-slate-200 bg-slate-50/50 flex items-center justify-between text-slate-400 text-[12px]"
+                      className="p-3 rounded-[10px] border border-dashed border-slate-200 dark:border-[#292b2f] bg-slate-50/50 dark:bg-[#2b2b2b]/50 flex items-center justify-between text-slate-400 dark:text-[#bacfd7]/60 text-[12px]"
                     >
                       <span>Line #{idx + 1} &middot; Pending optical scan</span>
                       <span className="text-[10px] uppercase font-mono">Waiting</span>
@@ -259,7 +259,7 @@ export function PulseNlpTab() {
                   return (
                     <div
                       key={med.id}
-                      className="p-3.5 rounded-[10px] border border-[#078bde] bg-blue-50/70 flex items-center gap-2.5 text-[#078bde] text-[13px] font-semibold animate-pulse"
+                      className="p-3.5 rounded-[10px] border border-[#078bde] bg-blue-50/70 dark:bg-[#078bde]/15 flex items-center gap-2.5 text-[#078bde] dark:text-[#7cc1f3] text-[13px] font-semibold animate-pulse"
                     >
                       <span className="size-2 rounded-full bg-[#078bde]" />
                       <span>Transcribing section #{idx + 1} with PulseNLP...</span>
@@ -277,19 +277,19 @@ export function PulseNlpTab() {
                     onMouseLeave={() => setHoveredIndex(null)}
                     className={`p-3.5 rounded-[10px] border transition-all duration-200 cursor-pointer ${
                       isHovered
-                        ? "bg-blue-50/80 border-[#078bde] shadow-sm ring-1 ring-[#078bde]/30"
-                        : "bg-[#f8fbfe] border-slate-200/90 hover:border-slate-300"
+                        ? "bg-blue-50/80 dark:bg-[#2b2b2b] border-[#078bde] shadow-sm ring-1 ring-[#078bde]/30"
+                        : "bg-[#f8fbfe] dark:bg-[#2b2b2b]/80 border-slate-200/90 dark:border-[#292b2f] hover:border-slate-300 dark:hover:border-[#078bde]/40"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-[14.5px] text-[#02307d]">
+                      <span className="font-bold text-[14.5px] text-[#02307d] dark:text-[#fbfeff]">
                         {med.name}
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded ${
                           med.badge === "Read"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-amber-50 text-amber-700 border border-amber-200"
+                            ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60"
+                            : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60"
                         }`}
                       >
                         {med.badge === "Read" && <CheckIcon className="size-3" />}
@@ -298,13 +298,13 @@ export function PulseNlpTab() {
                       </span>
                     </div>
 
-                    <p className="text-[12px] text-slate-600 line-clamp-1 mb-1.5 font-medium">
+                    <p className="text-[12px] text-slate-600 dark:text-[#bacfd7] line-clamp-1 mb-1.5 font-medium">
                       {med.active}
                     </p>
 
-                    <div className="text-[12px] text-[#078bde] flex items-center justify-between pt-1.5 border-t border-slate-100 font-medium">
+                    <div className="text-[12px] text-[#078bde] dark:text-[#7cc1f3] flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-[#3f4042] font-medium">
                       <span>Directions: {med.directionsEn}</span>
-                      <span className="text-slate-700 font-sans font-semibold" dir="rtl">
+                      <span className="text-slate-700 dark:text-[#eaedf6] font-sans font-semibold" dir="rtl">
                         {med.directionsAr}
                       </span>
                     </div>
@@ -315,7 +315,7 @@ export function PulseNlpTab() {
           </div>
 
           {/* Confirm & Save Button */}
-          <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between">
+          <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-[#292b2f] flex items-center justify-between">
             <button
               type="button"
               onClick={handleConfirmSave}
@@ -330,7 +330,7 @@ export function PulseNlpTab() {
                 <span>Confirm &amp; save</span>
               )}
             </button>
-            <span className="text-[11.5px] text-slate-400 font-medium">
+            <span className="text-[11.5px] text-slate-400 dark:text-[#bacfd7]/70 font-medium">
               Verified by Clinical NLP Pipeline
             </span>
           </div>

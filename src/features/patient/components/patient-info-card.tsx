@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import { useAuth } from "@/lib/auth/auth-context";
 import { PatientInfoCardProps } from "../types/patient-card-types";
 import { getInitials, calculateAgeText } from "../utils/patient-mappers";
 
@@ -55,13 +56,13 @@ export function BloodGroupBadge({
       data-name="Right: Blood Type Indicator container"
     >
       <div
-        className="bg-white border border-[#d0deff] rounded-[8px] px-[21px] py-[13px] shadow-[0px_4px_6px_-1px_rgba(0,0,0,0.1),0px_2px_4px_-2px_rgba(0,0,0,0.1)] flex items-center gap-[14px] shrink-0 relative"
+        className="bg-white dark:bg-[#2b2b2b] border border-[#d0deff] dark:border-[#292b2f] rounded-[8px] px-[21px] py-[13px] shadow-[0px_4px_6px_-1px_rgba(0,0,0,0.1),0px_2px_4px_-2px_rgba(0,0,0,0.1)] flex items-center gap-[14px] shrink-0 relative"
         style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
         data-node-id="564:1817"
         data-name="Background+Border"
       >
         <div
-          className="size-[40px] rounded-[8px] bg-[#fcdede] flex items-center justify-center shrink-0"
+          className="size-[40px] rounded-[8px] bg-[#fcdede] dark:bg-rose-950/70 flex items-center justify-center shrink-0"
           data-node-id="564:1819"
           data-name="Overlay"
         >
@@ -97,7 +98,7 @@ export function BloodGroupBadge({
         <div className="flex flex-col min-w-[93px]" data-node-id="564:1822" data-name="Container">
           <div className="flex flex-col items-start w-full" data-node-id="564:1823" data-name="Container">
             <span
-              className="font-bold text-[11px] text-[#41474f] uppercase whitespace-nowrap leading-normal"
+              className="font-bold text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase whitespace-nowrap leading-normal"
               data-node-id="564:1824"
             >
               PRIMARY GROUP
@@ -105,7 +106,7 @@ export function BloodGroupBadge({
           </div>
           <div className="flex flex-col items-start w-full" data-node-id="564:1825" data-name="Container">
             <span
-              className="font-bold text-[18px] text-[#02307d] whitespace-nowrap leading-normal"
+              className="font-bold text-[18px] text-[#02307d] dark:text-[#fbfeff] whitespace-nowrap leading-normal"
               data-node-id="564:1826"
             >
               {bloodType}
@@ -158,16 +159,28 @@ export function VerifiedStatusBadge({
 export function PatientInfoCard({
   patient,
   variant = "general",
+  isDemoPreview,
   syncText = "Today, 10:45 AM",
   rightBadge,
   children,
   className = "",
   nodeId,
 }: PatientInfoCardProps) {
-  const displayName = patient?.name || "Ahmed Hassan";
-  const displayId = patient?.id || "PID-8924-EGY";
-  const ageText = calculateAgeText(patient?.birthDate) || "Adult • 34 Yrs";
-  const bloodType = patient?.bloodType || "Blood O+";
+  const { isDemo, userId, userName } = useAuth();
+  const useDemoDefaults = isDemoPreview ?? isDemo;
+  const displayName =
+    patient?.name || (useDemoDefaults ? "Ahmed Hassan" : userName || "Patient Account");
+  const displayId =
+    patient?.id || (useDemoDefaults ? "PID-8924-EGY" : userId || "Unassigned");
+  const ageText =
+    calculateAgeText(patient?.birthDate) || (useDemoDefaults ? "Adult • 34 Yrs" : "");
+  const bloodType = patient?.bloodType || (useDemoDefaults ? "Blood O+" : "Not recorded");
+  const avatarUrl =
+    patient?.avatarUrl !== undefined
+      ? patient.avatarUrl
+      : useDemoDefaults
+      ? "/assets/figma/avatars/patient-ahmed-hassan.png"
+      : "";
   const resolvedNodeId = nodeId || (variant === "profile" ? "299:6584" : "583:5018");
 
   return (
@@ -185,7 +198,7 @@ export function PatientInfoCard({
 
       {/* Left: Avatar & Patient Identity Details */}
       <div className="flex items-center gap-5 z-10">
-        <PatientAvatar name={displayName} avatarUrl={patient?.avatarUrl || "/assets/figma/avatars/patient-ahmed-hassan.png"} />
+        <PatientAvatar name={displayName} avatarUrl={avatarUrl} />
 
         <div className="flex flex-col gap-1.5">
           {/* Row 1: Name + Age Badge */}

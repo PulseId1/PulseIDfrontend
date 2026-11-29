@@ -38,7 +38,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-xs font-semibold text-slate-700 mb-1.5"
+            className="block text-xs font-semibold text-slate-700 dark:text-[#bacfd7] mb-1.5"
           >
             {label}
             {isRequired && <span className="text-[#0080DF] ms-1">*</span>}
@@ -51,13 +51,13 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             id={selectId}
             disabled={disabled}
             aria-invalid={Boolean(error)}
-            className={`w-full h-12 bg-[#F8FAFC] text-slate-900 text-sm rounded-xl border appearance-none px-3.5 pe-10 transition-all duration-200 outline-none
+            className={`w-full h-12 bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-900 dark:text-[#fbfeff] text-sm rounded-xl border appearance-none px-3.5 pe-10 transition-all duration-200 outline-none
               ${
                 error
                   ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-400/20"
-                  : "border-slate-200 hover:border-slate-300 focus:border-[#0080DF] focus:ring-2 focus:ring-[#0080DF]/20"
+                  : "border-slate-200 dark:border-[#292b2f] hover:border-slate-300 dark:hover:border-[#078bde]/50 focus:border-[#0080DF] focus:ring-2 focus:ring-[#0080DF]/20"
               }
-              ${disabled ? "opacity-60 cursor-not-allowed bg-slate-100" : ""}
+              ${disabled ? "opacity-60 cursor-not-allowed bg-slate-100 dark:bg-[#292b2f]" : ""}
               ${className}
             `}
             {...props}
@@ -66,7 +66,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               <option
                 key={opt.value}
                 value={opt.value}
-                className="bg-white text-slate-900"
+                className="bg-white dark:bg-[#3f4042] text-slate-900 dark:text-[#fbfeff]"
               >
                 {opt.label}
               </option>

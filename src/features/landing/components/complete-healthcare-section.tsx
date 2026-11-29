@@ -59,7 +59,7 @@ export function CompleteHealthcareSection() {
   return (
     <section
       id="about"
-      className="scroll-mt-20 w-full relative z-10 bg-[#f4f7fb] lg:bg-[#C0CAE3]/10 py-10 lg:py-[96px] px-4 lg:px-[32px] my-0 lg:my-[96px]"
+      className="scroll-mt-20 w-full relative z-10 bg-[#f4f7fb] lg:bg-[#C0CAE3]/10 dark:bg-[#0B192B] lg:dark:bg-[#0B192B] py-10 lg:py-[96px] px-4 lg:px-[32px] my-0 lg:my-[96px]"
       data-node-id="218:650"
       data-name="Section - CompleteHealthcareServices"
     >
@@ -71,7 +71,7 @@ export function CompleteHealthcareSection() {
         >
           <div className="flex flex-col items-center w-full">
             <h2
-              className="text-center font-bold tracking-tight text-[#02307D] lg:text-[#078BDE] text-[24px] lg:text-[36px] leading-[30px] lg:leading-normal font-sans"
+              className="text-center font-bold tracking-tight text-[#02307D] lg:text-[#078BDE] dark:text-[#7cc1f3] lg:dark:text-[#34d8e1] text-[24px] lg:text-[36px] leading-[30px] lg:leading-normal font-sans"
               data-node-id="218:654"
             >
               <span className="block lg:inline">Complete Healthcare, All in One </span>
@@ -80,7 +80,7 @@ export function CompleteHealthcareSection() {
           </div>
           <div className="flex flex-col items-center max-w-[384px] lg:max-w-[672px] w-full pt-1">
             <p
-              className="text-center font-normal text-[#41474F] text-[12px] lg:text-[16px] leading-[19.5px] lg:leading-normal font-sans"
+              className="text-center font-normal text-[#41474F] dark:text-[#bacfd7] text-[12px] lg:text-[16px] leading-[19.5px] lg:leading-normal font-sans"
               data-node-id="218:656"
             >
               Pulse ID brings essential healthcare services together in one connected platform,
@@ -99,7 +99,7 @@ export function CompleteHealthcareSection() {
             return (
               <div
                 key={feature.number}
-                className="bg-white border border-[#dde7ff] lg:border-[#E9EFFD] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] rounded-[16px] p-[21px] lg:p-[25px] flex flex-col justify-between h-full hover:shadow-md hover:border-[#D0E5F5] transition-all duration-300 group"
+                className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] lg:border-[#E9EFFD] dark:border-[#292b2f] lg:dark:border-[#292b2f] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] rounded-[16px] p-[21px] lg:p-[25px] flex flex-col justify-between h-full hover:shadow-md hover:border-[#D0E5F5] dark:hover:border-[#078bde]/50 transition-all duration-300 group"
                 data-node-id={cardNodeIds[index]}
               >
                 {/* Upper Content */}
@@ -107,7 +107,7 @@ export function CompleteHealthcareSection() {
                   {/* Top Row: Icon Container + Badge */}
                   <div className="flex items-center justify-between w-full">
                     {/* Icon Box: 40x40 on Mobile (218:660), 48x48 on Desktop */}
-                    <div className="size-[40px] lg:w-12 lg:h-12 rounded-[12px] lg:rounded-[8px] bg-[rgba(142,191,222,0.2)] border border-[rgba(192,202,227,0.1)] lg:border-none shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 duration-300">
+                    <div className="size-[40px] lg:w-12 lg:h-12 rounded-[12px] lg:rounded-[8px] bg-[rgba(142,191,222,0.2)] dark:bg-[#078bde]/15 border border-[rgba(192,202,227,0.1)] dark:border-[#292b2f] lg:border-none shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 duration-300">
                       <div
                         className="relative flex items-center justify-center"
                         style={{ width: feature.iconWidth, height: feature.iconHeight }}
@@ -125,8 +125,8 @@ export function CompleteHealthcareSection() {
                     </div>
 
                     {/* Number Badge: Pill rounded-full on Mobile (218:663), rounded-[4px] on Desktop */}
-                    <div className="bg-[rgba(142,191,222,0.2)] lg:bg-[rgba(7,139,222,0.2)] border border-[rgba(192,202,227,0.1)] lg:border-none px-[11px] py-[5px] lg:px-2 lg:py-0.5 rounded-full lg:rounded-[4px] shrink-0">
-                      <span className="font-sans text-[12px] font-extrabold lg:font-bold text-[#078bde] lg:text-[#02307D] leading-[16px] lg:leading-normal block">
+                    <div className="bg-[rgba(142,191,222,0.2)] lg:bg-[rgba(7,139,222,0.2)] dark:bg-[#078bde]/20 border border-[rgba(192,202,227,0.1)] dark:border-[#078bde]/30 lg:border-none px-[11px] py-[5px] lg:px-2 lg:py-0.5 rounded-full lg:rounded-[4px] shrink-0">
+                      <span className="font-sans text-[12px] font-extrabold lg:font-bold text-[#078bde] lg:text-[#02307D] dark:text-[#34d8e1] lg:dark:text-[#7cc1f3] leading-[16px] lg:leading-normal block">
                         {feature.number}
                       </span>
                     </div>
@@ -134,23 +134,23 @@ export function CompleteHealthcareSection() {
 
                   {/* Card Title pt-[6px] */}
                   <div className="pt-[6px] lg:pt-2 w-full">
-                    <h3 className="font-sans text-[14px] lg:text-[18px] font-bold text-[#01091e] lg:text-[#02307D] group-hover:text-[#078BDE] transition-colors leading-[20px] lg:leading-normal">
+                    <h3 className="font-sans text-[14px] lg:text-[18px] font-bold text-[#01091e] lg:text-[#02307D] dark:text-[#fbfeff] lg:dark:text-[#7cc1f3] group-hover:text-[#078BDE] dark:group-hover:text-[#34d8e1] transition-colors leading-[20px] lg:leading-normal">
                       {feature.title}
                     </h3>
                   </div>
 
                   {/* Card Description */}
-                  <p className="font-sans text-[12px] lg:text-[14px] text-[#41474F] leading-[19.5px] lg:leading-[20px] w-full">
+                  <p className="font-sans text-[12px] lg:text-[14px] text-[#41474F] dark:text-[#bacfd7] leading-[19.5px] lg:leading-[20px] w-full">
                     {feature.description}
                   </p>
                 </div>
 
                 {/* Footer: Learn More Link with Authentic Figma Arrow */}
                 <div className="pt-[10px] lg:pt-4 w-full">
-                  <div className="lg:border-t lg:border-[#E9EFFD] pt-0 lg:pt-[17px] flex items-center w-full">
+                  <div className="lg:border-t lg:border-[#E9EFFD] dark:border-[#292b2f] pt-0 lg:pt-[17px] flex items-center w-full">
                     <Link
                       href="/patient"
-                      className="inline-flex items-center gap-[6px] lg:gap-1 font-sans text-[12px] font-bold text-[#078BDE] hover:text-[#0060A8] transition-colors group/link"
+                      className="inline-flex items-center gap-[6px] lg:gap-1 font-sans text-[12px] font-bold text-[#078BDE] dark:text-[#34d8e1] hover:text-[#0060A8] dark:hover:text-[#7cc1f3] transition-colors group/link"
                     >
                       <span className="leading-[16px] lg:leading-normal">Learn More</span>
                       <div className="size-[14px] lg:w-[11px] lg:h-[11px] relative flex items-center justify-center">

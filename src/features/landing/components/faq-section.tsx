@@ -104,7 +104,7 @@ export function FaqSection() {
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
       id="faq"
-      className="scroll-mt-20 w-full bg-white py-16 sm:py-24"
+      className="scroll-mt-20 w-full bg-white dark:bg-[#01091e] py-16 sm:py-24 transition-colors duration-200"
       data-node-id="665:3789"
       data-name="FaqSection"
     >
@@ -114,10 +114,10 @@ export function FaqSection() {
           <span className="font-sans font-semibold text-[15px] sm:text-[16px] text-[#078bde] block mb-2 tracking-wide uppercase">
             Get Your Answer
           </span>
-          <h2 className="font-sans font-bold text-[34px] sm:text-[42px] lg:text-[46px] leading-[1.2] text-[#02307d] tracking-tight">
+          <h2 className="font-sans font-bold text-[34px] sm:text-[42px] lg:text-[46px] leading-[1.2] text-[#02307d] dark:text-[#fbfeff] tracking-tight">
             Frequently Asked Questions
           </h2>
-          <p className="mt-3 text-[15px] text-[#5c6063]">
+          <p className="mt-3 text-[15px] text-[#5c6063] dark:text-[#bacfd7]">
             Hover or click on any question to view clear, concise answers and explore the platform live.
           </p>
         </div>
@@ -126,7 +126,7 @@ export function FaqSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-start">
           {/* Left Column: Dynamic Visual Showcase with Floating Badge */}
           <div className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col items-center justify-center relative">
-            <div className="w-full max-w-[460px] h-[380px] sm:h-[440px] rounded-[16px] border-8 border-white shadow-2xl overflow-hidden relative bg-slate-900 transition-all duration-500">
+            <div className="w-full max-w-[460px] h-[380px] sm:h-[440px] rounded-[16px] border-8 border-white dark:border-[#3f4042] shadow-2xl overflow-hidden relative bg-slate-900 transition-all duration-500">
               {FAQ_ITEMS.map((item) => (
                 <div
                   key={item.id}
@@ -158,9 +158,9 @@ export function FaqSection() {
               ))}
             </div>
 
-            {/* Floating 84k+ Patients Badge matching Figma 665:3796 */}
-            <div className="absolute -bottom-5 left-4 sm:left-6 bg-white rounded-[12px] p-3.5 sm:p-4 shadow-xl border border-slate-100 flex items-center gap-3.5 z-20">
-              <div className="size-[42px] rounded-full bg-amber-50 flex items-center justify-center shrink-0">
+            {/* Floating 84k+ Patients Badge matching Figma 665:3796 / 794:8703 */}
+            <div className="absolute -bottom-5 left-4 sm:left-6 bg-white dark:bg-[#3f4042] rounded-[12px] p-3.5 sm:p-4 shadow-xl border border-slate-100 dark:border-[#292b2f] flex items-center gap-3.5 z-20">
+              <div className="size-[42px] rounded-full bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center shrink-0">
                 <Image
                   src="/assets/landing-new/08aa7c91e7c90be8d5d9d8d2ebdd9c670db41bec.svg"
                   alt=""
@@ -173,7 +173,7 @@ export function FaqSection() {
                 <span className="font-sans font-bold text-[20px] sm:text-[22px] text-[#078bde] block leading-none">
                   84k+
                 </span>
-                <span className="text-[13px] sm:text-[14px] text-[#41474f] font-medium mt-0.5 block">
+                <span className="text-[13px] sm:text-[14px] text-[#41474f] dark:text-[#fbfeff] font-medium mt-0.5 block">
                   Happy Patients
                 </span>
               </div>
@@ -189,19 +189,19 @@ export function FaqSection() {
                   key={item.id}
                   onMouseEnter={() => handleSelect(item.id)}
                   onClick={() => handleSelect(item.id)}
-                  className={`bg-white border rounded-[12px] overflow-hidden transition-all duration-200 cursor-pointer ${
+                  className={`bg-white dark:bg-[#3f4042] border rounded-[12px] overflow-hidden transition-all duration-200 cursor-pointer ${
                     isOpen
                       ? "border-[#078bde] shadow-md shadow-blue-500/10 ring-1 ring-[#078bde]/30"
-                      : "border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/50"
+                      : "border-slate-200/90 dark:border-[#292b2f] hover:border-slate-300 dark:hover:border-[#078bde]/40 hover:bg-slate-50/50 dark:hover:bg-[#3f4042]/90"
                   }`}
                 >
                   <div className="w-full px-5 py-4 sm:py-4.5 flex items-center justify-between text-left gap-3.5">
                     <div className="flex items-center gap-3">
-                      <span className={`text-[14px] font-bold shrink-0 ${isOpen ? "text-[#078bde]" : "text-slate-400"}`}>
+                      <span className={`text-[14px] font-bold shrink-0 ${isOpen ? "text-[#078bde]" : "text-slate-400 dark:text-[#bacfd7]/60"}`}>
                         {item.number}
                       </span>
                       <span className={`font-sans font-semibold text-[15.5px] sm:text-[16.5px] leading-snug ${
-                        isOpen ? "text-[#02307d]" : "text-slate-800"
+                        isOpen ? "text-[#02307d] dark:text-[#7cc1f3]" : "text-slate-800 dark:text-[#fbfeff]"
                       }`}>
                         {item.question}
                       </span>
@@ -210,14 +210,14 @@ export function FaqSection() {
                     <span className={`size-[26px] rounded-full flex items-center justify-center font-bold text-[16px] shrink-0 transition-colors ${
                       isOpen
                         ? "bg-[#078bde] text-white"
-                        : "bg-blue-50 text-[#078bde]"
+                        : "bg-blue-50 dark:bg-[#2b2b2b] text-[#078bde]"
                     }`}>
                       {isOpen ? "−" : "+"}
                     </span>
                   </div>
 
                   {isOpen && (
-                    <div className="px-5 pb-4 pt-1 text-[13.5px] sm:text-[14.5px] leading-relaxed text-[#41474f] border-t border-slate-100 bg-slate-50/40">
+                    <div className="px-5 pb-4 pt-2 text-[13.5px] sm:text-[14.5px] leading-relaxed text-[#41474f] dark:text-[#bacfd7] border-t border-slate-100 dark:border-[#292b2f] bg-slate-50/40 dark:bg-[#2b2b2b]/60">
                       {item.answer}
                     </div>
                   )}

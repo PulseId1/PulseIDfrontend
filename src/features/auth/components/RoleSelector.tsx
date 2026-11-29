@@ -48,10 +48,10 @@ export function RoleSelector() {
         <div className="pb-[40px] w-full" data-node-id="238:669">
           <div className="flex flex-col gap-[8px] items-start w-full" data-node-id="238:670">
             <h1 className="text-[30px] font-bold leading-normal font-sans" data-node-id="238:671">
-              <span className="text-[#02307D]">Welcome to </span>
+              <span className="text-[#02307D] dark:text-[#fbfeff]">Welcome to </span>
               <span className="text-[#078BDE]">PulseID</span>
             </h1>
-            <p className="text-[16px] text-[#41474F] font-normal leading-normal" data-node-id="238:674">
+            <p className="text-[16px] text-[#41474F] dark:text-[#bacfd7] font-normal leading-normal" data-node-id="238:674">
               Choose your account type
             </p>
           </div>
@@ -64,7 +64,7 @@ export function RoleSelector() {
               key={role.id}
               type="button"
               onClick={() => handleSelectRole(role.id)}
-              className="bg-white border-b border-[#E9EFFD] px-[12px] py-[20px] rounded-[10px] flex items-center justify-between w-full hover:bg-slate-50/80 cursor-pointer transition-colors group text-left"
+              className="bg-white dark:bg-[#2b2b2b] border-b border-[#E9EFFD] dark:border-[#292b2f] px-[12px] py-[20px] rounded-[10px] flex items-center justify-between w-full hover:bg-slate-50/80 dark:hover:bg-[#2b2b2b]/80 cursor-pointer transition-colors group text-left"
             >
               <div className="flex items-center gap-[21px]">
                 <div className="w-[30px] h-[30px] relative flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
@@ -77,7 +77,7 @@ export function RoleSelector() {
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <span className="text-[14px] font-medium text-[#040A17] group-hover:text-[#078BDE] transition-colors leading-[20px]">
+                <span className="text-[14px] font-medium text-[#040A17] dark:text-[#fbfeff] group-hover:text-[#078BDE] transition-colors leading-[20px]">
                   {role.title}
                 </span>
               </div>
@@ -89,7 +89,7 @@ export function RoleSelector() {
                   width={20}
                   height={20}
                   unoptimized
-                  className="w-full h-full object-contain transition-transform group-hover:translate-x-1"
+                  className="w-full h-full object-contain transition-transform group-hover:translate-x-1 dark:invert"
                 />
               </div>
             </button>
@@ -98,7 +98,7 @@ export function RoleSelector() {
 
         {/* Bottom Link matching Figma node 238:702 */}
         <div className="pt-[40px] w-full flex items-center justify-center" data-node-id="238:702">
-          <p className="text-[14px] text-[#41474F] text-center">
+          <p className="text-[14px] text-[#41474F] dark:text-[#bacfd7] text-center">
             Already have an account?{" "}
             <Link
               href="/auth/login"

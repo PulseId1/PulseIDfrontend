@@ -1,15 +1,18 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  /* PulseID Centralized Dark Healthcare Color Tokens */
-  --bg-main: #01091e;
-  --bg-secondary: #0B192B;
-  --bg-card: #02307d;
-  --color-primary-blue: #078bde;
-  --color-cyan-accent: #34d8e1;
-  --text-primary: #F4F8FC;
-  --text-secondary: #3c454e;
-  --border-subtle: #1C344D;
+  /* PulseID Light Mode Tokens (Default) */
+  --bg-main: #FBFEFF;
+  --bg-secondary: #F8FBFE;
+  --bg-card: #FFFFFF;
+  --bg-card-secondary: #F3F5F7;
+  --color-primary-blue: #078BDE;
+  --color-cyan-accent: #34D8E1;
+  --text-primary: #01091E;
+  --text-secondary: #41474F;
+  --border-subtle: #DDE7FF;
 
   --font-sans: var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-heading: var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -39,6 +42,42 @@
   /* Legacy aliases for backward compatibility */
   --Text-s-1: #02307D;
   --Text-primary-color-dark-2: #41474F;
+}
+
+.dark {
+  /* PulseID Figma Dark Mode Tokens (Verified Node 794:8399) */
+  --bg-main: #01091e;
+  --bg-secondary: #0B192B;
+  --bg-card: #3f4042;
+  --bg-card-secondary: #2b2b2b;
+  --color-primary-blue: #078bde;
+  --color-cyan-accent: #34d8e1;
+  --text-primary: #fbfeff;
+  --text-secondary: #bacfd7;
+  --border-subtle: #292b2f;
+
+  --figma-primary: #078bde;
+  --figma-primary-light: #fbfeff;
+  --figma-secondary-navy: #02307d;
+  --figma-bg-primary: #01091e;
+  --figma-bg-box: #3f4042;
+  --figma-bg-box-2: #746f6f;
+  --figma-text-primary: #078bde;
+  --figma-text-navy: #fbfeff;
+  --figma-text-dark: #fbfeff;
+  --figma-text-muted: #bacfd7;
+  --figma-text-tertiary: #8b8b8b;
+  --figma-text-light: #fbfeff;
+  --figma-text-subtle: #eaedf6;
+  --figma-text-summit: #bacfd7;
+  --figma-border-navy: #02307d;
+  --figma-border-gray: #292b2f;
+  --figma-border-gray-2: #292b2f;
+  --figma-icon-primary: #078bde;
+  --figma-icon-inactive: #8b8b8b;
+
+  --Text-s-1: #fbfeff;
+  --Text-primary-color-dark-2: #fbfeff;
 }
 
 @theme inline {
@@ -144,6 +183,31 @@ main, [data-node-id], .font-heading, .font-sans, h1, h2, h3, h4, h5, h6, p, span
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #02307d;
+}
+
+.dark {
+  color-scheme: dark;
+  scrollbar-color: #078bde #0b192b;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: #0b192b;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  border-color: #0b192b;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #34d8e1;
+}
+
+.dark .custom-scrollbar {
+  scrollbar-color: #078bde #0b192b;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-track {
+  background: #0b192b;
 }
 
 @keyframes scanLaser {

@@ -4,6 +4,8 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth/auth-context";
+import { getScopedStorageKey } from "@/lib/api/client";
 import {
   HeroBackgroundSlider,
   DEFAULT_PATIENT_HERO_SLIDES,
@@ -11,12 +13,18 @@ import {
 
 export function PatientHero() {
   const router = useRouter();
+  const { isDemo, userId } = useAuth();
 
   const handleProfileClick = (e: React.MouseEvent) => {
     e.preventDefault();
+    if (isDemo) {
+      router.push("/patient/profile");
+      return;
+    }
+    const key = getScopedStorageKey("pulseid_patient_profile_completed", userId);
     const completed =
       typeof window !== "undefined" &&
-      localStorage.getItem("pulseid_patient_profile_completed") === "true";
+      localStorage.getItem(key) === "true";
     if (!completed) {
       router.push("/patient/profile/edit?first_time=true");
     } else {

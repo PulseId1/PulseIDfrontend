@@ -10,7 +10,7 @@ import { OTCDTO, PaginatedResult } from "./types";
 
 export class OTCService {
   /**
-   * Fetches OTC medication logs with optional patientId or doctorId filter.
+   * Fetches OTC medication logs for a patient (Swagger v2 requires top-level PatientId).
    * Endpoint: GET /api/v1/OTC/GetAll
    */
   static async getAll(
@@ -19,26 +19,24 @@ export class OTCService {
     pageNumber: number = 1,
     pageSize: number = 20
   ): Promise<PaginatedResult<OTCDTO>> {
+    if (!patientId || !patientId.trim()) {
+      return { pageNumber, pageSize, totalCount: 0, result: [] };
+    }
     const params = new URLSearchParams({
       PageNumber: String(pageNumber),
       PageSize: String(pageSize),
+      PatientId: patientId.trim(),
     });
 
-    if (patientId && patientId.trim()) {
-      params.append("Filter.PatientId", patientId.trim());
-    }
+    const response = await apiClient.get<PaginatedResult<OTCDTO>>(
+      `/api/v1/OTC/GetAll?${params.toString()}`
+    );
+    const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
+    let filtered = (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim());
     if (doctorId && doctorId.trim()) {
-      params.append("Filter.DoctorId", doctorId.trim());
+      filtered = filtered.filter((r) => r.doctorId === doctorId.trim());
     }
-
-    try {
-      const response = await apiClient.get<PaginatedResult<OTCDTO>>(
-        `/api/v1/OTC/GetAll?${params.toString()}`
-      );
-      return response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
-    } catch {
-      return { pageNumber, pageSize, totalCount: 0, result: [] };
-    }
+    return { ...data, result: filtered };
   }
 
   static async getById(id: number): Promise<OTCDTO | null> {

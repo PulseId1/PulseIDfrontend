@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -75,7 +76,8 @@ export function Navbar() {
         </nav>
 
         {/* Right: Actions matching Figma 665:3557 */}
-        <div className="hidden sm:flex items-center gap-[12px] shrink-0">
+        <div className="hidden sm:flex items-center gap-[10px] shrink-0">
+          <ThemeToggle variant="navy" />
           <Link
             href="/auth/login"
             className="bg-[rgba(192,202,227,0.1)] border border-[rgba(192,202,227,0.1)] text-[#eaedf6] hover:text-white text-[14px] font-normal px-[21px] py-[10px] rounded-[8px] transition-colors"
@@ -98,7 +100,8 @@ export function Navbar() {
         </div>
 
         {/* Mobile menu trigger */}
-        <div className="flex md:hidden items-center">
+        <div className="flex md:hidden items-center gap-2">
+          <ThemeToggle variant="navy" className="sm:hidden" />
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

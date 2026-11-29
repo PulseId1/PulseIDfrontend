@@ -7,6 +7,7 @@ import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
 import { PrescriptionService } from "@/lib/api";
+import { useAuth } from "@/lib/auth/auth-context";
 
 interface MedicationDetail {
   name: string;
@@ -41,6 +42,7 @@ interface IncomingPrescription {
 
 export default function PharmacistIncomingPrescriptionsPage() {
   const router = useRouter();
+  const { isDemo, userId } = useAuth();
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeStatusTab, setActiveStatusTab] = useState<
@@ -48,7 +50,8 @@ export default function PharmacistIncomingPrescriptionsPage() {
   >("all");
   const [selectedDateFilter, setSelectedDateFilter] = useState("all");
   const [showDateDropdown, setShowDateDropdown] = useState(false);
-  const [expandedRxId, setExpandedRxId] = useState<string | null>("RX-2026-9042");
+  const [expandedRxId, setExpandedRxId] = useState<string | null>(() => (isDemo ? "RX-2026-9042" : null));
+  const [liveError, setLiveError] = useState<string | null>(null);
 
   const prescriptions: IncomingPrescription[] = [
     {
@@ -61,7 +64,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
       doctorSpecialty: "Prescribing doctor",
       status: "pending",
       statusBadge: "●  Pending",
-      statusColor: "text-[#07377f]",
+      statusColor: "text-[#07377f] dark:text-[#7cc1f3]",
       statusSubtext: "Waiting for dispensing",
       issueDate: "Nov 12, 2026",
       expirationDate: "Dec 12, 2026",
@@ -99,7 +102,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
       doctorSpecialty: "Endocrinology",
       status: "partial",
       statusBadge: "●  Partially Dispensed",
-      statusColor: "text-[#045385]",
+      statusColor: "text-[#045385] dark:text-[#7cc1f3]",
       statusSubtext: "1 of 2 medications dispensed",
       issueDate: "Nov 10, 2026",
       expirationDate: "Dec 10, 2026",
@@ -138,7 +141,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
       doctorSpecialty: "Cardiology",
       status: "completed",
       statusBadge: "●  Completed",
-      statusColor: "text-[#056e4f]",
+      statusColor: "text-[#056e4f] dark:text-emerald-300",
       statusSubtext: "All prescribed medications dispensed",
       issueDate: "Oct 30, 2026",
       expirationDate: "Nov 29, 2026",
@@ -167,7 +170,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
       doctorSpecialty: "Gastroenterology",
       status: "expired",
       statusBadge: "●  Expired",
-      statusColor: "text-[#b81f29]",
+      statusColor: "text-[#b81f29] dark:text-rose-300",
       statusSubtext: "Prescription is no longer valid",
       issueDate: "Oct 1, 2026",
       expirationDate: "Oct 31, 2026",
@@ -201,22 +204,34 @@ export default function PharmacistIncomingPrescriptionsPage() {
 
   const [livePrescriptions, setLivePrescriptions] = useState<IncomingPrescription[]>([]);
 
+  const resetKey = `${isDemo}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setLiveError(null);
+    setLivePrescriptions([]);
+    setExpandedRxId(isDemo ? "RX-2026-9042" : null);
+  }
+
   useEffect(() => {
+    if (isDemo) return;
+    let active = true;
     async function fetchLiveRx() {
       try {
         const res = await PrescriptionService.getAllPrescriptions();
+        if (!active) return;
         if (res.result && res.result.length > 0) {
           const mapped: IncomingPrescription[] = res.result.map((item, idx) => ({
             id: `RX-LIVE-${item.id || idx + 1}`,
             rxNumber: `RX-${item.id || idx + 1}`,
             patientName: item.patientId ? `Patient #${item.patientId}` : "Assigned Patient",
-            patientId: item.patientId || "PT-10482",
+            patientId: item.patientId || "—",
             patientAvatar: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
             doctorName: item.doctorId ? `Doctor #${item.doctorId}` : "Prescribing Doctor",
             doctorSpecialty: "Prescribing Physician",
             status: "pending",
             statusBadge: "●  Pending",
-            statusColor: "text-[#07377f]",
+            statusColor: "text-[#07377f] dark:text-[#7cc1f3]",
             statusSubtext: "Waiting for dispensing",
             issueDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
             expirationDate: "30 days",
@@ -237,14 +252,26 @@ export default function PharmacistIncomingPrescriptionsPage() {
           }));
           setLivePrescriptions(mapped);
         }
-      } catch {
-        // Safe fallback
+      } catch (err) {
+        if (active) {
+          setLivePrescriptions([]);
+          setLiveError(
+            err instanceof Error ? err.message : "Failed to load incoming prescriptions from backend."
+          );
+        }
       }
     }
     fetchLiveRx();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [isDemo, userId]);
 
-  const activePool = livePrescriptions.length > 0 ? [...livePrescriptions, ...prescriptions] : prescriptions;
+  const activePool = isDemo
+    ? livePrescriptions.length > 0
+      ? [...livePrescriptions, ...prescriptions]
+      : prescriptions
+    : livePrescriptions;
   const filteredPrescriptions = activePool.filter((rx) => {
     // Status filter
     if (activeStatusTab !== "all" && rx.status !== activeStatusTab) {
@@ -273,7 +300,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
 
   return (
     <div
-      className="min-h-screen bg-white text-[#41474f] flex flex-col font-sans selection:bg-[#078bde]/30 selection:text-[#078bde]"
+      className="min-h-screen bg-white dark:bg-[#01091e] text-[#41474f] dark:text-[#bacfd7] flex flex-col font-sans selection:bg-[#078bde]/30 selection:text-[#078bde]"
       data-node-id="609:10815"
       data-name="Incoming Prescriptions"
     >
@@ -292,14 +319,14 @@ export default function PharmacistIncomingPrescriptionsPage() {
             data-name="Page header"
           >
             <p
-              className="font-semibold text-sm leading-[20px] text-[#07377f] w-full"
+              className="font-semibold text-sm leading-[20px] text-[#07377f] dark:text-[#7cc1f3] w-full"
               data-node-id="609:10860"
             >
               <Link href="/pharmacist" className="hover:text-[#078bde] transition-colors">
                 Home
               </Link>{" "}
               &nbsp;/&nbsp; Prescriptions &nbsp;/&nbsp;{" "}
-              <span className="text-[#07377f]">Incoming Prescriptions</span>
+              <span className="text-[#07377f] dark:text-[#7cc1f3]">Incoming Prescriptions</span>
             </p>
 
             <div
@@ -308,27 +335,27 @@ export default function PharmacistIncomingPrescriptionsPage() {
               data-name="Page title and prescription count"
             >
               <h1
-                className="font-semibold text-[28px] leading-[36px] text-[#07377f]"
+                className="font-semibold text-[28px] leading-[36px] text-[#07377f] dark:text-[#7cc1f3]"
                 data-node-id="609:10862"
               >
                 Incoming Prescriptions
               </h1>
               <div
-                className="bg-[#fbfeff] border border-[#dde7ff] flex items-center px-[12px] py-[6px] rounded-[8px] shrink-0 shadow-2xs"
+                className="bg-[#fbfeff] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] flex items-center px-[12px] py-[6px] rounded-[8px] shrink-0 shadow-2xs"
                 data-node-id="609:10863"
                 data-name="Total prescription count"
               >
                 <span
-                  className="font-semibold text-xs leading-[20px] text-[#07377f]"
+                  className="font-semibold text-xs leading-[20px] text-[#07377f] dark:text-[#7cc1f3]"
                   data-node-id="609:10864"
                 >
-                  {prescriptions.length} prescriptions
+                  {activePool.length} prescriptions
                 </span>
               </div>
             </div>
 
             <p
-              className="font-normal text-sm leading-[20px] text-[#727272] w-full -mt-2"
+              className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full -mt-2"
               data-node-id="609:10865"
             >
               View prescriptions shared by doctors with their patients and manage medication dispensing.
@@ -337,12 +364,12 @@ export default function PharmacistIncomingPrescriptionsPage() {
 
           {/* Search and date filters (Figma 609:10866 / 609:11157) */}
           <div
-            className="bg-white border border-[#dde7ff] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] rounded-[16px] w-full"
+            className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] rounded-[16px] w-full"
             data-node-id="609:11157"
             data-name="Search and date filters"
           >
             <p
-              className="font-semibold text-sm leading-[20px] text-[#07377f] w-full"
+              className="font-semibold text-sm leading-[20px] text-[#07377f] dark:text-[#7cc1f3] w-full"
               data-node-id="609:11158"
             >
               Search incoming prescriptions
@@ -355,7 +382,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
               data-name="Search bar and submit"
             >
               <div
-                className="bg-white border border-[#dde7ff] flex flex-1 gap-[12px] h-[44px] items-center px-[16px] rounded-[8px] w-full"
+                className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] flex flex-1 gap-[12px] h-[44px] items-center px-[16px] rounded-[8px] w-full"
                 data-node-id="609:11160"
                 data-name="Search by patient, prescription, or doctor"
               >
@@ -374,13 +401,16 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Patient name, Patient ID, Prescription ID, or Doctor name"
-                  className="font-semibold text-sm leading-[20px] text-[#41474f] placeholder-[#727272] w-full bg-transparent focus:outline-none"
+                  className="font-semibold text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7] placeholder-[#727272] w-full bg-transparent focus:outline-none"
                 />
               </div>
 
               <button
                 type="button"
-                onClick={() => {}}
+                onClick={() => {
+                  setSearchQuery((prev) => prev.trim());
+                  document.getElementById("prescriptions-list")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }}
                 className="bg-[#008fe5] hover:bg-[#007cc7] text-white font-semibold text-sm leading-[20px] h-[40px] px-6 rounded-[8px] shrink-0 flex items-center justify-center cursor-pointer transition-colors shadow-xs w-full sm:w-[180px]"
                 data-node-id="609:11161"
                 data-name="Apply search"
@@ -389,14 +419,21 @@ export default function PharmacistIncomingPrescriptionsPage() {
               </button>
             </div>
 
-            {/* Search suggestions (Figma 609:11162) */}
+            {liveError && !isDemo && (
+              <div className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-rose-700 dark:text-rose-300 font-medium w-full">
+                {liveError}
+              </div>
+            )}
+
+            {/* Search suggestions (Figma 609:11162 - Demo Mode only) */}
+            {isDemo && (
             <div
               className="flex flex-col gap-[8px] items-start pt-[4px] w-full"
               data-node-id="609:11162"
               data-name="Search suggestions"
             >
               <p
-                className="font-medium text-xs leading-[20px] text-[#727272] w-full"
+                className="font-medium text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                 data-node-id="609:11163"
               >
                 Try a sample search
@@ -405,7 +442,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 <button
                   type="button"
                   onClick={() => handleApplySampleQuery("Ahmed Hassan")}
-                  className="bg-white border border-[#dde7ff] hover:bg-slate-50 text-[#07377f] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
+                  className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
                   data-name="Query 1 | Ahmed Hassan"
                 >
                   Patient name: Ahmed Hassan
@@ -413,7 +450,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 <button
                   type="button"
                   onClick={() => handleApplySampleQuery("PT-10635")}
-                  className="bg-white border border-[#dde7ff] hover:bg-slate-50 text-[#07377f] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
+                  className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
                   data-name="Query 2 | PT-10635"
                 >
                   Patient ID: PT-10635
@@ -421,7 +458,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 <button
                   type="button"
                   onClick={() => handleApplySampleQuery("RX-2026-8827")}
-                  className="bg-white border border-[#dde7ff] hover:bg-slate-50 text-[#07377f] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
+                  className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
                   data-name="Query 3 | RX-2026-8827"
                 >
                   Prescription ID: RX-2026-8827
@@ -429,7 +466,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 <button
                   type="button"
                   onClick={() => handleApplySampleQuery("Dr. Omar Nabil")}
-                  className="bg-white border border-[#dde7ff] hover:bg-slate-50 text-[#07377f] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
+                  className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
                   data-name="Query 4 | Dr. Omar Nabil"
                 >
                   Doctor name: Dr. Omar Nabil
@@ -437,13 +474,14 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 <button
                   type="button"
                   onClick={() => handleApplySampleQuery("RX-2026-0000")}
-                  className="bg-white border border-[#dde7ff] hover:bg-slate-50 text-[#07377f] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
+                  className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
                   data-name="Query 5 | RX-2026-0000"
                 >
                   Prescription ID: RX-2026-0000 (no match)
                 </button>
               </div>
             </div>
+            )}
 
             {/* Prescription date and clear filters (Figma 609:11169) */}
             <div
@@ -455,7 +493,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 <button
                   type="button"
                   onClick={() => setShowDateDropdown(!showDateDropdown)}
-                  className="bg-white border border-[#dde7ff] hover:bg-slate-50 text-[#07377f] font-semibold text-sm leading-[20px] h-[40px] px-4 rounded-[8px] flex items-center justify-between cursor-pointer w-full sm:w-[300px]"
+                  className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[40px] px-4 rounded-[8px] flex items-center justify-between cursor-pointer w-full sm:w-[300px]"
                   data-node-id="609:11170"
                   data-name="Open date filters"
                 >
@@ -472,14 +510,14 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   <span className="ml-2">▾</span>
                 </button>
                 {showDateDropdown && (
-                  <div className="absolute left-0 top-[44px] z-20 bg-white border border-[#dde7ff] rounded-[8px] shadow-lg w-[300px] overflow-hidden">
+                  <div className="absolute left-0 top-[44px] z-20 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-[8px] shadow-lg w-[300px] overflow-hidden">
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedDateFilter("all");
                         setShowDateDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] hover:bg-sky-50 font-semibold"
+                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
                     >
                       All dates
                     </button>
@@ -489,7 +527,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                         setSelectedDateFilter("7days");
                         setShowDateDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] hover:bg-sky-50 font-semibold"
+                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
                     >
                       Last 7 days
                     </button>
@@ -499,7 +537,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                         setSelectedDateFilter("30days");
                         setShowDateDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] hover:bg-sky-50 font-semibold"
+                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
                     >
                       Last 30 days
                     </button>
@@ -509,7 +547,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                         setSelectedDateFilter("beforeOct14");
                         setShowDateDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] hover:bg-sky-50 font-semibold"
+                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
                     >
                       Before Oct 14, 2026
                     </button>
@@ -518,7 +556,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
               </div>
 
               <p
-                className="font-normal text-xs leading-[20px] text-[#727272] flex-1"
+                className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] flex-1"
                 data-node-id="609:11171"
               >
                 Filter by the date the prescription was issued.
@@ -527,7 +565,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="bg-white border border-[#dde7ff] hover:bg-slate-50 text-[#07377f] font-semibold text-sm leading-[20px] h-[40px] px-4 rounded-[8px] cursor-pointer transition-colors shrink-0"
+                className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[40px] px-4 rounded-[8px] cursor-pointer transition-colors shrink-0"
                 data-node-id="609:11172"
                 data-name="Clear all filters"
               >
@@ -544,10 +582,10 @@ export default function PharmacistIncomingPrescriptionsPage() {
               <button
                 type="button"
                 onClick={() => setSelectedDateFilter("all")}
-                className={`border border-[#dde7ff] h-[40px] px-4 rounded-[8px] font-semibold text-sm transition-colors cursor-pointer ${
+                className={`border border-[#dde7ff] dark:border-[#292b2f] h-[40px] px-4 rounded-[8px] font-semibold text-sm transition-colors cursor-pointer ${
                   selectedDateFilter === "all"
-                    ? "bg-[#07377f] text-white border-[#07377f]"
-                    : "bg-white text-[#07377f] hover:bg-slate-50"
+                    ? "bg-[#07377f] dark:bg-[#078bde] text-white border-[#07377f] dark:border-[#078bde]"
+                    : "bg-white dark:bg-[#3f4042] text-[#07377f] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b]"
                 }`}
                 data-name="Date option 0"
               >
@@ -556,10 +594,10 @@ export default function PharmacistIncomingPrescriptionsPage() {
               <button
                 type="button"
                 onClick={() => setSelectedDateFilter("7days")}
-                className={`border border-[#dde7ff] h-[40px] px-4 rounded-[8px] font-semibold text-sm transition-colors cursor-pointer ${
+                className={`border border-[#dde7ff] dark:border-[#292b2f] h-[40px] px-4 rounded-[8px] font-semibold text-sm transition-colors cursor-pointer ${
                   selectedDateFilter === "7days"
-                    ? "bg-[#07377f] text-white border-[#07377f]"
-                    : "bg-white text-[#07377f] hover:bg-slate-50"
+                    ? "bg-[#07377f] dark:bg-[#078bde] text-white border-[#07377f] dark:border-[#078bde]"
+                    : "bg-white dark:bg-[#3f4042] text-[#07377f] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b]"
                 }`}
                 data-name="Date option 1"
               >
@@ -568,10 +606,10 @@ export default function PharmacistIncomingPrescriptionsPage() {
               <button
                 type="button"
                 onClick={() => setSelectedDateFilter("30days")}
-                className={`border border-[#dde7ff] h-[40px] px-4 rounded-[8px] font-semibold text-sm transition-colors cursor-pointer ${
+                className={`border border-[#dde7ff] dark:border-[#292b2f] h-[40px] px-4 rounded-[8px] font-semibold text-sm transition-colors cursor-pointer ${
                   selectedDateFilter === "30days"
-                    ? "bg-[#07377f] text-white border-[#07377f]"
-                    : "bg-white text-[#07377f] hover:bg-slate-50"
+                    ? "bg-[#07377f] dark:bg-[#078bde] text-white border-[#07377f] dark:border-[#078bde]"
+                    : "bg-white dark:bg-[#3f4042] text-[#07377f] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b]"
                 }`}
                 data-name="Date option 2"
               >
@@ -580,10 +618,10 @@ export default function PharmacistIncomingPrescriptionsPage() {
               <button
                 type="button"
                 onClick={() => setSelectedDateFilter("beforeOct14")}
-                className={`border border-[#dde7ff] h-[40px] px-4 rounded-[8px] font-semibold text-sm transition-colors cursor-pointer ${
+                className={`border border-[#dde7ff] dark:border-[#292b2f] h-[40px] px-4 rounded-[8px] font-semibold text-sm transition-colors cursor-pointer ${
                   selectedDateFilter === "beforeOct14"
-                    ? "bg-[#07377f] text-white border-[#07377f]"
-                    : "bg-white text-[#07377f] hover:bg-slate-50"
+                    ? "bg-[#07377f] dark:bg-[#078bde] text-white border-[#07377f] dark:border-[#078bde]"
+                    : "bg-white dark:bg-[#3f4042] text-[#07377f] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b]"
                 }`}
                 data-name="Date option 3"
               >
@@ -615,10 +653,10 @@ export default function PharmacistIncomingPrescriptionsPage() {
                       tab.id as "all" | "pending" | "partial" | "completed" | "expired"
                     )
                   }
-                  className={`border border-[#dde7ff] h-[40px] rounded-[8px] font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center cursor-pointer ${
+                  className={`border border-[#dde7ff] dark:border-[#292b2f] h-[40px] rounded-[8px] font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center cursor-pointer ${
                     isActive
                       ? "bg-[#008fe5] text-white border-[#008fe5] shadow-xs"
-                      : "bg-white text-[#07377f] hover:bg-slate-50"
+                      : "bg-white dark:bg-[#3f4042] text-[#07377f] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b]"
                   }`}
                   data-name={`Status tab ${tab.id}`}
                 >
@@ -641,19 +679,19 @@ export default function PharmacistIncomingPrescriptionsPage() {
               data-name="Result count and sorting"
             >
               <p
-                className="font-semibold text-[18px] leading-[26px] text-[#07377f] whitespace-nowrap"
+                className="font-semibold text-[18px] leading-[26px] text-[#07377f] dark:text-[#7cc1f3] whitespace-nowrap"
                 data-node-id="609:10895"
               >
                 Prescriptions
               </p>
               <p
-                className="font-semibold text-sm text-[#07377f] flex-1"
+                className="font-semibold text-sm text-[#07377f] dark:text-[#7cc1f3] flex-1"
                 data-node-id="609:10896"
               >
                 {filteredPrescriptions.length}
               </p>
               <p
-                className="font-normal text-xs leading-[20px] text-[#727272] whitespace-nowrap"
+                className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] whitespace-nowrap"
                 data-node-id="609:10897"
               >
                 Newest prescription first
@@ -667,7 +705,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 return (
                   <div
                     key={rx.id}
-                    className="bg-white border border-[#dde7ff] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] rounded-[16px] w-full"
+                    className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] rounded-[16px] w-full"
                     data-name={`Prescription Card ${rx.rxNumber}`}
                   >
                     {/* Patient, prescriber and status */}
@@ -677,7 +715,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                     >
                       {/* Patient identity */}
                       <div className="flex gap-[16px] h-[56px] items-center w-full sm:w-[360px]">
-                        <div className="relative rounded-[12px] size-[56px] shrink-0 overflow-hidden bg-slate-100 border border-slate-200">
+                        <div className="relative rounded-[12px] size-[56px] shrink-0 overflow-hidden bg-slate-100 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f]">
                           <img
                             alt={rx.patientName}
                             className="absolute inset-0 object-cover rounded-[12px] size-full"
@@ -689,10 +727,10 @@ export default function PharmacistIncomingPrescriptionsPage() {
                           />
                         </div>
                         <div className="flex flex-col gap-[4px] items-start flex-1 min-w-0">
-                          <p className="font-semibold text-[18px] leading-[26px] text-[#07377f] truncate w-full">
+                          <p className="font-semibold text-[18px] leading-[26px] text-[#07377f] dark:text-[#7cc1f3] truncate w-full">
                             {rx.patientName}
                           </p>
-                          <p className="font-normal text-xs leading-[20px] text-[#727272] w-full">
+                          <p className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full">
                             {rx.patientId}
                           </p>
                         </div>
@@ -700,22 +738,22 @@ export default function PharmacistIncomingPrescriptionsPage() {
 
                       {/* Prescribing doctor */}
                       <div className="flex flex-col gap-[4px] items-start leading-[20px] flex-1 min-w-0">
-                        <p className="font-semibold text-sm text-[#07377f] truncate w-full">
+                        <p className="font-semibold text-sm text-[#07377f] dark:text-[#7cc1f3] truncate w-full">
                           {rx.doctorName}
                         </p>
-                        <p className="font-normal text-xs text-[#727272] w-full">
+                        <p className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b] w-full">
                           {rx.doctorSpecialty || "Prescribing doctor"}
                         </p>
                       </div>
 
                       {/* Prescription status */}
                       <div className="flex flex-col gap-[4px] h-[56px] items-start sm:items-end w-full sm:w-[310px] shrink-0">
-                        <div className="bg-[#fbfeff] border border-[#dde7ff] flex items-center px-[12px] py-[4px] rounded-[8px]">
+                        <div className="bg-[#fbfeff] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] flex items-center px-[12px] py-[4px] rounded-[8px]">
                           <span className={`font-semibold text-xs leading-[20px] ${rx.statusColor}`}>
                             {rx.statusBadge}
                           </span>
                         </div>
-                        <p className="font-normal text-xs leading-[20px] text-[#727272] whitespace-nowrap">
+                        <p className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] whitespace-nowrap">
                           {rx.statusSubtext}
                         </p>
                       </div>
@@ -727,26 +765,26 @@ export default function PharmacistIncomingPrescriptionsPage() {
                       data-name="Prescription dates and medication count"
                     >
                       <div className="flex flex-col gap-[2px] items-start">
-                        <span className="font-normal text-xs text-[#727272]">Prescription ID</span>
-                        <span className="font-medium text-sm text-[#41474f]">{rx.rxNumber}</span>
+                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">Prescription ID</span>
+                        <span className="font-medium text-sm text-[#41474f] dark:text-[#bacfd7]">{rx.rxNumber}</span>
                       </div>
                       <div className="flex flex-col gap-[2px] items-start">
-                        <span className="font-normal text-xs text-[#727272]">Prescription date</span>
-                        <span className="font-medium text-sm text-[#41474f]">{rx.issueDate}</span>
+                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">Prescription date</span>
+                        <span className="font-medium text-sm text-[#41474f] dark:text-[#bacfd7]">{rx.issueDate}</span>
                       </div>
                       <div className="flex flex-col gap-[2px] items-start">
-                        <span className="font-normal text-xs text-[#727272]">Expiration date</span>
+                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">Expiration date</span>
                         <span
                           className={`font-medium text-sm ${
-                            rx.status === "expired" ? "text-[#b81f29]" : "text-[#41474f]"
+                            rx.status === "expired" ? "text-[#b81f29] dark:text-rose-300" : "text-[#41474f] dark:text-[#bacfd7]"
                           }`}
                         >
                           {rx.expirationDate}
                         </span>
                       </div>
                       <div className="flex flex-col gap-[2px] items-start">
-                        <span className="font-normal text-xs text-[#727272]">Prescribed medications</span>
-                        <span className="font-medium text-sm text-[#41474f]">{rx.medCount}</span>
+                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">Prescribed medications</span>
+                        <span className="font-medium text-sm text-[#41474f] dark:text-[#bacfd7]">{rx.medCount}</span>
                       </div>
                     </div>
 
@@ -756,11 +794,11 @@ export default function PharmacistIncomingPrescriptionsPage() {
                       data-name="Medication preview and actions"
                     >
                       <div className="flex flex-1 flex-col gap-[2px] items-start min-w-0">
-                        <p className="font-normal text-sm leading-[20px] text-[#41474f] truncate w-full">
+                        <p className="font-normal text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7] truncate w-full">
                           {rx.previewText}
                         </p>
                         {rx.subPreviewText && (
-                          <p className="font-normal text-xs leading-[20px] text-[#045385] w-full">
+                          <p className="font-normal text-xs leading-[20px] text-[#045385] dark:text-[#7cc1f3] w-full">
                             {rx.subPreviewText}
                           </p>
                         )}
@@ -780,14 +818,14 @@ export default function PharmacistIncomingPrescriptionsPage() {
                           <button
                             type="button"
                             onClick={() => router.push(`/pharmacist/dispense?id=${rx.rxNumber}`)}
-                            className="bg-white border border-[#dde7ff] hover:bg-slate-50 text-[#07377f] font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[200px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors"
+                            className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[200px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors"
                             data-name={`Dispense prescription ${rx.rxNumber}`}
                           >
                             Dispense Medication
                           </button>
                         ) : (
                           <div
-                            className="bg-white border border-[#dde7ff] text-[#07377f] opacity-45 font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[200px] rounded-[8px] flex items-center justify-center cursor-not-allowed"
+                            className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] text-[#07377f] dark:text-[#7cc1f3] opacity-45 font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[200px] rounded-[8px] flex items-center justify-center cursor-not-allowed"
                             data-name={`Unavailable dispense ${rx.rxNumber}`}
                           >
                             Dispense Medication
@@ -799,17 +837,17 @@ export default function PharmacistIncomingPrescriptionsPage() {
                     {/* Expandable Full Prescription Details (Figma 609:11210 / 609:11178) */}
                     {isExpanded && (
                       <div
-                        className="border-t border-[#dde7ff] flex flex-col gap-[16px] items-start pt-[16px] w-full animate-in fade-in"
+                        className="border-t border-[#dde7ff] dark:border-[#292b2f] flex flex-col gap-[16px] items-start pt-[16px] w-full animate-in fade-in"
                         data-name="Full prescription details"
                       >
                         <div className="flex gap-[16px] items-center w-full justify-between">
-                          <p className="font-semibold text-base leading-[20px] text-[#07377f]">
+                          <p className="font-semibold text-base leading-[20px] text-[#07377f] dark:text-[#7cc1f3]">
                             Prescribed medications
                           </p>
                           <button
                             type="button"
                             onClick={() => setExpandedRxId(null)}
-                            className="bg-white border border-[#dde7ff] hover:bg-slate-50 text-[#07377f] font-semibold text-sm leading-[20px] h-[36px] px-4 rounded-[8px] flex items-center justify-center cursor-pointer"
+                            className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[36px] px-4 rounded-[8px] flex items-center justify-center cursor-pointer"
                           >
                             Close details
                           </button>
@@ -818,33 +856,33 @@ export default function PharmacistIncomingPrescriptionsPage() {
                         {rx.medications.map((med, mIdx) => (
                           <div
                             key={mIdx}
-                            className="bg-[#fbfeff] border border-[#dde7ff] flex flex-col gap-[8px] items-start p-[16px] rounded-[8px] w-full"
+                            className="bg-[#fbfeff] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] flex flex-col gap-[8px] items-start p-[16px] rounded-[8px] w-full"
                           >
-                            <p className="font-semibold text-sm leading-[20px] text-[#07377f] w-full">
+                            <p className="font-semibold text-sm leading-[20px] text-[#07377f] dark:text-[#7cc1f3] w-full">
                               {med.name}
                             </p>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-[16px] w-full text-xs">
                               <div className="flex flex-col gap-[2px]">
-                                <span className="text-[#727272]">Dose</span>
-                                <span className="font-normal text-sm text-[#41474f]">{med.dose}</span>
+                                <span className="text-[#727272] dark:text-[#8b8b8b]">Dose</span>
+                                <span className="font-normal text-sm text-[#41474f] dark:text-[#bacfd7]">{med.dose}</span>
                               </div>
                               <div className="flex flex-col gap-[2px]">
-                                <span className="text-[#727272]">Frequency</span>
-                                <span className="font-normal text-sm text-[#41474f]">{med.frequency}</span>
+                                <span className="text-[#727272] dark:text-[#8b8b8b]">Frequency</span>
+                                <span className="font-normal text-sm text-[#41474f] dark:text-[#bacfd7]">{med.frequency}</span>
                               </div>
                               <div className="flex flex-col gap-[2px]">
-                                <span className="text-[#727272]">Duration</span>
-                                <span className="font-normal text-sm text-[#41474f]">{med.duration}</span>
+                                <span className="text-[#727272] dark:text-[#8b8b8b]">Duration</span>
+                                <span className="font-normal text-sm text-[#41474f] dark:text-[#bacfd7]">{med.duration}</span>
                               </div>
                               <div className="flex flex-col gap-[2px]">
-                                <span className="text-[#727272]">Quantity</span>
-                                <span className="font-normal text-sm text-[#41474f]">{med.quantity}</span>
+                                <span className="text-[#727272] dark:text-[#8b8b8b]">Quantity</span>
+                                <span className="font-normal text-sm text-[#41474f] dark:text-[#bacfd7]">{med.quantity}</span>
                               </div>
                             </div>
-                            <p className="font-normal text-sm leading-[20px] text-[#41474f] w-full pt-1">
+                            <p className="font-normal text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7] w-full pt-1">
                               {med.instructions}
                             </p>
-                            <p className="font-normal text-xs leading-[20px] text-[#727272] w-full">
+                            <p className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full">
                               {med.dispensedStatus}
                             </p>
                           </div>
@@ -853,10 +891,10 @@ export default function PharmacistIncomingPrescriptionsPage() {
                         {/* Figma Node 609:10968 & 609:10969 / 609:11248 & 609:11249 */}
                         {rx.canDispense && (
                           <div
-                            className="border-t border-[#dde7ff] pt-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full"
+                            className="border-t border-[#dde7ff] dark:border-[#292b2f] pt-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full"
                             data-node-id="609:11248"
                           >
-                            <p className="font-normal text-xs leading-[20px] text-[#727272]">
+                            <p className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b]">
                               Review allergies, interactions, and quantities in Medication Dispensing before continuing.
                             </p>
                             <Link
@@ -874,9 +912,9 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 );
               })
             ) : (
-              <div className="bg-slate-50 border border-dashed border-slate-300 rounded-[16px] p-8 text-center w-full">
-                <p className="text-sm font-semibold text-slate-700">No prescriptions found</p>
-                <p className="text-xs text-slate-500 mt-1">
+              <div className="bg-slate-50 dark:bg-[#2b2b2b] border border-dashed border-slate-300 dark:border-[#292b2f] rounded-[16px] p-8 text-center w-full">
+                <p className="text-sm font-semibold text-slate-700 dark:text-[#bacfd7]">No prescriptions found</p>
+                <p className="text-xs text-slate-500 dark:text-[#8b8b8b] mt-1">
                   Try adjusting your search criteria or clearing active filters.
                 </p>
                 <button
@@ -897,10 +935,12 @@ export default function PharmacistIncomingPrescriptionsPage() {
             data-name="Footer"
           >
             <p
-              className="font-normal text-xs leading-[20px] text-[#727272] w-full"
+              className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
               data-node-id="609:11156"
             >
-              Pulse ID • Al Shifa Pharmacy • Illustrative patient data
+              {isDemo
+                ? "Pulse ID • Al Shifa Pharmacy • Illustrative patient data"
+                : "Pulse ID • Pharmacy Workspace • Live Backend View"}
             </p>
           </div>
         </div>
@@ -910,7 +950,8 @@ export default function PharmacistIncomingPrescriptionsPage() {
       <AiMedicalAssistantDrawer
         isOpen={aiAssistantOpen}
         onClose={() => setAiAssistantOpen(false)}
-        patientName="Ahmed Hassan"
+        patientName={isDemo ? "Ahmed Hassan" : "Selected Patient"}
+        patientId={isDemo ? "PT-10482" : "Live"}
       />
 
       <Footer />

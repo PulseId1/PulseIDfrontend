@@ -16,7 +16,7 @@ export const BLOOD_TYPE_LABELS: Readonly<Record<number, string>> = {
  * Computes initials from a display name (e.g. "Ahmed Hassan" -> "AH").
  */
 export function getInitials(name?: string | null): string {
-  if (!name || !name.trim()) return "AH";
+  if (!name || !name.trim()) return "PI";
   const parts = name.trim().split(/\s+/);
   if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -42,14 +42,18 @@ export function calculateAgeText(birthDate?: string | null): string {
 /**
  * Resolves a blood type string from a numeric ID or explicit string.
  */
-export function resolveBloodTypeLabel(bloodTypeId?: number | null, bloodTypeStr?: string | null): string {
+export function resolveBloodTypeLabel(
+  bloodTypeId?: number | null,
+  bloodTypeStr?: string | null,
+  isDemo = false
+): string {
   if (bloodTypeId && BLOOD_TYPE_LABELS[bloodTypeId]) {
     return BLOOD_TYPE_LABELS[bloodTypeId];
   }
   if (bloodTypeStr && bloodTypeStr.trim()) {
     return bloodTypeStr.startsWith("Blood") ? bloodTypeStr : `Blood ${bloodTypeStr}`;
   }
-  return "Blood O+";
+  return isDemo ? "Blood O+" : "Not recorded";
 }
 
 /**
@@ -59,16 +63,16 @@ export function mapProfileToPatientIdentity(
   profile?: UIPatientProfile | null,
   isDemo = false
 ): PatientIdentity {
-  const defaultName = isDemo ? "Ahmed Hassan" : "Ahmed Hassan";
-  const defaultId = isDemo ? "PID-8924-EGY" : "PID-8924-EGY";
+  const defaultName = isDemo ? "Ahmed Hassan" : "Patient Account";
+  const defaultId = isDemo ? "PID-8924-EGY" : "Unassigned";
 
   return {
     id: profile?.id || defaultId,
-    name: profile?.nameEn || profile?.userName || defaultName,
+    name: profile?.nameEn || profile?.nameAr || profile?.userName || defaultName,
     birthDate: profile?.birthDate || (isDemo ? "1992-09-14" : null),
-    bloodType: resolveBloodTypeLabel(profile?.bloodTypeId, null),
-    bloodTypeId: profile?.bloodTypeId ?? 1,
-    avatarUrl: "/assets/figma/avatars/patient-ahmed-hassan.png",
-    isVerified: true,
+    bloodType: resolveBloodTypeLabel(profile?.bloodTypeId, null, isDemo),
+    bloodTypeId: profile?.bloodTypeId ?? (isDemo ? 1 : 0),
+    avatarUrl: isDemo ? "/assets/figma/avatars/patient-ahmed-hassan.png" : "",
+    isVerified: Boolean(isDemo || profile?.id),
   };
 }

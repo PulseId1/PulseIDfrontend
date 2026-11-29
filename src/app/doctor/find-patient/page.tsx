@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -39,11 +39,11 @@ const DEFAULT_PATIENTS: PatientResultItem[] = [
     pulseId: "PID-8924-EGY",
     nationalId: "28809140102345",
     initials: "AH",
-    avatarBg: "bg-[#dbeafe]",
-    avatarText: "text-[#078bde]",
+    avatarBg: "bg-[#dbeafe] dark:bg-[#078bde]/20",
+    avatarText: "text-[#078bde] dark:text-[#34d8e1]",
     statusText: "In your care",
-    statusBg: "bg-[#ecfdf5]",
-    statusTextColor: "text-[#047857]",
+    statusBg: "bg-[#ecfdf5] dark:bg-emerald-950/60",
+    statusTextColor: "text-[#047857] dark:text-emerald-300",
     age: "34 Yrs",
     sex: "Male",
     location: "Cairo",
@@ -61,11 +61,11 @@ const DEFAULT_PATIENTS: PatientResultItem[] = [
     pulseId: "PID-6350-EGY",
     nationalId: "28305120104891",
     initials: "AA",
-    avatarBg: "bg-[#f3e8ff]",
-    avatarText: "text-[#9333ea]",
+    avatarBg: "bg-[#f3e8ff] dark:bg-purple-950/60",
+    avatarText: "text-[#9333ea] dark:text-purple-300",
     statusText: "Consent required",
-    statusBg: "bg-[#fffbeb]",
-    statusTextColor: "text-[#b45309]",
+    statusBg: "bg-[#fffbeb] dark:bg-amber-950/60",
+    statusTextColor: "text-[#b45309] dark:text-amber-300",
     age: "41 Yrs",
     sex: "Male",
     location: "Giza",
@@ -81,8 +81,8 @@ const DEFAULT_PATIENTS: PatientResultItem[] = [
 
 function FindPatientContent() {
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get("q") || "Ahmed Hassan";
-  const { isDemo } = useAuth();
+  const initialQuery = searchParams.get("q") || searchParams.get("id") || "";
+  const { isDemo, userId, userName } = useAuth();
 
   const [searchBy, setSearchBy] = useState<"nationalId" | "pulseId" | "fullName">("fullName");
   const [searchQuery, setSearchQuery] = useState(initialQuery);
@@ -93,50 +93,66 @@ function FindPatientContent() {
   const [notification, setNotification] = useState<string | null>(null);
 
   const [livePatients, setLivePatients] = useState<PatientResultItem[]>([]);
+  const [searchError, setSearchError] = useState<string | null>(null);
+
+  const resetKey = `${isDemo}:${userId ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setLivePatients([]);
+    setSearchError(null);
+  }
 
   // Active Clinician display
   const activeAccount = isDemo && typeof window !== "undefined" ? DemoService.getActiveAccount() : null;
   const doctorDisplayName =
-    isDemo && activeAccount?.fullName ? activeAccount.fullName : "Dr. Mohamed";
+    isDemo && activeAccount?.fullName
+      ? activeAccount.fullName
+      : isDemo
+      ? "Dr. Mohamed"
+      : userName || "Signed-in Doctor";
 
   const handleSearch = async () => {
     const q = searchQuery.trim();
     setActiveQuery(q);
+    setSearchError(null);
     if (!q) {
       setLivePatients([]);
       return;
     }
+    if (isDemo) return;
     try {
       const results = await DashboardService.searchPatients(q);
       if (results && results.length > 0) {
         const mapped: PatientResultItem[] = results.map((item, idx) => ({
           id: item.id || `live-p-${idx}`,
           name: item.nameEn || item.nameAr || "Patient",
-          pulseId: item.id || `PID-${item.nationalId?.slice(-4) || "8924"}`,
+          pulseId: item.id || "—",
           nationalId: item.nationalId || "",
           initials: ((item.nameEn || item.nameAr || "PT").slice(0, 2)).toUpperCase(),
-          avatarBg: "bg-[#dbeafe]",
-          avatarText: "text-[#078bde]",
-          statusText: "In your care",
-          statusBg: "bg-[#ecfdf5]",
-          statusTextColor: "text-[#047857]",
-          age: "Active Record",
-          sex: item.genderTypeId === 1 ? "Male" : "Female",
-          location: "Cairo",
+          avatarBg: "bg-[#dbeafe] dark:bg-[#078bde]/20",
+          avatarText: "text-[#078bde] dark:text-[#34d8e1]",
+          statusText: "Backend record",
+          statusBg: "bg-[#ecfdf5] dark:bg-emerald-950/60",
+          statusTextColor: "text-[#047857] dark:text-emerald-300",
+          age: "Verified",
+          sex: item.genderTypeId === 1 ? "Male" : item.genderTypeId === 2 ? "Female" : "Not recorded",
+          location: "Not listed",
           hasAccess: true,
-          bloodType: "O+ (Positive)",
-          conditions: ["Clinical record available on ledger"],
+          bloodType: item.bloodTypeId ? `Blood Type #${item.bloodTypeId}` : "Not recorded",
+          conditions: [],
           allergies: [],
           medications: [],
-          vitals: { bp: "120 / 80 mmHg", hr: "72 bpm", glucose: "95 mg/dL" },
-          emergencyContact: { name: "Family Contact", relation: "Emergency", phone: item.phone || "" },
+          vitals: { bp: "—", hr: "—", glucose: "—" },
+          emergencyContact: { name: "Not loaded", relation: "Emergency", phone: item.phone || "—" },
         }));
         setLivePatients(mapped);
       } else {
         setLivePatients([]);
       }
-    } catch {
+    } catch (err) {
       setLivePatients([]);
+      setSearchError(err instanceof Error ? err.message : "Failed to search backend patients.");
     }
   };
 
@@ -150,15 +166,21 @@ function FindPatientContent() {
     setConsentRequestModal(null);
     try {
       await RequestsService.create({
-        patientId: patient.pulseId || patient.id,
-        doctorId: "doc-current",
+        patientId: patient.id || patient.pulseId,
+        doctorId: userId || "doc-current",
         note: `Permissions requested: ${consentPermissions.join(", ")}`,
         statusId: 1,
         date: new Date().toISOString(),
       });
       setNotification(`Access request successfully dispatched to live backend for ${patient.name} (${patient.pulseId})`);
-    } catch {
-      setNotification(`Access request successfully dispatched for ${patient.name} (${patient.pulseId})`);
+    } catch (err) {
+      if (isDemo) {
+        setNotification(`Access request dispatched (Demo Sandbox) for ${patient.name} (${patient.pulseId})`);
+      } else {
+        setNotification(
+          err instanceof Error ? err.message : `Failed to dispatch access request for ${patient.name}.`
+        );
+      }
     }
     setTimeout(() => setNotification(null), 4000);
   };
@@ -171,7 +193,11 @@ function FindPatientContent() {
 
   // Filter patients based on query
   const qLower = activeQuery.toLowerCase().trim();
-  const pool = livePatients.length > 0 ? livePatients : DEFAULT_PATIENTS;
+  const pool = isDemo
+    ? livePatients.length > 0
+      ? livePatients
+      : DEFAULT_PATIENTS
+    : livePatients;
   const filteredPatients = pool.filter((p) => {
     if (!qLower) return true;
     if (searchBy === "nationalId") {
@@ -184,7 +210,7 @@ function FindPatientContent() {
 
   return (
     <div
-      className="bg-white min-h-screen flex flex-col text-slate-900 selection:bg-[#078BDE]/30 selection:text-[#078BDE]"
+      className="bg-white dark:bg-[#01091e] min-h-screen flex flex-col text-slate-900 dark:text-[#fbfeff] selection:bg-[#078BDE]/30 selection:text-[#078BDE]"
       data-node-id="423:4970"
       data-name="Find Patient · Desktop"
     >
@@ -201,7 +227,7 @@ function FindPatientContent() {
       <main className="flex-1 flex flex-col w-full">
         {/* 2. Page introduction matching Figma Node 423:5016 */}
         <div
-          className="bg-[#f3f9fe] w-full shrink-0 border-b border-[#dde7ff]/40"
+          className="bg-[#f3f9fe] dark:bg-[#2b2b2b] w-full shrink-0 border-b border-[#dde7ff]/40"
           data-node-id="423:5016"
           data-name="Page introduction"
         >
@@ -223,7 +249,7 @@ function FindPatientContent() {
               </div>
               <Link
                 href="/doctor"
-                className="font-['Inter'] font-normal text-[13px] text-[#078bde] hover:underline whitespace-nowrap"
+                className="font-['Inter'] font-normal text-[13px] text-[#078bde] dark:text-[#34d8e1] hover:underline whitespace-nowrap"
                 data-node-id="353:10826"
               >
                 Home
@@ -237,7 +263,7 @@ function FindPatientContent() {
                   className="block size-full object-contain"
                 />
               </div>
-              <p className="font-['Inter'] font-normal text-[#64748b] text-[13px] whitespace-nowrap" data-node-id="353:10829">
+              <p className="font-['Inter'] font-normal text-[#64748b] dark:text-[#bacfd7] text-[13px] whitespace-nowrap" data-node-id="353:10829">
                 Find Patient
               </p>
             </div>
@@ -248,13 +274,13 @@ function FindPatientContent() {
               data-node-id="353:10830"
               data-name="Page title"
             >
-              <p className="font-['Inter'] font-normal leading-[1.5] text-[#64748b] text-[13px] w-full" data-node-id="353:10831">
+              <p className="font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[13px] w-full" data-node-id="353:10831">
                 Welcome back, {doctorDisplayName}
               </p>
-              <h1 className="font-['Inter'] font-bold leading-[1.25] text-[32px] sm:text-[36px] text-[#02307d] tracking-[-0.4px] w-full" data-node-id="353:10832">
+              <h1 className="font-['Inter'] font-bold leading-[1.25] text-[32px] sm:text-[36px] text-[#02307d] dark:text-[#7cc1f3] tracking-[-0.4px] w-full" data-node-id="353:10832">
                 Find Patient
               </h1>
-              <p className="font-['Inter'] font-normal leading-[1.5] text-[15px] sm:text-[16px] text-[#41474f] w-full" data-node-id="353:10833">
+              <p className="font-['Inter'] font-normal leading-[1.5] text-[15px] sm:text-[16px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="353:10833">
                 Find the right patient and securely view their medical profile.
               </p>
             </div>
@@ -268,7 +294,7 @@ function FindPatientContent() {
               {/* Action 1: Find Patient (Active) */}
               <Link
                 href="/doctor/find-patient"
-                className="bg-white border-[1.5px] border-[#078bde] border-solid content-stretch flex flex-1 flex-col gap-[8px] items-start justify-center p-[16px] relative rounded-[12px] w-full sm:w-auto shadow-xs"
+                className="bg-white dark:bg-[#3f4042] border-[1.5px] border-[#078bde] border-solid content-stretch flex flex-1 flex-col gap-[8px] items-start justify-center p-[16px] relative rounded-[12px] w-full sm:w-auto shadow-xs"
                 data-node-id="353:10835"
                 data-name="Destination"
               >
@@ -282,11 +308,11 @@ function FindPatientContent() {
                       className="block size-full object-contain"
                     />
                   </div>
-                  <p className="break-words flex-1 font-['Inter'] font-semibold leading-[1.4] text-[15px] text-[#078bde]" data-node-id="353:10838">
+                  <p className="break-words flex-1 font-['Inter'] font-semibold leading-[1.4] text-[15px] text-[#078bde] dark:text-[#34d8e1]" data-node-id="353:10838">
                     Find Patient
                   </p>
                 </div>
-                <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] text-[12px] w-full" data-node-id="353:10839">
+                <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full" data-node-id="353:10839">
                   Secure patient lookup
                 </p>
               </Link>
@@ -294,7 +320,7 @@ function FindPatientContent() {
               {/* Action 2: Access Requests */}
               <Link
                 href="/doctor/access-requests"
-                className="bg-[rgba(192,202,227,0.1)] border border-[#dde7ff] border-solid content-stretch flex flex-1 flex-col gap-[8px] items-start justify-center p-[16px] relative rounded-[12px] w-full sm:w-auto hover:bg-sky-50/50 transition-colors"
+                className="bg-[rgba(192,202,227,0.1)] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] border-solid content-stretch flex flex-1 flex-col gap-[8px] items-start justify-center p-[16px] relative rounded-[12px] w-full sm:w-auto hover:bg-sky-50/50 dark:hover:bg-[#3f4042] transition-colors"
                 data-node-id="353:10840"
                 data-name="Destination"
               >
@@ -308,11 +334,11 @@ function FindPatientContent() {
                       className="block size-full object-contain"
                     />
                   </div>
-                  <p className="break-words flex-1 font-['Inter'] font-semibold leading-[1.4] text-[15px] text-[#02307d]" data-node-id="353:10843">
+                  <p className="break-words flex-1 font-['Inter'] font-semibold leading-[1.4] text-[15px] text-[#02307d] dark:text-[#7cc1f3]" data-node-id="353:10843">
                     Access Requests
                   </p>
                 </div>
-                <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] text-[12px] w-full" data-node-id="353:10844">
+                <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full" data-node-id="353:10844">
                   5 incoming requests
                 </p>
               </Link>
@@ -320,7 +346,7 @@ function FindPatientContent() {
               {/* Action 3: My Patients */}
               <Link
                 href="/doctor/find-patient"
-                className="bg-[rgba(192,202,227,0.1)] border border-[#dde7ff] border-solid content-stretch flex flex-1 flex-col gap-[8px] items-start justify-center p-[16px] relative rounded-[12px] w-full sm:w-auto hover:bg-sky-50/50 transition-colors"
+                className="bg-[rgba(192,202,227,0.1)] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] border-solid content-stretch flex flex-1 flex-col gap-[8px] items-start justify-center p-[16px] relative rounded-[12px] w-full sm:w-auto hover:bg-sky-50/50 dark:hover:bg-[#3f4042] transition-colors"
                 data-node-id="353:10845"
                 data-name="Destination"
               >
@@ -334,11 +360,11 @@ function FindPatientContent() {
                       className="block size-full object-contain"
                     />
                   </div>
-                  <p className="break-words flex-1 font-['Inter'] font-semibold leading-[1.4] text-[15px] text-[#02307d]" data-node-id="353:10853">
+                  <p className="break-words flex-1 font-['Inter'] font-semibold leading-[1.4] text-[15px] text-[#02307d] dark:text-[#7cc1f3]" data-node-id="353:10853">
                     My Patients
                   </p>
                 </div>
-                <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] text-[12px] w-full" data-node-id="353:10854">
+                <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full" data-node-id="353:10854">
                   148 patients in your care
                 </p>
               </Link>
@@ -348,14 +374,14 @@ function FindPatientContent() {
 
         {/* 3. Patient lookup container matching Figma Node 423:5049 */}
         <div
-          className="w-full bg-white shrink-0"
+          className="w-full bg-white dark:bg-[#3f4042] shrink-0"
           data-node-id="423:5049"
           data-name="Patient lookup"
         >
           <div className="content-stretch flex flex-col gap-[28px] items-start pb-[48px] pt-[32px] px-4 sm:px-[32px] relative w-full max-w-[1280px] mx-auto">
           {/* Search panel matching Figma Node 423:5050 */}
           <div
-            className="border border-[#dde7ff] border-solid content-stretch flex flex-col gap-[20px] items-start p-6 sm:p-[28px] relative rounded-[16px] shadow-[0px_2px_4px_0px_rgba(2,48,125,0.03)] shrink-0 w-full bg-white"
+            className="border border-[#dde7ff] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[20px] items-start p-6 sm:p-[28px] relative rounded-[16px] shadow-[0px_2px_4px_0px_rgba(2,48,125,0.03)] shrink-0 w-full bg-white dark:bg-[#3f4042]"
             data-node-id="423:5050"
             data-name="Search panel"
           >
@@ -371,10 +397,10 @@ function FindPatientContent() {
                 />
               </div>
               <div className="break-words content-stretch flex flex-1 flex-col gap-[4px] items-start relative" data-node-id="353:10860" data-name="Search instructions">
-                <h2 className="font-['Inter'] font-bold leading-[1.25] text-[20px] text-[#02307d] tracking-[-0.4px] w-full" data-node-id="353:10861">
+                <h2 className="font-['Inter'] font-bold leading-[1.25] text-[20px] text-[#02307d] dark:text-[#7cc1f3] tracking-[-0.4px] w-full" data-node-id="353:10861">
                   Search for a patient
                 </h2>
-                <p className="font-['Inter'] font-normal leading-[1.5] text-[#41474f] text-[13px] w-full" data-node-id="353:10862">
+                <p className="font-['Inter'] font-normal leading-[1.5] text-[#41474f] dark:text-[#bacfd7] text-[13px] w-full" data-node-id="353:10862">
                   Use a 14-digit National ID, Pulse ID or full patient name.
                 </p>
               </div>
@@ -382,20 +408,20 @@ function FindPatientContent() {
 
             {/* Search form matching Figma Node 353:10863 */}
             <div className="content-stretch flex flex-col gap-[12px] items-start relative shrink-0 w-full" data-node-id="353:10863" data-name="Search form">
-              <label className="break-words font-['Inter'] font-semibold leading-[1.5] text-[13px] text-[#02307d]" data-node-id="353:10864">
+              <label className="break-words font-['Inter'] font-semibold leading-[1.5] text-[13px] text-[#02307d] dark:text-[#7cc1f3]" data-node-id="353:10864">
                 Search by
               </label>
 
               {/* Identification methods matching Figma Node 353:10865 */}
-              <div className="bg-[#f3f9fe] content-stretch flex flex-wrap gap-[4px] items-start p-[4px] relative rounded-[10px] shrink-0" data-node-id="353:10865" data-name="Identification methods">
+              <div className="bg-[#f3f9fe] dark:bg-[#2b2b2b] content-stretch flex flex-wrap gap-[4px] items-start p-[4px] relative rounded-[10px] shrink-0" data-node-id="353:10865" data-name="Identification methods">
                 {/* Method 1: National ID */}
                 <button
                   type="button"
                   onClick={() => setSearchBy("nationalId")}
                   className={`content-stretch flex items-start justify-center px-[18px] py-[10px] relative rounded-[8px] shrink-0 transition-all cursor-pointer ${
                     searchBy === "nationalId"
-                      ? "bg-white border border-[#d0deff] shadow-xs text-[#078bde] font-semibold"
-                      : "bg-[#f3f9fe] border border-[#f3f9fe] text-[#64748b] hover:bg-white/50 font-normal"
+                      ? "bg-white dark:bg-[#3f4042] border border-[#d0deff] dark:border-[#292b2f] shadow-xs text-[#078bde] dark:text-[#34d8e1] font-semibold"
+                      : "bg-[#f3f9fe] dark:bg-[#2b2b2b] border border-[#f3f9fe] dark:border-[#292b2f] text-[#64748b] dark:text-[#bacfd7] hover:bg-white/50 font-normal"
                   }`}
                   data-node-id="353:10866"
                 >
@@ -410,8 +436,8 @@ function FindPatientContent() {
                   onClick={() => setSearchBy("pulseId")}
                   className={`content-stretch flex items-start justify-center px-[18px] py-[10px] relative rounded-[8px] shrink-0 transition-all cursor-pointer ${
                     searchBy === "pulseId"
-                      ? "bg-white border border-[#d0deff] shadow-xs text-[#078bde] font-semibold"
-                      : "bg-[#f3f9fe] border border-[#f3f9fe] text-[#64748b] hover:bg-white/50 font-normal"
+                      ? "bg-white dark:bg-[#3f4042] border border-[#d0deff] dark:border-[#292b2f] shadow-xs text-[#078bde] dark:text-[#34d8e1] font-semibold"
+                      : "bg-[#f3f9fe] dark:bg-[#2b2b2b] border border-[#f3f9fe] dark:border-[#292b2f] text-[#64748b] dark:text-[#bacfd7] hover:bg-white/50 font-normal"
                   }`}
                   data-node-id="353:10868"
                 >
@@ -426,8 +452,8 @@ function FindPatientContent() {
                   onClick={() => setSearchBy("fullName")}
                   className={`content-stretch flex items-start justify-center px-[18px] py-[10px] relative rounded-[8px] shrink-0 transition-all cursor-pointer ${
                     searchBy === "fullName"
-                      ? "bg-white border border-[#d0deff] shadow-xs text-[#078bde] font-semibold"
-                      : "bg-[#f3f9fe] border border-[#f3f9fe] text-[#64748b] hover:bg-white/50 font-normal"
+                      ? "bg-white dark:bg-[#3f4042] border border-[#d0deff] dark:border-[#292b2f] shadow-xs text-[#078bde] dark:text-[#34d8e1] font-semibold"
+                      : "bg-[#f3f9fe] dark:bg-[#2b2b2b] border border-[#f3f9fe] dark:border-[#292b2f] text-[#64748b] dark:text-[#bacfd7] hover:bg-white/50 font-normal"
                   }`}
                   data-node-id="353:10870"
                 >
@@ -437,18 +463,20 @@ function FindPatientContent() {
                 </button>
               </div>
 
-              <label className="break-words font-['Inter'] font-semibold leading-[1.5] text-[13px] text-[#02307d]" data-node-id="353:10872">
+              <label className="break-words font-['Inter'] font-semibold leading-[1.5] text-[13px] text-[#02307d] dark:text-[#7cc1f3]" data-node-id="353:10872">
                 {searchBy === "nationalId"
                   ? "14-digit National ID"
                   : searchBy === "pulseId"
-                  ? "Pulse ID (e.g. PID-8924-EGY)"
+                  ? isDemo
+                    ? "Pulse ID (e.g. PID-8924-EGY)"
+                    : "Patient Pulse ID"
                   : "Full patient name"}
               </label>
 
               {/* Search controls matching Figma Node 353:10873 */}
               <div className="content-stretch flex flex-col sm:flex-row gap-[12px] items-stretch sm:items-center relative shrink-0 w-full" data-node-id="353:10873" data-name="Search controls">
                 <div
-                  className="bg-white border border-[#d0deff] border-solid content-stretch flex flex-1 gap-[10px] items-center min-h-[48px] px-[14px] py-[12px] relative rounded-[8px] focus-within:border-[#078bde] transition-colors"
+                  className="bg-white dark:bg-[#3f4042] border border-[#d0deff] dark:border-[#292b2f] border-solid content-stretch flex flex-1 gap-[10px] items-center min-h-[48px] px-[14px] py-[12px] relative rounded-[8px] focus-within:border-[#078bde] transition-colors"
                   data-node-id="353:10874"
                   data-name="Input field"
                 >
@@ -468,12 +496,18 @@ function FindPatientContent() {
                     onKeyDown={handleKeyDown}
                     placeholder={
                       searchBy === "nationalId"
-                        ? "e.g. 28809140102345"
+                        ? isDemo
+                          ? "e.g. 28809140102345"
+                          : "Enter 14-digit National ID"
                         : searchBy === "pulseId"
-                        ? "e.g. PID-8924-EGY"
-                        : "e.g. Ahmed Hassan"
+                        ? isDemo
+                          ? "e.g. PID-8924-EGY"
+                          : "Enter Patient ID"
+                        : isDemo
+                        ? "e.g. Ahmed Hassan"
+                        : "Enter patient name"
                     }
-                    className="bg-transparent border-none outline-none font-['Inter'] font-normal text-[14px] text-[#41474f] placeholder-[#94a3b8] w-full"
+                    className="bg-transparent border-none outline-none font-['Inter'] font-normal text-[14px] text-[#41474f] dark:text-[#bacfd7] placeholder-[#94a3b8] dark:placeholder-[#8b8b8b] w-full"
                   />
                 </div>
 
@@ -499,7 +533,7 @@ function FindPatientContent() {
                 </button>
               </div>
 
-              <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] text-[12px] w-full" data-node-id="353:10880">
+              <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full" data-node-id="353:10880">
                 For a National ID, enter all 14 digits. IDs are never shown in full in results.
               </p>
             </div>
@@ -513,24 +547,40 @@ function FindPatientContent() {
           >
             {/* Results heading matching Figma Node 353:10882 */}
             <div className="content-stretch flex items-center justify-between relative shrink-0 w-full" data-node-id="353:10882" data-name="Results heading">
-              <h2 className="break-words flex-1 font-['Inter'] font-bold leading-[1.25] text-[22px] text-[#02307d] tracking-[-0.4px]" data-node-id="353:10883">
+              <h2 className="break-words flex-1 font-['Inter'] font-bold leading-[1.25] text-[22px] text-[#02307d] dark:text-[#7cc1f3] tracking-[-0.4px]" data-node-id="353:10883">
                 Search results
               </h2>
-              <div className="bg-[#f3f9fe] content-stretch flex items-start px-[10px] py-[5px] relative rounded-[100px] shrink-0" data-node-id="353:10884" data-name="Status">
-                <span className="font-['Inter'] font-semibold leading-[1.3] text-[11px] text-[#078bde] whitespace-nowrap" data-node-id="353:10885">
+              <div className="bg-[#f3f9fe] dark:bg-[#2b2b2b] content-stretch flex items-start px-[10px] py-[5px] relative rounded-[100px] shrink-0" data-node-id="353:10884" data-name="Status">
+                <span className="font-['Inter'] font-semibold leading-[1.3] text-[11px] text-[#078bde] dark:text-[#34d8e1] whitespace-nowrap" data-node-id="353:10885">
                   {filteredPatients.length} {filteredPatients.length === 1 ? "match" : "matches"}
                 </span>
               </div>
             </div>
 
-            <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] text-[14px] w-full" data-node-id="353:10886">
-              Matches for “{activeQuery || "Ahmed Hassan"}”. Confirm the patient’s details before continuing.
+            <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[14px] w-full" data-node-id="353:10886">
+              {activeQuery
+                ? `Matches for “${activeQuery}”. Confirm the patient’s details before continuing.`
+                : isDemo
+                ? "Matches for “Ahmed Hassan”. Confirm the patient’s details before continuing."
+                : "Enter a patient name, Pulse ID, or 14-digit National ID above and click Search."}
             </p>
 
+            {searchError && !isDemo && (
+              <div className="w-full rounded-[12px] border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/60 px-4 py-3 text-xs sm:text-sm text-rose-700 dark:text-rose-300 font-medium">
+                {searchError}
+              </div>
+            )}
+
             {filteredPatients.length === 0 ? (
-              <div className="border border-[#dde7ff] rounded-[16px] p-8 text-center w-full bg-white text-[#64748b]">
-                <p className="text-[15px] font-medium text-[#02307d]">No patients matched your search query</p>
-                <p className="text-[13px] mt-1">Try searching for &quot;Ahmed Hassan&quot; or &quot;PID-8924-EGY&quot;.</p>
+              <div className="border border-[#dde7ff] dark:border-[#292b2f] rounded-[16px] p-8 text-center w-full bg-white dark:bg-[#3f4042] text-[#64748b] dark:text-[#bacfd7]">
+                <p className="text-[15px] font-medium text-[#02307d] dark:text-[#7cc1f3]">
+                  {activeQuery ? "No patients matched your search query" : "No patients searched yet"}
+                </p>
+                <p className="text-[13px] mt-1">
+                  {isDemo
+                    ? 'Try searching for "Ahmed Hassan" or "PID-8924-EGY".'
+                    : "Try another patient name, ID, or National ID."}
+                </p>
               </div>
             ) : (
               filteredPatients.map((patient) => {
@@ -539,7 +589,7 @@ function FindPatientContent() {
                 return (
                   <div
                     key={patient.id}
-                    className="border border-[#dde7ff] border-solid content-stretch flex flex-col gap-[20px] items-start p-6 sm:p-[24px] relative rounded-[16px] shadow-[0px_2px_4px_0px_rgba(2,48,125,0.03)] shrink-0 w-full bg-white hover:border-[#b8d1ff] transition-colors"
+                    className="border border-[#dde7ff] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[20px] items-start p-6 sm:p-[24px] relative rounded-[16px] shadow-[0px_2px_4px_0px_rgba(2,48,125,0.03)] shrink-0 w-full bg-white dark:bg-[#3f4042] hover:border-[#b8d1ff] transition-colors"
                     data-node-id={isConsentReq ? "353:10915" : "353:10887"}
                     data-name="Patient result"
                   >
@@ -554,10 +604,10 @@ function FindPatientContent() {
                       </div>
 
                       <div className="break-words content-stretch flex flex-1 flex-col gap-[4px] items-start relative">
-                        <h3 className="font-['Inter'] font-bold leading-[1.25] text-[18px] text-[#02307d] tracking-[-0.4px] w-full">
+                        <h3 className="font-['Inter'] font-bold leading-[1.25] text-[18px] text-[#02307d] dark:text-[#7cc1f3] tracking-[-0.4px] w-full">
                           {patient.name}
                         </h3>
-                        <p className="font-['Inter'] font-normal leading-[1.5] text-[#64748b] text-[12px] w-full">
+                        <p className="font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full">
                           Patient ID: {patient.pulseId}
                         </p>
                       </div>
@@ -572,21 +622,21 @@ function FindPatientContent() {
                     {/* Patient details (Demographics) */}
                     <div className="break-words content-stretch flex gap-8 sm:gap-[64px] items-start leading-[1.5] relative shrink-0 w-full">
                       <div className="content-stretch flex flex-col gap-[4px] items-start relative shrink-0 w-[45px]">
-                        <span className="font-['Inter'] font-normal text-[#64748b] text-[12px] w-full">Age</span>
-                        <span className="font-['Inter'] font-semibold text-[14px] text-[#02307d] w-full">{patient.age}</span>
+                        <span className="font-['Inter'] font-normal text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full">Age</span>
+                        <span className="font-['Inter'] font-semibold text-[14px] text-[#02307d] dark:text-[#7cc1f3] w-full">{patient.age}</span>
                       </div>
                       <div className="content-stretch flex flex-col gap-[4px] items-start relative shrink-0 w-[33px]">
-                        <span className="font-['Inter'] font-normal text-[#64748b] text-[12px] w-full">Sex</span>
-                        <span className="font-['Inter'] font-semibold text-[14px] text-[#02307d] w-full">{patient.sex}</span>
+                        <span className="font-['Inter'] font-normal text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full">Sex</span>
+                        <span className="font-['Inter'] font-semibold text-[14px] text-[#02307d] dark:text-[#7cc1f3] w-full">{patient.sex}</span>
                       </div>
                       <div className="content-stretch flex flex-col gap-[4px] items-start relative shrink-0 w-[49px]">
-                        <span className="font-['Inter'] font-normal text-[#64748b] text-[12px] w-full">Location</span>
-                        <span className="font-['Inter'] font-semibold text-[14px] text-[#02307d] w-full">{patient.location}</span>
+                        <span className="font-['Inter'] font-normal text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full">Location</span>
+                        <span className="font-['Inter'] font-semibold text-[14px] text-[#02307d] dark:text-[#7cc1f3] w-full">{patient.location}</span>
                       </div>
                     </div>
 
                     {/* Profile access footer */}
-                    <div className="content-stretch flex flex-col sm:flex-row gap-3 sm:gap-0 items-start sm:items-center justify-between relative shrink-0 w-full pt-2 border-t border-slate-100">
+                    <div className="content-stretch flex flex-col sm:flex-row gap-3 sm:gap-0 items-start sm:items-center justify-between relative shrink-0 w-full pt-2 border-t border-slate-100 dark:border-[#292b2f]">
                       <div className="content-stretch flex gap-[8px] items-center relative shrink-0" data-node-id="423:5101" data-name="Verification">
                         <div className="relative shrink-0 size-[16px]" data-node-id={isConsentReq ? "423:5130" : "609:3662"}>
                           <Image
@@ -597,14 +647,18 @@ function FindPatientContent() {
                             className="block size-full object-contain"
                           />
                         </div>
-                        <p className="font-['Inter'] font-normal text-[#64748b] text-[13px] whitespace-nowrap">
+                        <p className="font-['Inter'] font-normal text-[#64748b] dark:text-[#bacfd7] text-[13px] whitespace-nowrap">
                           {isConsentReq ? "Medical details remain private" : "Patient identity verified"}
                         </p>
                       </div>
 
                       {patient.hasAccess ? (
                         <Link
-                          href={`/doctor/patient/${patient.pulseId || "PID-8924-EGY"}`}
+                          href={
+                            patient.pulseId && patient.pulseId !== "—"
+                              ? `/doctor/patient/${encodeURIComponent(patient.pulseId)}`
+                              : `/doctor/patient/${encodeURIComponent(patient.id)}`
+                          }
                           className="bg-[#078bde] border border-[#078bde] border-solid content-stretch flex gap-[8px] items-center justify-center min-h-[44px] px-[16px] py-[10px] relative rounded-[8px] shrink-0 hover:bg-[#0079c3] transition-colors cursor-pointer text-white shadow-xs"
                         >
                           <span className="font-['Inter'] font-semibold text-[14px] text-white whitespace-nowrap leading-normal">
@@ -624,9 +678,9 @@ function FindPatientContent() {
                         <button
                           type="button"
                           onClick={() => setConsentRequestModal(patient)}
-                          className="bg-[#f3f9fe] border border-[#dde7ff] border-solid content-stretch flex gap-[8px] items-center justify-center min-h-[44px] px-[16px] py-[10px] relative rounded-[8px] shrink-0 hover:bg-[#e0efff] transition-colors cursor-pointer text-[#078bde]"
+                          className="bg-[#f3f9fe] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] border-solid content-stretch flex gap-[8px] items-center justify-center min-h-[44px] px-[16px] py-[10px] relative rounded-[8px] shrink-0 hover:bg-[#e0efff] dark:hover:bg-[#078bde]/25 transition-colors cursor-pointer text-[#078bde] dark:text-[#34d8e1]"
                         >
-                          <span className="font-['Inter'] font-semibold text-[14px] text-[#078bde] whitespace-nowrap leading-normal">
+                          <span className="font-['Inter'] font-semibold text-[14px] text-[#078bde] dark:text-[#34d8e1] whitespace-nowrap leading-normal">
                             Request Access
                           </span>
                           <div className="relative shrink-0 size-[16px]">
@@ -648,7 +702,7 @@ function FindPatientContent() {
 
             {/* Privacy guidance matching Figma Node 353:10942 */}
             <div
-              className="bg-[#f3f9fe] border border-[#dde7ff] border-solid content-stretch flex gap-[14px] items-start p-[20px] relative rounded-[12px] shrink-0 w-full mt-4"
+              className="bg-[#f3f9fe] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] border-solid content-stretch flex gap-[14px] items-start p-[20px] relative rounded-[12px] shrink-0 w-full mt-4"
               data-node-id="353:10942"
               data-name="Privacy guidance"
             >
@@ -662,10 +716,10 @@ function FindPatientContent() {
                 />
               </div>
               <div className="break-words content-stretch flex flex-1 flex-col gap-[4px] items-start leading-[1.5] relative" data-node-id="353:10944" data-name="Guidance">
-                <h3 className="font-['Inter'] font-semibold text-[14px] text-[#02307d] w-full" data-node-id="353:10945">
+                <h3 className="font-['Inter'] font-semibold text-[14px] text-[#02307d] dark:text-[#7cc1f3] w-full" data-node-id="353:10945">
                   Patient privacy comes first
                 </h3>
-                <p className="font-['Inter'] font-normal text-[#64748b] text-[13px] w-full" data-node-id="353:10946">
+                <p className="font-['Inter'] font-normal text-[#64748b] dark:text-[#bacfd7] text-[13px] w-full" data-node-id="353:10946">
                   Search reveals identity details only. Medical information is available solely with valid patient permission. Every record access is securely logged.
                 </p>
               </div>
@@ -686,7 +740,7 @@ function FindPatientContent() {
                   className="block size-full object-contain"
                 />
               </div>
-              <p className="break-words flex-1 font-['Inter'] font-normal leading-[1.5] text-[#64748b] text-[13px]" data-node-id="353:10950">
+              <p className="break-words flex-1 font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[13px]" data-node-id="353:10950">
                 Can’t find the patient? Check the spelling or try their Pulse ID or 14-digit National ID.
               </p>
             </div>
@@ -698,7 +752,7 @@ function FindPatientContent() {
       {/* 5. Medical Profile Modal for Patient with Access */}
       {selectedPatientModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+          <div className="bg-white dark:bg-[#3f4042] rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 dark:border-[#292b2f]">
             {/* Modal Header */}
             <div className="px-6 py-4 bg-[#02307d] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -723,36 +777,36 @@ function FindPatientContent() {
             <div className="p-6 overflow-y-auto space-y-6">
               {/* Clinical Vitals */}
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Latest Clinical Vitals</h4>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#8b8b8b] mb-2">Latest Clinical Vitals</h4>
                 <div className="grid grid-cols-3 gap-3">
-                  <div className="bg-[#f8fafc] border border-slate-200/80 rounded-xl p-3">
-                    <span className="text-xs text-slate-500 block">Blood Pressure</span>
-                    <span className="text-base font-bold text-[#02307d]">{selectedPatientModal.vitals.bp}</span>
+                  <div className="bg-[#f8fafc] dark:bg-[#2b2b2b] border border-slate-200/80 dark:border-[#292b2f] rounded-xl p-3">
+                    <span className="text-xs text-slate-500 dark:text-[#bacfd7] block">Blood Pressure</span>
+                    <span className="text-base font-bold text-[#02307d] dark:text-[#7cc1f3]">{selectedPatientModal.vitals.bp}</span>
                   </div>
-                  <div className="bg-[#f8fafc] border border-slate-200/80 rounded-xl p-3">
-                    <span className="text-xs text-slate-500 block">Heart Rate</span>
-                    <span className="text-base font-bold text-[#02307d]">{selectedPatientModal.vitals.hr}</span>
+                  <div className="bg-[#f8fafc] dark:bg-[#2b2b2b] border border-slate-200/80 dark:border-[#292b2f] rounded-xl p-3">
+                    <span className="text-xs text-slate-500 dark:text-[#bacfd7] block">Heart Rate</span>
+                    <span className="text-base font-bold text-[#02307d] dark:text-[#7cc1f3]">{selectedPatientModal.vitals.hr}</span>
                   </div>
-                  <div className="bg-[#f8fafc] border border-slate-200/80 rounded-xl p-3">
-                    <span className="text-xs text-slate-500 block">Glucose Level</span>
-                    <span className="text-base font-bold text-[#02307d]">{selectedPatientModal.vitals.glucose}</span>
+                  <div className="bg-[#f8fafc] dark:bg-[#2b2b2b] border border-slate-200/80 dark:border-[#292b2f] rounded-xl p-3">
+                    <span className="text-xs text-slate-500 dark:text-[#bacfd7] block">Glucose Level</span>
+                    <span className="text-base font-bold text-[#02307d] dark:text-[#7cc1f3]">{selectedPatientModal.vitals.glucose}</span>
                   </div>
                 </div>
               </div>
 
               {/* Chronic Conditions & Allergies */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="bg-sky-50/50 border border-sky-100 rounded-xl p-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#078bde] mb-2">Diagnosed Conditions</h4>
-                  <ul className="text-xs text-slate-700 space-y-1.5 list-disc list-inside">
+                <div className="bg-sky-50/50 dark:bg-[#078bde]/15 border border-sky-100 dark:border-[#078bde]/30 rounded-xl p-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#078bde] dark:text-[#34d8e1] mb-2">Diagnosed Conditions</h4>
+                  <ul className="text-xs text-slate-700 dark:text-[#eaedf6] space-y-1.5 list-disc list-inside">
                     {selectedPatientModal.conditions.map((c, i) => (
                       <li key={i}>{c}</li>
                     ))}
                   </ul>
                 </div>
-                <div className="bg-rose-50/50 border border-rose-100 rounded-xl p-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-rose-600 mb-2">Critical Allergies</h4>
-                  <ul className="text-xs text-slate-700 space-y-1.5 list-disc list-inside">
+                <div className="bg-rose-50/50 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-800/60 rounded-xl p-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 mb-2">Critical Allergies</h4>
+                  <ul className="text-xs text-slate-700 dark:text-[#eaedf6] space-y-1.5 list-disc list-inside">
                     {selectedPatientModal.allergies.map((a, i) => (
                       <li key={i}>{a}</li>
                     ))}
@@ -762,26 +816,26 @@ function FindPatientContent() {
 
               {/* Active Prescriptions */}
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Active Prescriptions</h4>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#8b8b8b] mb-2">Active Prescriptions</h4>
                 <div className="space-y-2">
                   {selectedPatientModal.medications.map((m, i) => (
-                    <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/60 text-xs text-slate-700">
+                    <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200/60 dark:border-[#292b2f] text-xs text-slate-700 dark:text-[#eaedf6]">
                       <span className="font-medium">{m}</span>
-                      <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Active</span>
+                      <span className="text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 rounded-full">Active</span>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Emergency Contact */}
-              <div className="bg-slate-50 border border-slate-200/60 rounded-xl p-3 flex items-center justify-between text-xs text-slate-600">
-                <span>Emergency Contact: <strong className="text-slate-800">{selectedPatientModal.emergencyContact.name}</strong> ({selectedPatientModal.emergencyContact.relation})</span>
-                <span className="font-mono text-[#078bde]">{selectedPatientModal.emergencyContact.phone}</span>
+              <div className="bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200/60 dark:border-[#292b2f] rounded-xl p-3 flex items-center justify-between text-xs text-slate-600 dark:text-[#bacfd7]">
+                <span>Emergency Contact: <strong className="text-slate-800 dark:text-[#fbfeff]">{selectedPatientModal.emergencyContact.name}</strong> ({selectedPatientModal.emergencyContact.relation})</span>
+                <span className="font-mono text-[#078bde] dark:text-[#34d8e1]">{selectedPatientModal.emergencyContact.phone}</span>
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-3">
+            <div className="px-6 py-3 bg-slate-50 dark:bg-[#2b2b2b] border-t border-slate-200 dark:border-[#292b2f] flex justify-end gap-3">
               <Link
                 href={`/doctor/patient/${selectedPatientModal.pulseId}`}
                 className="px-4 py-2 bg-[#078bde] text-white rounded-lg text-sm font-semibold hover:bg-[#0070c5] transition-colors cursor-pointer"
@@ -791,7 +845,7 @@ function FindPatientContent() {
               <button
                 type="button"
                 onClick={() => setSelectedPatientModal(null)}
-                className="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-100 transition-colors cursor-pointer"
+                className="px-4 py-2 bg-white dark:bg-[#3f4042] border border-slate-300 dark:border-[#4b5563] text-slate-700 dark:text-[#eaedf6] rounded-lg text-sm font-semibold hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               >
                 Close Record
               </button>
@@ -803,7 +857,7 @@ function FindPatientContent() {
       {/* 6. Consent Request Modal for Patients Requiring Authorization */}
       {consentRequestModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full flex flex-col overflow-hidden border border-slate-200">
+          <div className="bg-white dark:bg-[#3f4042] rounded-2xl shadow-2xl max-w-lg w-full flex flex-col overflow-hidden border border-slate-200 dark:border-[#292b2f]">
             {/* Header */}
             <div className="px-6 py-4 bg-[#02307d] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -826,12 +880,12 @@ function FindPatientContent() {
 
             {/* Body */}
             <div className="p-6 space-y-4">
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-[#bacfd7] leading-relaxed">
                 This patient&apos;s medical records are protected under healthcare privacy protocols. Specify the scope of clinical access you require. An electronic consent authorization will be sent to the patient&apos;s PulseID application.
               </p>
 
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">Requested Permission Scope</label>
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#bacfd7] block mb-2">Requested Permission Scope</label>
                 <div className="grid grid-cols-2 gap-2">
                   {["Lab Results", "Clinical Notes", "Prescription History", "Radiology Imaging"].map((perm) => (
                     <button
@@ -840,8 +894,8 @@ function FindPatientContent() {
                       onClick={() => togglePermission(perm)}
                       className={`p-2.5 rounded-xl border text-xs font-medium text-left flex items-center justify-between transition-colors cursor-pointer ${
                         consentPermissions.includes(perm)
-                          ? "bg-sky-50 border-[#078bde] text-[#078bde]"
-                          : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                          ? "bg-sky-50 dark:bg-[#078bde]/15 border-[#078bde] text-[#078bde] dark:text-[#34d8e1]"
+                          : "bg-white dark:bg-[#3f4042] border-slate-200 dark:border-[#292b2f] text-slate-600 dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#2b2b2b]"
                       }`}
                     >
                       <span>{perm}</span>
@@ -851,18 +905,18 @@ function FindPatientContent() {
                 </div>
               </div>
 
-              <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-800">
+              <div className="bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-200">
                 <p className="font-semibold">Compliance Notice</p>
-                <p className="mt-0.5 text-amber-700">Access requests expire in 72 hours if not authorized by the patient. All requests are securely audited.</p>
+                <p className="mt-0.5 text-amber-700 dark:text-amber-300">Access requests expire in 72 hours if not authorized by the patient. All requests are securely audited.</p>
               </div>
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2.5">
+            <div className="px-6 py-3.5 bg-slate-50 dark:bg-[#2b2b2b] border-t border-slate-200 dark:border-[#292b2f] flex justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setConsentRequestModal(null)}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white transition-colors cursor-pointer"
+                className="px-4 py-2 border border-slate-300 dark:border-[#4b5563] rounded-lg text-xs font-semibold text-slate-600 dark:text-[#bacfd7] hover:bg-white dark:hover:bg-[#3f4042] transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -886,7 +940,7 @@ function FindPatientContent() {
 
 export default function FindPatientDesktopPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+    <Suspense fallback={<div className="min-h-screen bg-white dark:bg-[#01091e]" />}>
       <FindPatientContent />
     </Suspense>
   );

@@ -61,10 +61,10 @@ export function CountrySelect({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label="Select Country Calling Code"
-        className="h-8 px-2 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-lg flex items-center gap-1.5 text-xs text-slate-800 transition-all cursor-pointer disabled:opacity-50"
+        className="h-8 px-2 bg-slate-50 dark:bg-[#3f4042] border border-slate-200 dark:border-[#292b2f] hover:border-slate-300 dark:hover:border-[#078bde]/50 rounded-lg flex items-center gap-1.5 text-xs text-slate-800 dark:text-[#fbfeff] transition-all cursor-pointer disabled:opacity-50"
       >
         <CountryFlag code={selectedCountry.code} className="w-5 h-3.5" />
-        <span className="font-mono text-xs font-semibold text-slate-700">
+        <span className="font-mono text-xs font-semibold text-slate-700 dark:text-[#fbfeff]">
           {selectedCountry.dialCode}
         </span>
       </button>
@@ -72,9 +72,9 @@ export function CountrySelect({
       {isOpen && (
         <div
           role="listbox"
-          className="absolute z-50 mt-1 end-0 w-60 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          className="absolute z-50 mt-1 end-0 w-60 bg-white dark:bg-[#3f4042] border border-slate-200 dark:border-[#292b2f] rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         >
-          <div className="p-2 border-b border-slate-100">
+          <div className="p-2 border-b border-slate-100 dark:border-[#292b2f]">
             <input
               ref={searchInputRef}
               type="text"
@@ -83,13 +83,13 @@ export function CountrySelect({
               placeholder={
                 language === "ar" ? "ابحث عن الدولة..." : "Search country..."
               }
-              className="w-full h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0080DF]"
+              className="w-full h-8 px-2.5 bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] rounded-lg text-xs text-slate-900 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#0080DF]"
             />
           </div>
 
           <div className="max-h-52 overflow-y-auto py-1">
             {filtered.length === 0 ? (
-              <div className="px-3 py-2 text-xs text-slate-400 text-center">
+              <div className="px-3 py-2 text-xs text-slate-400 dark:text-[#8b8b8b] text-center">
                 {language === "ar" ? "لا توجد نتائج" : "No countries found"}
               </div>
             ) : (
@@ -108,8 +108,8 @@ export function CountrySelect({
                     }}
                     className={`w-full px-3 py-2 flex items-center justify-between text-xs transition-colors cursor-pointer text-start ${
                       isSelected
-                        ? "bg-[#0080DF]/10 text-[#0080DF] font-semibold"
-                        : "text-slate-700 hover:bg-slate-50"
+                        ? "bg-[#0080DF]/10 dark:bg-[#078bde]/20 text-[#0080DF] dark:text-[#7cc1f3] font-semibold"
+                        : "text-slate-700 dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#2b2b2b]"
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -118,7 +118,7 @@ export function CountrySelect({
                         {language === "ar" ? country.nameAr : country.name}
                       </span>
                     </div>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-[11px] text-slate-400 dark:text-[#8b8b8b]">
                       {country.dialCode}
                     </span>
                   </button>

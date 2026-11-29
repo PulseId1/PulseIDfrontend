@@ -1,13 +1,23 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { useReferenceData } from "@/lib/api/use-reference-data";
-import { DEMO_EGYPTIAN_STATES, DEMO_EGYPTIAN_CITIES } from "@/lib/demo/demo-data";
-import { Loader2 } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
+
+export interface StateCityLookupMeta {
+  stateId: number | null;
+  isLoadingStates: boolean;
+  statesError: string | null;
+  isLoadingCities: boolean;
+  citiesError: string | null;
+  availableCityIds: number[];
+}
 
 interface StateCitySelectorProps {
+  mode?: "live" | "demo";
   onStateChange: (stateId: number | null, stateName: string) => void;
   onCityChange: (cityId: number | null, cityName: string) => void;
+  onLookupStateChange?: (meta: StateCityLookupMeta) => void;
   selectedStateId?: number | null;
   selectedCityId?: number | null;
   errors?: {
@@ -17,8 +27,10 @@ interface StateCitySelectorProps {
 }
 
 export function StateCitySelector({
+  mode = "live",
   onStateChange,
   onCityChange,
+  onLookupStateChange,
   selectedStateId: propStateId,
   selectedCityId: propCityId,
   errors,
@@ -26,25 +38,65 @@ export function StateCitySelector({
   const {
     states,
     isLoadingStates,
+    statesError,
+    refetchStates,
     selectedStateId,
     setSelectedStateId,
     cities,
     isLoadingCities,
+    citiesError,
+    refetchCities,
     selectedCityId,
     setSelectedCityId,
-  } = useReferenceData();
+  } = useReferenceData({ mode });
 
   const activeStateId = propStateId !== undefined ? propStateId : selectedStateId;
   const activeCityId = propCityId !== undefined ? propCityId : selectedCityId;
 
-  // Use local Egyptian demo dataset as robust source of truth in demo mode
-  const effectiveStates = states && states.length > 0 ? states : DEMO_EGYPTIAN_STATES;
-  const effectiveCities =
-    cities && cities.length > 0
-      ? cities
-      : activeStateId !== null && activeStateId !== undefined
-      ? DEMO_EGYPTIAN_CITIES.filter((c) => c.stateId === activeStateId)
-      : [];
+  useEffect(() => {
+    if (propStateId !== undefined && propStateId !== selectedStateId) {
+      setSelectedStateId(propStateId);
+    }
+  }, [propStateId, selectedStateId, setSelectedStateId]);
+
+  useEffect(() => {
+    if (onLookupStateChange) {
+      onLookupStateChange({
+        stateId: activeStateId,
+        isLoadingStates,
+        statesError,
+        isLoadingCities,
+        citiesError,
+        availableCityIds: cities.map((c) => c.id),
+      });
+    }
+  }, [
+    onLookupStateChange,
+    activeStateId,
+    isLoadingStates,
+    statesError,
+    isLoadingCities,
+    citiesError,
+    cities,
+  ]);
+
+  // Clear parent form selections when switching between live and demo lookup datasets
+  const prevModeRef = React.useRef(mode);
+  const onStateChangeRef = React.useRef(onStateChange);
+  const onCityChangeRef = React.useRef(onCityChange);
+
+  useEffect(() => {
+    onStateChangeRef.current = onStateChange;
+    onCityChangeRef.current = onCityChange;
+  }, [onStateChange, onCityChange]);
+
+  useEffect(() => {
+    if (prevModeRef.current !== mode) {
+      prevModeRef.current = mode;
+      onStateChangeRef.current(null, "");
+      onCityChangeRef.current(null, "");
+    }
+  }, [mode]);
 
   const handleStateSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
@@ -56,9 +108,17 @@ export function StateCitySelector({
     }
 
     const stateId = parseInt(val, 10);
-    const matchedState = effectiveStates.find((s) => s.id === stateId);
+    if (Number.isNaN(stateId)) {
+      setSelectedStateId(null);
+      onStateChange(null, "");
+      onCityChange(null, "");
+      return;
+    }
+
+    const matchedState = states.find((s) => s.id === stateId);
     setSelectedStateId(stateId);
     onStateChange(stateId, matchedState?.nameEn || matchedState?.nameAr || "");
+    // Always clear previous city selection when state changes
     onCityChange(null, "");
   };
 
@@ -71,10 +131,28 @@ export function StateCitySelector({
     }
 
     const cityId = parseInt(val, 10);
-    const matchedCity = effectiveCities.find((c) => c.id === cityId);
+    const matchedCity = cities.find(
+      (c) =>
+        c.id === cityId &&
+        (c.stateId === undefined || c.stateId === null || c.stateId === activeStateId)
+    );
+
+    if (!matchedCity) {
+      setSelectedCityId(null);
+      onCityChange(null, "");
+      return;
+    }
+
     setSelectedCityId(cityId);
-    onCityChange(cityId, matchedCity?.nameEn || matchedCity?.nameAr || "");
+    onCityChange(cityId, matchedCity.nameEn || matchedCity.nameAr || "");
   };
+
+  const isCitySelectDisabled =
+    activeStateId === null ||
+    activeStateId === undefined ||
+    isLoadingCities ||
+    Boolean(citiesError) ||
+    cities.length === 0;
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
@@ -83,16 +161,25 @@ export function StateCitySelector({
         <div className="flex items-center justify-between">
           <label
             htmlFor="registration-state"
-            className="text-[12px] font-medium text-[#41474F] block"
+            className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block"
           >
             State / Governorate
           </label>
-          {isLoadingStates && effectiveStates.length === 0 && (
-            <span className="text-[11px] text-[#078BDE] flex items-center gap-1">
+          {isLoadingStates ? (
+            <span className="text-[11px] text-[#078BDE] dark:text-[#34d8e1] flex items-center gap-1">
               <Loader2 className="w-3 h-3 animate-spin" />
               Loading...
             </span>
-          )}
+          ) : statesError ? (
+            <button
+              type="button"
+              onClick={() => void refetchStates()}
+              className="text-[11px] text-[#078BDE] dark:text-[#7cc1f3] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" />
+              Retry
+            </button>
+          ) : null}
         </div>
 
         <div className="relative">
@@ -100,29 +187,36 @@ export function StateCitySelector({
             id="registration-state"
             value={activeStateId !== null && activeStateId !== undefined ? activeStateId : ""}
             onChange={handleStateSelect}
-            disabled={isLoadingStates && effectiveStates.length === 0}
-            className={`w-full h-[46px] px-3.5 bg-white border ${
-              errors?.state ? "border-red-500" : "border-[#E1E6ED]"
-            } rounded-xl text-[14px] text-slate-800 focus:outline-none focus:border-[#078BDE] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
+            disabled={isLoadingStates || Boolean(statesError) || states.length === 0}
+            className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
+              errors?.state || statesError ? "border-red-500 dark:border-rose-500" : "border-[#E1E6ED] dark:border-[#292b2f]"
+            } rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
           >
             <option value="">
-              {isLoadingStates && effectiveStates.length === 0
+              {isLoadingStates
                 ? "Loading states..."
+                : statesError
+                ? "Failed to load states"
+                : states.length === 0
+                ? "No states available"
                 : "Select State / Governorate"}
             </option>
-            {effectiveStates.map((st) => (
+            {states.map((st) => (
               <option key={st.id} value={st.id}>
                 {st.nameEn || st.nameAr || `State ${st.id}`}
               </option>
             ))}
           </select>
-          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
+          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-[#8b8b8b] text-xs">
             ▼
           </div>
         </div>
 
-        {errors?.state && (
-          <p className="text-[11px] text-red-600">{errors.state}</p>
+        {statesError && (
+          <p className="text-[11px] text-red-600 dark:text-rose-400">{statesError}</p>
+        )}
+        {!statesError && errors?.state && (
+          <p className="text-[11px] text-red-600 dark:text-rose-400">{errors.state}</p>
         )}
       </div>
 
@@ -131,16 +225,25 @@ export function StateCitySelector({
         <div className="flex items-center justify-between">
           <label
             htmlFor="registration-city"
-            className="text-[12px] font-medium text-[#41474F] block"
+            className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block"
           >
             City / District
           </label>
-          {isLoadingCities && effectiveCities.length === 0 && (
-            <span className="text-[11px] text-[#078BDE] flex items-center gap-1">
+          {isLoadingCities ? (
+            <span className="text-[11px] text-[#078BDE] dark:text-[#34d8e1] flex items-center gap-1">
               <Loader2 className="w-3 h-3 animate-spin" />
               Loading...
             </span>
-          )}
+          ) : citiesError && activeStateId !== null && activeStateId !== undefined ? (
+            <button
+              type="button"
+              onClick={() => void refetchCities()}
+              className="text-[11px] text-[#078BDE] dark:text-[#7cc1f3] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" />
+              Retry
+            </button>
+          ) : null}
         </div>
 
         <div className="relative">
@@ -148,37 +251,38 @@ export function StateCitySelector({
             id="registration-city"
             value={activeCityId !== null && activeCityId !== undefined ? activeCityId : ""}
             onChange={handleCitySelect}
-            disabled={
-              (isLoadingCities && effectiveCities.length === 0) ||
-              activeStateId === null ||
-              activeStateId === undefined
-            }
-            className={`w-full h-[46px] px-3.5 bg-white border ${
-              errors?.city ? "border-red-500" : "border-[#E1E6ED]"
-            } rounded-xl text-[14px] text-slate-800 focus:outline-none focus:border-[#078BDE] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
+            disabled={isCitySelectDisabled}
+            className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
+              errors?.city || citiesError ? "border-red-500 dark:border-rose-500" : "border-[#E1E6ED] dark:border-[#292b2f]"
+            } rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
           >
             <option value="">
               {activeStateId === null || activeStateId === undefined
                 ? "Select a state first"
-                : isLoadingCities && effectiveCities.length === 0
+                : isLoadingCities
                 ? "Loading cities..."
-                : effectiveCities.length === 0
+                : citiesError
+                ? "Failed to load cities"
+                : cities.length === 0
                 ? "No cities available for this state"
                 : "Select City / District"}
             </option>
-            {effectiveCities.map((ct) => (
+            {cities.map((ct) => (
               <option key={ct.id} value={ct.id}>
                 {ct.nameEn || ct.nameAr || `City ${ct.id}`}
               </option>
             ))}
           </select>
-          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
+          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-[#8b8b8b] text-xs">
             ▼
           </div>
         </div>
 
-        {errors?.city && (
-          <p className="text-[11px] text-red-600">{errors.city}</p>
+        {citiesError && (
+          <p className="text-[11px] text-red-600 dark:text-rose-400">{citiesError}</p>
+        )}
+        {!citiesError && errors?.city && (
+          <p className="text-[11px] text-red-600 dark:text-rose-400">{errors.city}</p>
         )}
       </div>
     </div>

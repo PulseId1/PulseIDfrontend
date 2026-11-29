@@ -16,7 +16,7 @@ export function HealthRewardBanner() {
   ];
 
   return (
-    <section className="w-full bg-[#FBFEFF] py-4 sm:py-6 lg:py-8 overflow-hidden">
+    <section className="w-full bg-[#FBFEFF] dark:bg-[#01091e] py-4 sm:py-6 lg:py-8 overflow-hidden transition-colors">
       <div className="w-full max-w-[1216px] mx-auto px-4 sm:px-6 lg:px-8 flex justify-center">
         {/* =========================================================================
             MOBILE LAYOUT: Exact Figma Node 364:4540 (359px x 143px horizontal rectangle)

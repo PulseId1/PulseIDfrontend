@@ -11,7 +11,7 @@ export function BridgingGapSection() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
-      className="w-full bg-white py-16 sm:py-24 overflow-hidden"
+      className="w-full bg-white dark:bg-[#01091e] py-16 sm:py-24 overflow-hidden transition-colors duration-200"
       data-node-id="665:3681"
       data-name="BridgingGapSection"
     >

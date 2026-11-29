@@ -32,13 +32,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       primary:
         "bg-[#0080DF] text-white shadow-md shadow-[#0080DF]/25 hover:bg-[#0072C6] hover:shadow-lg hover:shadow-[#0080DF]/35 border border-[#0080DF]",
       secondary:
-        "bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200",
+        "bg-slate-100 dark:bg-[#3f4042] text-slate-800 dark:text-[#fbfeff] hover:bg-slate-200 dark:hover:bg-[#3f4042]/80 border border-slate-200 dark:border-[#292b2f]",
       outline:
-        "bg-transparent text-slate-700 border border-slate-300 hover:border-[#0080DF] hover:bg-[#0080DF]/5 hover:text-[#0080DF]",
+        "bg-transparent text-slate-700 dark:text-[#bacfd7] border border-slate-300 dark:border-[#292b2f] hover:border-[#0080DF] hover:bg-[#0080DF]/5 hover:text-[#0080DF]",
       ghost:
-        "bg-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-100",
+        "bg-transparent text-slate-500 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff] hover:bg-slate-100 dark:hover:bg-[#3f4042]/60",
       danger:
-        "bg-red-50 text-red-600 border border-red-200 hover:bg-red-100",
+        "bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-950/70",
     }[variant];
 
     const sizeStyles = {
