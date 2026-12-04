@@ -64,18 +64,18 @@ export const InteractiveHoverButton = React.forwardRef<
               dotStyles
             )}
           />
-          <span className="inline-block transition-all duration-300 group-hover:translate-x-12 group-hover:opacity-0 font-medium">
+          <span className="inline-block transition-all duration-300 group-hover:translate-x-12 rtl:group-hover:-translate-x-12 group-hover:opacity-0 font-medium">
             {label}
           </span>
         </div>
         <div
           className={cn(
-            "absolute top-0 left-0 z-10 flex h-full w-full translate-x-12 items-center justify-center gap-2 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 font-semibold",
+            "absolute top-0 start-0 z-10 flex h-full w-full translate-x-12 rtl:-translate-x-12 items-center justify-center gap-2 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 font-semibold",
             hoverTextStyles
           )}
         >
           <span>{label}</span>
-          <ArrowRight className="size-4 shrink-0" />
+          <ArrowRight className="size-4 shrink-0 rtl:rotate-180" />
         </div>
       </>
     );

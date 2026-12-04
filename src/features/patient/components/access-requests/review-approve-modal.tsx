@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { AccessRequestItem } from "@/lib/api/types";
 import { ShieldCheck, X, Eye, Clock3, Check } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, interpolate } from "@/lib/i18n/formatters";
 
 interface ReviewApproveModalProps {
   readonly request: AccessRequestItem | null;
@@ -25,6 +27,8 @@ export function ReviewApproveModal({
   onConfirm,
 }: ReviewApproveModalProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const { language, dict } = useLanguage();
+  const messages = dict.patient.messages;
 
   if (!isOpen || !request) return null;
 
@@ -46,7 +50,7 @@ export function ReviewApproveModal({
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
     >
       <div
-        className="relative w-full max-w-[600px] bg-white dark:bg-[#3f4042] rounded-[16px] p-[24px] sm:p-[32px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] border border-[#D8DFEB] dark:border-[#292b2f] text-left flex flex-col gap-[24px] animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-[600px] bg-white dark:bg-[#3f4042] rounded-[16px] p-[24px] sm:p-[32px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] border border-[#D8DFEB] dark:border-[#292b2f] text-start flex flex-col gap-[24px] animate-in fade-in zoom-in-95 duration-200"
         data-node-id="583:5341"
         data-name="Review and approve access"
       >
@@ -61,17 +65,17 @@ export function ReviewApproveModal({
               onClick={onClose}
               className="size-[28px] rounded-md flex items-center justify-center text-[#667085] dark:text-[#8b8b8b] hover:text-[#01091E] dark:hover:text-[#fbfeff] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="583:5347"
-              aria-label="Close dialog"
+              aria-label={messages["Close dialog"]}
             >
               <X className="size-[20px]" />
             </button>
           </div>
           <div className="flex flex-col gap-[8px] items-start w-full" data-node-id="583:5349" data-name="Dialog introduction">
             <h3 className="font-heading font-bold text-[24px] sm:text-[26px] leading-[1.25] text-[#01091E] dark:text-[#fbfeff] w-full" data-node-id="583:5350">
-              Review &amp; Approve Access
+              {messages["Review & Approve Access"]}
             </h3>
             <p className="font-sans font-normal text-[14px] leading-[1.5] text-[#41474F] dark:text-[#bacfd7] w-full" data-node-id="583:5351">
-              Check exactly what you&apos;ll share with {request.doctorName} before giving permission.
+              {interpolate(messages["Check exactly what you'll share with {doctor} before giving permission."], { doctor: request.doctorName })}
             </p>
           </div>
         </div>
@@ -112,38 +116,42 @@ export function ReviewApproveModal({
             <div className="bg-[#EFF8FE] dark:bg-[#078bde]/15 flex gap-[5px] items-center px-[9px] py-[5px] rounded-[4px]" data-node-id="583:5360" data-name="Permission">
               <Eye className="size-[14px] text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5361" />
               <p className="font-sans font-semibold text-[12px] text-[#02307D] dark:text-[#7cc1f3] whitespace-nowrap leading-normal" data-node-id="583:5363">
-                {request.permissionLevel || "View permission"}
+                {request.permissionLevel === "Edit permission"
+                  ? messages["Edit permission"]
+                  : request.permissionLevel === "View permission"
+                    ? messages["View permission"]
+                    : request.permissionLevel || messages["View permission"]}
               </p>
             </div>
             <div className="bg-[#FFF6DE] dark:bg-amber-950/60 flex gap-[5px] items-center px-[10px] py-[5px] rounded-[100px]" data-node-id="583:5364" data-name="Request status">
               <Clock3 className="size-[13px] text-[#966000] dark:text-amber-300" data-node-id="583:5365" />
               <p className="font-sans font-semibold text-[12px] text-[#966000] dark:text-amber-300 whitespace-nowrap leading-normal" data-node-id="583:5367">
-                Pending
+                {messages.Pending}
               </p>
             </div>
           </div>
           <p className="font-sans font-normal text-[12px] leading-[1.5] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5368">
-            {request.requestId} · Requested {request.requestedDate || "Recent"} · Patient: {patientName}
+            {request.requestId} · {messages.Requested} {request.requestedDate ? formatDate(request.requestedDate, language) : messages.Recent} · {messages.Patient}: {patientName === "Authenticated Patient" ? messages["Authenticated Patient"] : patientName}
           </p>
         </div>
 
         {/* Reason (Figma Node 583:5369) */}
         <div className="flex flex-col gap-[4px] items-start leading-[1.5] w-full" data-node-id="583:5369" data-name="Reason">
           <p className="font-sans font-semibold text-[12px] text-[#667085] dark:text-[#8b8b8b] w-full uppercase tracking-wider" data-node-id="583:5370">
-            ACCESS REASON
+            {messages["ACCESS REASON"]}
           </p>
           <p className="font-sans font-normal text-[13px] text-[#01091E] dark:text-[#fbfeff] w-full" data-node-id="583:5371">
-            {request.reasonForAccess || "Review cardiac risk factors before your cardiology consultation."}
+            {request.reasonForAccess || messages["Review cardiac risk factors before your cardiology consultation."]}
           </p>
         </div>
 
         {/* Exact Sharing Scope (Figma Node 583:5372) */}
         <div className="flex flex-col gap-[12px] items-start w-full" data-node-id="583:5372" data-name="Exact sharing scope">
           <p className="font-heading font-bold text-[18px] leading-[1.25] text-[#01091E] dark:text-[#fbfeff] w-full" data-node-id="583:5373">
-            Information you will share
+            {messages["Information you will share"]}
           </p>
           <p className="font-sans font-normal text-[12px] leading-[1.5] text-[#667085] dark:text-[#bacfd7] w-full" data-node-id="583:5374">
-            Only the 5 records listed below. Other records and future uploads are not included.
+            {messages["Only the 5 records listed below. Other records and future uploads are not included."]}
           </p>
 
           {/* Included Category 1: Medical History (Figma Node 583:5375) */}
@@ -154,10 +162,10 @@ export function ReviewApproveModal({
             <div className="flex flex-1 flex-col gap-[5px] items-start" data-node-id="583:5378" data-name="Included records">
               <div className="flex items-start justify-between w-full whitespace-nowrap leading-normal" data-node-id="583:5379" data-name="Category summary">
                 <p className="font-sans font-bold text-[13px] text-[#02307D] dark:text-[#fbfeff]" data-node-id="583:5380">
-                  Medical History
+                  {messages["Medical History"]}
                 </p>
                 <p className="font-sans font-normal text-[11px] text-[#667085] dark:text-[#8b8b8b]" data-node-id="583:5381">
-                  2 records
+                  {messages["2 records"]}
                 </p>
               </div>
               <div className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-[1.5] flex flex-col" data-node-id="583:5382">
@@ -175,10 +183,10 @@ export function ReviewApproveModal({
             <div className="flex flex-1 flex-col gap-[5px] items-start" data-node-id="583:5386" data-name="Included records">
               <div className="flex items-start justify-between w-full whitespace-nowrap leading-normal" data-node-id="583:5387" data-name="Category summary">
                 <p className="font-sans font-bold text-[13px] text-[#02307D] dark:text-[#fbfeff]" data-node-id="583:5388">
-                  Lab Tests
+                  {messages["Lab Tests"]}
                 </p>
                 <p className="font-sans font-normal text-[11px] text-[#667085] dark:text-[#8b8b8b]" data-node-id="583:5389">
-                  2 results
+                  {messages["2 results"]}
                 </p>
               </div>
               <div className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-[1.5] flex flex-col" data-node-id="583:5390">
@@ -189,7 +197,7 @@ export function ReviewApproveModal({
           </div>
 
           <p className="font-sans font-normal text-[12px] leading-[1.5] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5391">
-            Not shared: Prescriptions, radiology, other medical records, or your Pulse ID biometric data.
+            {messages["Not shared: Prescriptions, radiology, other medical records, or your Pulse ID biometric data."]}
           </p>
         </div>
 
@@ -198,10 +206,10 @@ export function ReviewApproveModal({
           <ShieldCheck className="size-[20px] text-[#078BDE] dark:text-[#34d8e1] shrink-0 mt-0.5" data-node-id="583:5393" />
           <div className="flex flex-1 flex-col gap-[4px] items-start leading-[1.5]" data-node-id="583:5395" data-name="Notice content">
             <p className="font-sans font-semibold text-[13px] text-[#02307D] dark:text-[#fbfeff] w-full" data-node-id="583:5396">
-              View only · Ends 10 Nov 2026, 11:59 PM (Cairo)
+              {interpolate(messages["View only · Ends {date}, 11:59 PM (Cairo)"], { date: formatDate("2026-11-10", language) })}
             </p>
             <p className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] w-full" data-node-id="583:5397">
-              {doctorShortName} can read these records, but cannot edit them. Access begins when you approve. You can revoke it earlier from Active Access.
+              {interpolate(messages["{doctorShortName} can read these records, but cannot edit them. Access begins when you approve. You can revoke it earlier from Active Access."], { doctorShortName })}
             </p>
           </div>
         </div>
@@ -209,7 +217,7 @@ export function ReviewApproveModal({
         {/* Approval Actions (Figma Node 583:5398) */}
         <div className="border-t border-[#D8DFEB] dark:border-[#292b2f] flex flex-col gap-[16px] items-start pt-[20px] w-full" data-node-id="583:5398" data-name="Approval actions">
           <p className="font-sans font-normal text-[12px] leading-[1.5] text-[#41474F] dark:text-[#bacfd7] w-full" data-node-id="583:5399">
-            By approving, you allow {request.doctorName} to view only the information listed above until the stated expiration.
+            {interpolate(messages["By approving, you allow {doctor} to view only the information listed above until the stated expiration."], { doctor: request.doctorName })}
           </p>
           <div className="flex items-center justify-between w-full" data-node-id="583:5400" data-name="Confirm or cancel">
             <button
@@ -219,7 +227,7 @@ export function ReviewApproveModal({
               data-node-id="583:5401"
               data-name="Action"
             >
-              Cancel
+              {messages.Cancel}
             </button>
             <button
               type="button"
@@ -229,7 +237,7 @@ export function ReviewApproveModal({
               data-name="Action"
             >
               <Check className="size-[16px]" data-node-id="583:5404" />
-              <span>Approve Access</span>
+              <span>{messages["Approve Access"]}</span>
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export interface ProfessionalInfoCardProps {
   readonly isDemo?: boolean;
@@ -18,6 +19,10 @@ export function ProfessionalInfoCard({
   isDemo = true,
   initialInfo,
 }: ProfessionalInfoCardProps = {}) {
+  const { dict, dir } = useLanguage();
+  const t = dict.pharmacist.profile;
+  const patientText = dict.pharmacist.patient;
+  const common = dict.common;
   const [info, setInfo] = useState({
     pharmacyName:
       initialInfo?.pharmacyName || (isDemo ? "Al-Shifa Clinical Pharmacy Network" : "PulseID Pharmacy"),
@@ -34,14 +39,31 @@ export function ProfessionalInfoCard({
   const [draft, setDraft] = useState(info);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  const displayProfileValue = (value: string) => {
+    if (value === "Not provided") return patientText.notProvided;
+    if (value === "Not assigned") return t.notAssigned;
+    if (value === "Registered Pharmacy") return t.registeredPharmacy;
+    return value;
+  };
+  const editableProfileValue = (value: string) =>
+    value === "Not provided" ||
+    value === patientText.notProvided ||
+    value === "Not assigned" ||
+    value === t.notAssigned ||
+    value === "Registered Pharmacy" ||
+    value === t.registeredPharmacy
+      ? ""
+      : value;
+
   return (
     <>
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#02307D] text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium">
+        <div dir={dir} role="status" aria-live="polite" className="fixed bottom-6 end-6 z-50 bg-[#02307D] text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium">
           ✓ {toastMsg}
         </div>
       )}
       <div
+        dir={dir}
         className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] flex flex-col gap-[24px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] w-full"
         data-node-id="609:12364"
         data-name="Professional Information"
@@ -77,7 +99,7 @@ export function ProfessionalInfoCard({
             className="font-bold leading-[26px] text-[20px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
             data-node-id="609:12370"
           >
-            Professional Information
+            {t.professionalInformation}
           </p>
         </div>
         <button
@@ -105,7 +127,7 @@ export function ProfessionalInfoCard({
             className="font-bold leading-[18px] text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
             data-node-id="609:12374"
           >
-            Edit
+            {t.edit}
           </span>
         </button>
       </div>
@@ -125,7 +147,7 @@ export function ProfessionalInfoCard({
             className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12377"
           >
-            Pharmacy Name
+            {t.pharmacyName}
           </p>
           <p
             className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
@@ -143,13 +165,13 @@ export function ProfessionalInfoCard({
             className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12380"
           >
-            Pharmacy Type
+            {t.pharmacyType}
           </p>
           <p
             className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
             data-node-id="609:12381"
           >
-            {info.pharmacyType}
+            {displayProfileValue(info.pharmacyType)}
           </p>
         </div>
       </div>
@@ -169,13 +191,13 @@ export function ProfessionalInfoCard({
             className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12384"
           >
-            Pharmacy License Number
+            {t.pharmacyLicenseNumber}
           </p>
           <p
             className="font-bold leading-[20px] text-[14px] text-[#1e293b] dark:text-[#fbfeff] w-full"
             data-node-id="609:12385"
           >
-            {info.licenseNumber}
+            {displayProfileValue(info.licenseNumber)}
           </p>
         </div>
         <div
@@ -187,13 +209,13 @@ export function ProfessionalInfoCard({
             className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12387"
           >
-            Pharmacy Registration ID
+            {t.pharmacyRegistrationId}
           </p>
           <p
             className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
             data-node-id="609:12388"
           >
-            {info.registrationId}
+            {displayProfileValue(info.registrationId)}
           </p>
         </div>
       </div>
@@ -213,13 +235,13 @@ export function ProfessionalInfoCard({
             className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12391"
           >
-            Pharmacy Address
+            {t.pharmacyAddress}
           </p>
           <p
             className="font-bold leading-[20px] text-[14px] text-[#1e293b] dark:text-[#fbfeff] w-full"
             data-node-id="609:12392"
           >
-            {info.address}
+            {displayProfileValue(info.address)}
           </p>
         </div>
         <div
@@ -231,13 +253,13 @@ export function ProfessionalInfoCard({
             className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12394"
           >
-            Account Verification Status
+            {t.verificationStatus}
           </p>
           <p
             className="font-semibold leading-[21px] text-[15px] text-[#047857] dark:text-emerald-300 w-full"
             data-node-id="609:12395"
           >
-            Verified &amp; Active Facility
+            {t.verifiedActiveFacility}
           </p>
         </div>
       </div>
@@ -246,66 +268,75 @@ export function ProfessionalInfoCard({
       {editingOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form
+            dir={dir}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pharmacist-facility-dialog-title"
             onSubmit={(e) => {
               e.preventDefault();
               setInfo(draft);
               setEditingOpen(false);
-              setToastMsg("Pharmacy facility details updated.");
+              setToastMsg(t.facilityUpdated);
               setTimeout(() => setToastMsg(null), 3000);
             }}
             className="bg-white dark:bg-[#3f4042] rounded-xl border border-[#d0deff] dark:border-[#292b2f] shadow-2xl w-full max-w-lg overflow-hidden"
           >
             <div className="px-5 py-4 bg-[#02307D] text-white flex items-center justify-between">
-              <h3 className="text-sm font-bold">Edit Pharmacy Facility Information</h3>
-              <button type="button" onClick={() => setEditingOpen(false)} className="cursor-pointer">
+              <h3 id="pharmacist-facility-dialog-title" className="text-sm font-bold">{t.pharmacistFacilityTitle}</h3>
+              <button type="button" onClick={() => setEditingOpen(false)} className="cursor-pointer" aria-label={common.actions.close}>
                 <X className="size-4" />
               </button>
             </div>
             <div className="p-5 space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Pharmacy Name</label>
+                <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.pharmacyName}</label>
                 <input
                   type="text"
                   required
-                  value={draft.pharmacyName}
+                  value={editableProfileValue(draft.pharmacyName)}
+                  placeholder={displayProfileValue(draft.pharmacyName)}
                   onChange={(e) => setDraft({ ...draft, pharmacyName: e.target.value })}
                   className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Pharmacy Type</label>
+                <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.pharmacyType}</label>
                 <input
                   type="text"
-                  value={draft.pharmacyType}
+                  value={editableProfileValue(draft.pharmacyType)}
+                  placeholder={displayProfileValue(draft.pharmacyType)}
                   onChange={(e) => setDraft({ ...draft, pharmacyType: e.target.value })}
                   className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">License Number</label>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.licenseNumber}</label>
                   <input
                     type="text"
-                    value={draft.licenseNumber}
+                    value={editableProfileValue(draft.licenseNumber)}
+                    placeholder={displayProfileValue(draft.licenseNumber)}
                     onChange={(e) => setDraft({ ...draft, licenseNumber: e.target.value })}
                     className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Registration ID</label>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.registrationId}</label>
                   <input
                     type="text"
-                    value={draft.registrationId}
+                    value={editableProfileValue(draft.registrationId)}
+                    placeholder={displayProfileValue(draft.registrationId)}
                     onChange={(e) => setDraft({ ...draft, registrationId: e.target.value })}
                     className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Pharmacy Address</label>
+                <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.pharmacyAddress}</label>
                 <input
                   type="text"
-                  value={draft.address}
+                  value={editableProfileValue(draft.address)}
+                  placeholder={displayProfileValue(draft.address)}
                   onChange={(e) => setDraft({ ...draft, address: e.target.value })}
                   className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                 />
@@ -316,13 +347,13 @@ export function ProfessionalInfoCard({
                   onClick={() => setEditingOpen(false)}
                   className="px-4 h-9 rounded-lg border border-[#d0deff] dark:border-[#292b2f] text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer"
                 >
-                  Cancel
+                  {common.actions.cancel}
                 </button>
                 <button
                   type="submit"
                   className="px-4 h-9 rounded-lg bg-[#078bde] text-white text-xs font-bold cursor-pointer"
                 >
-                  Save Facility Info
+                  {t.saveFacility}
                 </button>
               </div>
             </div>

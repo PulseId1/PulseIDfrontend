@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { X, Upload, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, interpolate } from "@/lib/i18n/formatters";
 
 interface UploadPrescriptionModalProps {
   readonly isOpen: boolean;
@@ -16,6 +18,7 @@ export function UploadPrescriptionModal({
   onSaveSuccess,
 }: UploadPrescriptionModalProps) {
   const { isDemo } = useAuth();
+  const { language, dict } = useLanguage();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isExtracted, setIsExtracted] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
@@ -23,7 +26,11 @@ export function UploadPrescriptionModal({
     ? {
         doctor: "Dr. Tarek Al-Husseini",
         clinic: "Cairo Pulmonology & Allergy Center",
-        date: "14 Nov 2026",
+        date: formatDate("2026-11-14", language, {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }),
         medications: [
           { name: "Ventolin Inhaler (100mcg)", dosage: "2 puffs", frequency: "As needed for wheezing" },
           { name: "Lisinopril 10mg", dosage: "1 tablet", frequency: "Once daily in the morning" },
@@ -31,13 +38,17 @@ export function UploadPrescriptionModal({
         diagnosisNotes: "Controlled mild hypertension with seasonal allergen-induced asthma.",
       }
     : {
-        doctor: "Pending OCR verification",
-        clinic: "Uploaded Patient Document",
-        date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+        doctor: dict.patient.messages["Pending OCR verification"],
+        clinic: dict.patient.messages["Uploaded Patient Document"],
+        date: formatDate(new Date(), language, {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }),
         medications: [],
         diagnosisNotes: selectedFileName
           ? `Attached file (${selectedFileName}) staged. Automated OCR endpoint is not connected to backend v1.`
-          : "No document selected.",
+          : dict.patient.messages["No document selected."],
       };
 
   if (!isOpen) return null;
@@ -69,10 +80,10 @@ export function UploadPrescriptionModal({
             </div>
             <div>
               <h2 className="text-xl font-bold text-[#01091E] dark:text-[#fbfeff] font-heading">
-                Upload & Digitize Prescription
+                {dict.patient.messages["Upload & Digitize Prescription"]}
               </h2>
               <p className="text-xs text-[#41474F] dark:text-[#bacfd7] font-sans">
-                Scan or upload a prescription to automatically extract clinical details using OCR.
+                {dict.patient.messages["Scan or upload a prescription to automatically extract clinical details using OCR."]}
               </p>
             </div>
           </div>
@@ -80,7 +91,7 @@ export function UploadPrescriptionModal({
             type="button"
             onClick={onClose}
             className="text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#fbfeff] p-1 rounded-lg transition-colors cursor-pointer"
-            aria-label="Close"
+            aria-label={dict.common.actions.close}
           >
             <X className="w-5 h-5" />
           </button>
@@ -106,14 +117,14 @@ export function UploadPrescriptionModal({
               <Upload className="w-6 h-6 text-[#078BDE] dark:text-[#34d8e1]" />
             </div>
             <h3 className="text-sm font-bold text-[#02307D] dark:text-[#fbfeff] font-heading">
-              Click to select or drop prescription scan
+              {dict.patient.messages["Click to select or drop prescription scan"]}
             </h3>
             <p className="text-xs text-slate-500 dark:text-[#bacfd7] mt-1">
-              Supports JPEG, PNG, or PDF images up to 10MB
+              {dict.patient.messages["Supports JPEG, PNG, or PDF images up to 10MB"]}
             </p>
             {isDemo && (
               <span className="mt-4 px-3 py-1 bg-white dark:bg-[#3f4042] rounded-full text-[11px] font-semibold text-[#078BDE] dark:text-[#7cc1f3] border border-slate-200 dark:border-[#292b2f] shadow-xs">
-                Simulate Egyptian Doctor Prescription Scan
+                {dict.patient.messages["Simulate Egyptian Doctor Prescription Scan"]}
               </span>
             )}
           </label>
@@ -125,10 +136,10 @@ export function UploadPrescriptionModal({
             <div className="size-14 rounded-full border-4 border-[#078BDE]/20 border-t-[#078BDE] animate-spin" />
             <div>
               <h3 className="text-base font-bold text-[#02307D] dark:text-[#fbfeff] font-heading">
-                Extracting Prescription Telemetry...
+                {dict.patient.messages["Extracting Prescription Telemetry..."]}
               </h3>
               <p className="text-xs text-slate-500 dark:text-[#bacfd7] mt-1">
-                Applying OCR neural model calibrated on handwritten clinical scripts.
+                {dict.patient.messages["Applying OCR neural model calibrated on handwritten clinical scripts."]}
               </p>
             </div>
           </div>
@@ -141,24 +152,27 @@ export function UploadPrescriptionModal({
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>
                 {isDemo
-                  ? "OCR Extraction Completed: 2 standardized medications recognized."
-                  : `File attached: ${selectedFileName || "Document"} (OCR backend parser not connected yet)`}
+                  ? dict.patient.messages["OCR Extraction Completed: 2 standardized medications recognized."]
+                  : interpolate(
+                      dict.patient.messages["File attached: {file} (OCR backend parser not connected yet)"],
+                      { file: selectedFileName || dict.patient.messages.Document }
+                    )}
               </span>
             </div>
 
             <div className="p-4 bg-[#F8FAFC] dark:bg-[#2b2b2b] rounded-xl border border-slate-200 dark:border-[#292b2f] flex flex-col gap-3">
               <div className="flex justify-between items-center text-xs text-slate-500 dark:text-[#bacfd7] border-b border-slate-200 dark:border-[#292b2f] pb-2">
-                <span>Physician: <strong className="text-slate-800 dark:text-[#fbfeff]">{extractedData.doctor}</strong></span>
-                <span>Date: <strong className="text-slate-800 dark:text-[#fbfeff]">{extractedData.date}</strong></span>
+                <span>{dict.patient.messages["Physician:"]} <strong className="text-slate-800 dark:text-[#fbfeff]">{extractedData.doctor}</strong></span>
+                <span>{dict.patient.messages["Date:"]} <strong className="text-slate-800 dark:text-[#fbfeff]">{extractedData.date}</strong></span>
               </div>
               <p className="text-xs text-slate-600 dark:text-[#bacfd7] font-medium">
-                Clinic: {extractedData.clinic}
+                {dict.patient.messages["Clinic:"]} {extractedData.clinic}
               </p>
 
               {extractedData.medications.length > 0 ? (
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#02307D] dark:text-[#7cc1f3]">
-                    Standardized Medications
+                    {dict.patient.messages["Standardized Medications"]}
                   </span>
                   <div className="mt-1.5 flex flex-col gap-2">
                     {extractedData.medications.map((med, i) => (
@@ -190,7 +204,7 @@ export function UploadPrescriptionModal({
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] text-slate-700 dark:text-[#bacfd7] font-semibold text-sm hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
           >
-            Cancel
+            {dict.patient.messages.Cancel}
           </button>
           {isExtracted ? (
             <button
@@ -198,7 +212,7 @@ export function UploadPrescriptionModal({
               onClick={handleSave}
               className="px-6 py-2.5 rounded-xl bg-[#078BDE] hover:bg-[#0072C6] text-white font-semibold text-sm shadow-[0px_4px_10px_rgba(7,139,222,0.3)] transition-all cursor-pointer"
             >
-              Save to Medical Records
+              {dict.patient.messages["Save to Medical Records"]}
             </button>
           ) : isDemo ? (
             <button
@@ -207,7 +221,7 @@ export function UploadPrescriptionModal({
               onClick={handleSimulateUpload}
               className="px-6 py-2.5 rounded-xl bg-[#078BDE] hover:bg-[#0072C6] text-white font-semibold text-sm shadow-[0px_4px_10px_rgba(7,139,222,0.3)] transition-all disabled:opacity-50 cursor-pointer"
             >
-              Select Sample Scan
+              {dict.patient.messages["Select Sample Scan"]}
             </button>
           ) : null}
         </div>

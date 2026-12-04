@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { AccessRequestItem } from "@/lib/api/types";
 import { Clock3, ShieldCheck, Eye, Pencil, ShieldOff, Lock } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, interpolate } from "@/lib/i18n/formatters";
 
 interface AccessRequestCardProps {
   readonly request: AccessRequestItem;
@@ -19,12 +21,33 @@ export function AccessRequestCard({
   onAction,
   nodeId,
 }: AccessRequestCardProps) {
+  const { language, dict } = useLanguage();
+  const messages = dict.patient.messages;
+  const translatePermission = (permission?: string) =>
+    permission === "Edit permission" || permission === "View permission"
+      ? messages[permission]
+      : permission || messages["View permission"];
+  const translateCategory = (category: string) => {
+    switch (category) {
+      case "Medical History":
+        return messages["Medical History"];
+      case "Lab Tests":
+        return messages["Lab Tests"];
+      case "Prescriptions":
+        return messages.Prescriptions;
+      case "Diagnoses & Conditions":
+        return messages["Diagnoses & Conditions"];
+      default:
+        return category;
+    }
+  };
+
   if (cardType === "pending") {
     const isEdit = request.permissionLevel?.toLowerCase().includes("edit");
 
     return (
       <div
-        className="bg-white dark:bg-[#3f4042] rounded-[8px] p-[24px] border border-[#D8DFEB] dark:border-[#292b2f] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-left w-full"
+        className="bg-white dark:bg-[#3f4042] rounded-[8px] p-[24px] border border-[#D8DFEB] dark:border-[#292b2f] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-start w-full"
         data-node-id={nodeId || "583:5094"}
       >
         <div className="flex flex-col gap-[16px]">
@@ -32,7 +55,7 @@ export function AccessRequestCard({
           <div className="flex items-center justify-between">
             <span className="bg-[#FFF6DE] dark:bg-amber-950/60 px-[10px] py-[5px] rounded-[100px] text-[#966000] dark:text-amber-300 text-[12px] font-semibold flex items-center gap-[5px]">
               <Clock3 className="size-[13px]" />
-              Pending
+              {messages.Pending}
             </span>
             <span className="text-[11px] font-normal text-[#667085] dark:text-[#bacfd7] font-mono">
               {request.requestId}
@@ -87,10 +110,10 @@ export function AccessRequestCard({
               ) : (
                 <Eye className="size-[14px]" />
               )}
-              {isEdit ? "Edit permission" : "View permission"}
+              {isEdit ? messages["Edit permission"] : messages["View permission"]}
             </span>
             <span className="text-[12px] font-normal text-[#667085] dark:text-[#bacfd7]">
-              {request.permissions.length} record categories
+              {request.permissions.length} {messages["record categories"]}
             </span>
           </div>
 
@@ -101,7 +124,7 @@ export function AccessRequestCard({
                 key={p.category}
                 className="px-[8px] py-[5px] rounded-[4px] bg-[#F5F8FC] dark:bg-[#2b2b2b] text-[#41474F] dark:text-[#bacfd7] text-[11px] font-normal border border-[#D8DFEB] dark:border-[#292b2f]"
               >
-                {p.category}
+                {translateCategory(p.category)}
               </span>
             ))}
           </div>
@@ -112,7 +135,7 @@ export function AccessRequestCard({
             data-node-id="583:5120"
           >
             <span className="text-[11px] font-semibold text-[#667085] dark:text-[#8b8b8b] tracking-wider uppercase font-sans">
-              REASON FOR ACCESS
+              {messages["REASON FOR ACCESS"]}
             </span>
             <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] leading-[1.5]">
               {request.reasonForAccess}
@@ -122,15 +145,15 @@ export function AccessRequestCard({
           {/* Dates (Figma Node 583:5123) */}
           <div className="flex items-start justify-between gap-[24px] pt-1">
             <div className="flex flex-col gap-[3px]">
-              <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">Requested</span>
+              <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">{messages.Requested}</span>
               <span className="text-[12px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                {request.requestedDate || "3 Nov 2026"}
+                {request.requestedDate ? formatDate(request.requestedDate, language) : formatDate("2026-11-03", language)}
               </span>
             </div>
             <div className="flex flex-col gap-[3px]">
-              <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">Access expires</span>
+              <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">{messages["Access expires"]}</span>
               <span className="text-[12px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                {request.accessExpires || "10 Nov 2026"}
+                {request.accessExpires ? formatDate(request.accessExpires, language) : formatDate("2026-11-10", language)}
               </span>
             </div>
           </div>
@@ -145,7 +168,7 @@ export function AccessRequestCard({
             data-node-id="583:5131"
           >
             <ShieldCheck className="size-[16px]" />
-            Review &amp; Approve
+            {messages["Review & Approve"]}
           </button>
           <button
             type="button"
@@ -153,7 +176,7 @@ export function AccessRequestCard({
             className="h-[40px] px-[16px] rounded-[8px] bg-white dark:bg-[#2b2b2b] border border-[#EACACA] dark:border-rose-800/60 text-[#B93838] dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-[13px] font-bold transition-colors flex items-center justify-center cursor-pointer"
             data-node-id="583:5135"
           >
-            Reject
+            {messages.Reject}
           </button>
         </div>
       </div>
@@ -163,14 +186,14 @@ export function AccessRequestCard({
   if (cardType === "active") {
     return (
       <div
-        className="bg-white dark:bg-[#3f4042] rounded-[8px] p-[24px] border border-[#D8DFEB] dark:border-[#292b2f] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-left w-full"
+        className="bg-white dark:bg-[#3f4042] rounded-[8px] p-[24px] border border-[#D8DFEB] dark:border-[#292b2f] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-start w-full"
         data-node-id={nodeId}
       >
         <div className="flex flex-col gap-[16px]">
           <div className="flex items-center justify-between">
             <span className="px-[10px] py-[5px] rounded-[100px] bg-[#EAF7EF] dark:bg-emerald-950/60 text-[#16734E] dark:text-emerald-300 text-[12px] font-semibold flex items-center gap-[5px]">
               <ShieldCheck className="size-[13px]" />
-              Active
+              {messages.Active}
             </span>
             <span className="text-[11px] font-normal text-[#667085] dark:text-[#bacfd7] font-mono">
               {request.requestId}
@@ -210,10 +233,10 @@ export function AccessRequestCard({
           <div className="flex items-center justify-between">
             <span className="px-[9px] py-[5px] text-[12px] font-semibold rounded-[4px] flex items-center gap-[5px] bg-[#EFF8FE] dark:bg-[#078bde]/15 text-[#02307D] dark:text-[#7cc1f3]">
               <Eye className="size-[14px]" />
-              {request.permissionLevel || "View permission"}
+              {translatePermission(request.permissionLevel)}
             </span>
             <span className="text-[12px] font-normal text-[#667085] dark:text-[#bacfd7]">
-              {request.permissions.length} record categories
+              {request.permissions.length} {messages["record categories"]}
             </span>
           </div>
 
@@ -223,14 +246,14 @@ export function AccessRequestCard({
                 key={p.category}
                 className="px-[8px] py-[5px] rounded-[4px] bg-[#F5F8FC] dark:bg-[#2b2b2b] text-[#41474F] dark:text-[#bacfd7] text-[11px] font-normal border border-[#D8DFEB] dark:border-[#292b2f]"
               >
-                {p.category}
+                {translateCategory(p.category)}
               </span>
             ))}
           </div>
 
           <div className="p-[12px] rounded-[4px] bg-[#F5F8FC] dark:bg-[#2b2b2b] flex flex-col gap-[3px]">
             <span className="text-[11px] font-semibold text-[#667085] dark:text-[#8b8b8b] tracking-wider uppercase font-sans">
-              APPROVED SCOPE
+              {messages["APPROVED SCOPE"]}
             </span>
             <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] leading-[1.5]">
               {request.reasonForAccess}
@@ -239,29 +262,29 @@ export function AccessRequestCard({
 
           <div className="flex items-start justify-between gap-[24px] pt-1">
             <div className="flex flex-col gap-[3px]">
-              <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">Approved</span>
+              <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">{messages.Approved}</span>
               <span className="text-[12px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                {request.approvedDate || "29 Oct 2026"}
+                {request.approvedDate ? formatDate(request.approvedDate, language) : formatDate("2026-10-29", language)}
               </span>
             </div>
             <div className="flex flex-col gap-[3px]">
-              <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">Access expires</span>
+              <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">{messages["Access expires"]}</span>
               <span className="text-[12px] font-semibold text-[#16734E] dark:text-emerald-400">
-                {request.accessExpires || "28 Nov 2026"}
+                {request.accessExpires ? formatDate(request.accessExpires, language) : formatDate("2026-11-28", language)}
               </span>
             </div>
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-3 pt-[16px] border-t border-[#D8DFEB] dark:border-[#292b2f]">
-          <span className="text-[12px] text-[#667085] dark:text-[#bacfd7]">Permission can be ended at any time</span>
+          <span className="text-[12px] text-[#667085] dark:text-[#bacfd7]">{messages["Permission can be ended at any time"]}</span>
           <button
             type="button"
             onClick={() => onAction?.("revoke")}
             className="h-[40px] px-[16px] rounded-[8px] bg-white dark:bg-[#2b2b2b] border border-[#EACACA] dark:border-rose-800/60 text-[#B93838] dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-[13px] font-bold transition-colors flex items-center gap-[8px] cursor-pointer"
           >
             <ShieldOff className="size-[16px]" />
-            Revoke Access
+            {messages["Revoke Access"]}
           </button>
         </div>
       </div>
@@ -273,7 +296,7 @@ export function AccessRequestCard({
 
   return (
     <div
-      className="bg-white dark:bg-[#3f4042] rounded-[8px] p-[24px] border border-[#D8DFEB] dark:border-[#292b2f] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-left w-full"
+      className="bg-white dark:bg-[#3f4042] rounded-[8px] p-[24px] border border-[#D8DFEB] dark:border-[#292b2f] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-start w-full"
       data-node-id={nodeId}
     >
       <div className="flex flex-col gap-[16px]">
@@ -286,7 +309,7 @@ export function AccessRequestCard({
             }`}
           >
             <ShieldOff className="size-[13px]" />
-            {isRejected ? "Rejected" : "Revoked"}
+            {isRejected ? messages.Rejected : messages.Revoked}
           </span>
           <span className="text-[11px] font-normal text-[#667085] dark:text-[#bacfd7] font-mono">
             {request.requestId}
@@ -328,10 +351,10 @@ export function AccessRequestCard({
         <div className="flex items-center justify-between">
           <span className="px-[9px] py-[5px] text-[12px] font-semibold rounded-[4px] flex items-center gap-[5px] bg-[#EFF8FE] dark:bg-[#078bde]/15 text-[#02307D] dark:text-[#7cc1f3]">
             <Eye className="size-[14px]" />
-            {request.permissionLevel || "View permission"}
+            {translatePermission(request.permissionLevel)}
           </span>
           <span className="text-[12px] font-normal text-[#667085] dark:text-[#bacfd7]">
-            {request.permissions.length} record categories
+            {request.permissions.length} {messages["record categories"]}
           </span>
         </div>
 
@@ -341,14 +364,14 @@ export function AccessRequestCard({
               key={p.category}
               className="px-[8px] py-[5px] rounded-[4px] bg-[#F5F8FC] dark:bg-[#2b2b2b] text-[#41474F] dark:text-[#bacfd7] text-[11px] font-normal border border-[#D8DFEB] dark:border-[#292b2f]"
             >
-              {p.category}
+              {translateCategory(p.category)}
             </span>
           ))}
         </div>
 
         <div className="p-[12px] rounded-[4px] bg-[#F5F8FC] dark:bg-[#2b2b2b] flex flex-col gap-[3px]">
           <span className="text-[11px] font-semibold text-[#667085] dark:text-[#8b8b8b] tracking-wider uppercase font-sans">
-            REASON FOR ACCESS
+            {messages["REASON FOR ACCESS"]}
           </span>
           <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] leading-[1.5]">
             {request.reasonForAccess}
@@ -357,30 +380,30 @@ export function AccessRequestCard({
 
         <div className="flex items-start justify-between gap-[24px] pt-1">
           <div className="flex flex-col gap-[3px]">
-            <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">Requested</span>
+            <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">{messages.Requested}</span>
             <span className="text-[12px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-              {request.requestedDate || "29 Oct 2026"}
+              {request.requestedDate ? formatDate(request.requestedDate, language) : formatDate("2026-10-29", language)}
             </span>
           </div>
           <div className="flex flex-col gap-[3px]">
-            <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">Access</span>
+            <span className="text-[11px] font-normal text-[#667085] dark:text-[#8b8b8b]">{messages.Access}</span>
             <span className="text-[12px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-              {isRejected ? "Not granted" : "Revoked"}
+              {isRejected ? messages["Not granted"] : messages.Revoked}
             </span>
           </div>
         </div>
 
         <p className="text-[12px] font-normal text-[#667085] dark:text-[#8b8b8b] leading-[1.5]">
           {isRejected
-            ? "Rejected 30 Oct 2026 · No records shared"
-            : "Access revoked on 28 Oct 2026 · No active access"}
+            ? interpolate(messages["Rejected {date} · No records shared"], { date: formatDate("2026-10-30", language) })
+            : interpolate(messages["Access revoked on {date} · No active access"], { date: formatDate("2026-10-28", language) })}
         </p>
       </div>
 
       <div className="flex items-center gap-[7px] pt-[16px] border-t border-[#D8DFEB] dark:border-[#292b2f]">
         <Lock className="size-[14px] text-[#667085] dark:text-[#8b8b8b]" />
         <span className="text-[12px] font-normal text-[#667085] dark:text-[#8b8b8b]">
-          {isRejected ? "No access was granted" : "Access has been revoked"}
+          {isRejected ? messages["No access was granted"] : messages["Access has been revoked"]}
         </span>
       </div>
     </div>

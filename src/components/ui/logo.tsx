@@ -36,12 +36,13 @@ export function PulseLogo({
     <div
       dir="ltr"
       className={`inline-flex items-center gap-3 select-none ${className}`}
-      aria-label={`${APP_NAME} brand mark`}
+      role={showSymbolOnly ? "img" : undefined}
+      aria-label={showSymbolOnly ? APP_NAME : undefined}
     >
       <div className="relative shrink-0 transition-transform duration-300 hover:scale-105">
         <Image
           src="/favicon.svg"
-          alt="PulseID Logo"
+          alt=""
           width={dimensions.width}
           height={dimensions.height}
           priority

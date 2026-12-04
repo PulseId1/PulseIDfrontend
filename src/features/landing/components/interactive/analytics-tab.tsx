@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { ZapIcon, RefreshIcon, CheckIcon } from "./icons";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { LtrText } from "@/components/ui/ltr-text";
 
 function DynamicCounter({
   end,
@@ -38,7 +40,7 @@ function DynamicCounter({
   }, [end, duration]);
 
   return (
-    <span className="tabular-nums inline-block">
+    <span dir="ltr" className="tabular-nums inline-block">
       {prefix}
       {count}
       {suffix}
@@ -47,6 +49,8 @@ function DynamicCounter({
 }
 
 export function AnalyticsTab() {
+  const { dict } = useLanguage();
+  const t = dict.landing.features.analytics;
   const [analyticsRiskFilter, setAnalyticsRiskFilter] = useState<"all" | "low" | "high">("all");
   const [analyticsProjectionMode, setAnalyticsProjectionMode] = useState<"standard" | "managed">("standard");
 
@@ -54,15 +58,15 @@ export function AnalyticsTab() {
     <div className="w-full space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-100 dark:border-[#292b2f]">
         <span className="text-[11.5px] font-semibold text-slate-500 dark:text-[#bacfd7] uppercase tracking-wider">
-          ILLUSTRATIVE DEMO VALUES &middot; Real figures computed from de-identified cohort
+          {t.cohortBanner}
         </span>
         <span className="text-[11px] font-mono text-[#078bde] font-bold flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-[#078bde] animate-pulse" />
-          Telemetry Live &middot; 42 events/min
+          <span>{t.telemetryLive}</span>
         </span>
       </div>
 
-      {/* 4 Top KPI Metrics with Dynamic Rising Numbers */}
+      {/* 4 Top KPI Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 bg-[#f8fbfe] dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-xl text-center group hover:border-[#078bde] hover:shadow-md transition-all">
           <span className="font-bold text-[32px] sm:text-[36px] text-[#078bde] block leading-none">
@@ -73,7 +77,7 @@ export function AnalyticsTab() {
             />
           </span>
           <span className="text-[12.5px] text-slate-600 dark:text-[#bacfd7] mt-1 block">
-            Glycemic control (HbA1c &lt; 7%)
+            {t.kpiGlycemic}
           </span>
         </div>
 
@@ -85,7 +89,7 @@ export function AnalyticsTab() {
             />
           </span>
           <span className="text-[12.5px] text-slate-600 dark:text-[#bacfd7] mt-1 block">
-            Mean age
+            {t.kpiMeanAge}
           </span>
         </div>
 
@@ -98,7 +102,7 @@ export function AnalyticsTab() {
             />
           </span>
           <span className="text-[12.5px] text-slate-600 dark:text-[#bacfd7] mt-1 block">
-            Any complication
+            {t.kpiComplication}
           </span>
         </div>
 
@@ -108,24 +112,24 @@ export function AnalyticsTab() {
               key={`meds-${analyticsRiskFilter}`}
               end={analyticsRiskFilter === "all" ? 26 : analyticsRiskFilter === "low" ? 13 : 44}
             />
-            <span className="text-[20px] font-semibold text-emerald-500/80">
-              {analyticsRiskFilter === "all" ? " (2.6)" : analyticsRiskFilter === "low" ? " (1.3)" : " (4.4)"}
-            </span>
+            <LtrText className="text-[20px] font-semibold text-emerald-500/80 ms-1">
+              {analyticsRiskFilter === "all" ? "(2.6)" : analyticsRiskFilter === "low" ? "(1.3)" : "(4.4)"}
+            </LtrText>
           </span>
           <span className="text-[12.5px] text-slate-600 dark:text-[#bacfd7] mt-1 block">
-            Avg meds / patient
+            {t.kpiMeds}
           </span>
         </div>
       </div>
 
       {/* Middle Row Charts with Interactive Filters */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {/* 1,000 patients dot matrix with interactive risk filter */}
+        {/* 1,000 patients dot matrix */}
         <div className="p-4 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-xl shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between gap-2 mb-2">
               <span className="text-[12px] font-bold text-[#02307d] dark:text-[#fbfeff]">
-                1,000 patients by risk level
+                {t.riskChartTitle}
               </span>
               <div className="flex gap-1 text-[10px]">
                 <button
@@ -135,7 +139,7 @@ export function AnalyticsTab() {
                     analyticsRiskFilter === "all" ? "bg-[#078bde] text-white shadow-sm" : "bg-slate-100 dark:bg-[#2b2b2b] text-slate-600 dark:text-[#bacfd7] hover:bg-slate-200 dark:hover:bg-[#2b2b2b]/80"
                   }`}
                 >
-                  All
+                  {t.filterAll}
                 </button>
                 <button
                   type="button"
@@ -144,7 +148,7 @@ export function AnalyticsTab() {
                     analyticsRiskFilter === "low" ? "bg-emerald-600 text-white shadow-sm" : "bg-slate-100 dark:bg-[#2b2b2b] text-slate-600 dark:text-[#bacfd7] hover:bg-slate-200 dark:hover:bg-[#2b2b2b]/80"
                   }`}
                 >
-                  Low
+                  {t.filterLow}
                 </button>
                 <button
                   type="button"
@@ -153,7 +157,7 @@ export function AnalyticsTab() {
                     analyticsRiskFilter === "high" ? "bg-rose-600 text-white shadow-sm" : "bg-slate-100 dark:bg-[#2b2b2b] text-slate-600 dark:text-[#bacfd7] hover:bg-slate-200 dark:hover:bg-[#2b2b2b]/80"
                   }`}
                 >
-                  High
+                  {t.filterHigh}
                 </button>
               </div>
             </div>
@@ -187,9 +191,9 @@ export function AnalyticsTab() {
           </div>
 
           <div className="mt-3 flex justify-between text-[11px] font-medium text-slate-600 dark:text-[#bacfd7] pt-2 border-t border-slate-100 dark:border-[#292b2f]">
-            <span className="text-emerald-700 dark:text-emerald-400 font-semibold">460 Low Risk</span>
-            <span className="text-amber-700 dark:text-amber-400 font-semibold">330 Moderate</span>
-            <span className="text-rose-700 dark:text-rose-400 font-semibold">210 High Risk</span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{t.lowRiskCount}</span>
+            <span className="text-amber-700 dark:text-amber-400 font-semibold">{t.moderateRiskCount}</span>
+            <span className="text-rose-700 dark:text-rose-400 font-semibold">{t.highRiskCount}</span>
           </div>
         </div>
 
@@ -197,94 +201,48 @@ export function AnalyticsTab() {
         <div className="p-4 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-xl shadow-sm flex flex-col justify-between">
           <div>
             <span className="text-[12px] font-bold text-[#02307d] dark:text-[#fbfeff] block mb-3">
-              Risk factors (% of cohort) &middot; Click to inspect
+              {t.riskFactorsTitle}
             </span>
             <div className="space-y-2.5 text-[11.5px]">
-              <div
-                onClick={() => setAnalyticsRiskFilter(analyticsRiskFilter === "high" ? "all" : "high")}
-                className="group cursor-pointer p-1 rounded hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors"
-              >
-                <div className="flex justify-between text-slate-700 dark:text-[#fbfeff] mb-1">
-                  <span className="group-hover:text-[#078bde] font-semibold">Obesity (BMI &ge; 30)</span>
-                  <span className="font-bold text-[#02307d] dark:text-[#7cc1f3]">62%</span>
+              {[
+                { label: t.factorObesity, pct: "62%", mode: "high" as const },
+                { label: t.factorHypertension, pct: "58%", mode: "high" as const },
+                { label: t.factorSedentary, pct: "57%", mode: "low" as const },
+                { label: t.factorFamily, pct: "44%", mode: "low" as const },
+              ].map((row, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => setAnalyticsRiskFilter(analyticsRiskFilter === row.mode ? "all" : row.mode)}
+                  className="group cursor-pointer p-1 rounded hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors"
+                >
+                  <div className="flex justify-between text-slate-700 dark:text-[#fbfeff] mb-1">
+                    <span className="group-hover:text-[#078bde] font-semibold">{row.label}</span>
+                    <LtrText className="font-bold text-[#02307d] dark:text-[#7cc1f3]">{row.pct}</LtrText>
+                  </div>
+                  <div className="h-2 bg-slate-100 dark:bg-[#2b2b2b] rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: row.pct }}
+                      transition={{ duration: 0.8, ease: "easeOut" }}
+                      className="h-full bg-[#078bde] rounded-full group-hover:bg-sky-400 transition-colors"
+                    />
+                  </div>
                 </div>
-                <div className="h-2 bg-slate-100 dark:bg-[#2b2b2b] rounded-full overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: "62%" }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
-                    className="h-full bg-[#078bde] rounded-full group-hover:bg-sky-400 transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div
-                onClick={() => setAnalyticsRiskFilter(analyticsRiskFilter === "high" ? "all" : "high")}
-                className="group cursor-pointer p-1 rounded hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors"
-              >
-                <div className="flex justify-between text-slate-700 dark:text-[#fbfeff] mb-1">
-                  <span className="group-hover:text-[#078bde] font-semibold">Hypertension</span>
-                  <span className="font-bold text-[#02307d] dark:text-[#7cc1f3]">58%</span>
-                </div>
-                <div className="h-2 bg-slate-100 dark:bg-[#2b2b2b] rounded-full overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: "58%" }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
-                    className="h-full bg-[#078bde] rounded-full group-hover:bg-sky-400 transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div
-                onClick={() => setAnalyticsRiskFilter(analyticsRiskFilter === "low" ? "all" : "low")}
-                className="group cursor-pointer p-1 rounded hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors"
-              >
-                <div className="flex justify-between text-slate-700 dark:text-[#fbfeff] mb-1">
-                  <span className="group-hover:text-[#078bde] font-semibold">Sedentary Lifestyle</span>
-                  <span className="font-bold text-[#02307d] dark:text-[#7cc1f3]">57%</span>
-                </div>
-                <div className="h-2 bg-slate-100 dark:bg-[#2b2b2b] rounded-full overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: "57%" }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
-                    className="h-full bg-[#078bde] rounded-full group-hover:bg-sky-400 transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div
-                onClick={() => setAnalyticsRiskFilter(analyticsRiskFilter === "low" ? "all" : "low")}
-                className="group cursor-pointer p-1 rounded hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors"
-              >
-                <div className="flex justify-between text-slate-700 dark:text-[#fbfeff] mb-1">
-                  <span className="group-hover:text-[#078bde] font-semibold">Family History</span>
-                  <span className="font-bold text-[#02307d] dark:text-[#7cc1f3]">44%</span>
-                </div>
-                <div className="h-2 bg-slate-100 dark:bg-[#2b2b2b] rounded-full overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: "44%" }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
-                    className="h-full bg-[#078bde] rounded-full group-hover:bg-sky-400 transition-colors"
-                  />
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
           <span className="text-[10.5px] text-slate-400 dark:text-[#bacfd7]/70 block mt-2">
-            Filters reflect verified clinical records from participating clinics.
+            {t.filterFootnote}
           </span>
         </div>
 
-        {/* Complications Trend (Interactive Comparison Simulator) */}
+        {/* Complications Trend Simulator */}
         <div className="p-4 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-xl shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between gap-2 mb-2">
               <span className="text-[12px] font-bold text-[#02307d] dark:text-[#fbfeff]">
-                12m Complications Simulator
+                {t.simulatorTitle}
               </span>
               <button
                 type="button"
@@ -298,12 +256,12 @@ export function AnalyticsTab() {
                 {analyticsProjectionMode === "standard" ? (
                   <span className="inline-flex items-center gap-1">
                     <ZapIcon className="size-3 text-amber-500" />
-                    <span>Simulate PulseID</span>
+                    <span>{t.simulateBtn}</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1">
                     <RefreshIcon className="size-3" />
-                    <span>Reset</span>
+                    <span>{t.resetBtn}</span>
                   </span>
                 )}
               </button>
@@ -331,10 +289,10 @@ export function AnalyticsTab() {
                 />
               </div>
               <div className="flex justify-between text-[9px] text-slate-500 dark:text-[#bacfd7] mt-1 font-mono">
-                <span>3m</span>
-                <span>6m</span>
-                <span>9m</span>
-                <span>12m</span>
+                <span>{t.months.m3}</span>
+                <span>{t.months.m6}</span>
+                <span>{t.months.m9}</span>
+                <span>{t.months.m12}</span>
               </div>
             </div>
           </div>
@@ -342,18 +300,16 @@ export function AnalyticsTab() {
           <div className="mt-3 pt-2 border-t border-slate-100 dark:border-[#292b2f]">
             <span className="text-[11.5px] font-bold text-[#02307d] dark:text-[#fbfeff] block">
               {analyticsProjectionMode === "standard" ? (
-                "Standard Care: Projected complication rate reaches 53%."
+                t.standardHeadline
               ) : (
                 <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-bold">
                   <CheckIcon className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>PulseID Care: Drops complication risk to 18% (-66% RRR).</span>
+                  <span>{t.managedHeadline}</span>
                 </span>
               )}
             </span>
             <span className="text-[11px] text-slate-500 dark:text-[#bacfd7] block mt-0.5">
-              {analyticsProjectionMode === "standard"
-                ? "Delayed interventions lead to acute exacerbations."
-                : "Prevented 350 hospitalizations · $1.4M cohort savings."}
+              {analyticsProjectionMode === "standard" ? t.standardSub : t.managedSub}
             </span>
           </div>
         </div>

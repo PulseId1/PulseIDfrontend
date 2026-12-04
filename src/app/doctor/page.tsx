@@ -9,6 +9,11 @@ import { HeroBackgroundSlider, DEFAULT_DOCTOR_HERO_SLIDES } from "@/components/c
 import { useAuth } from "@/lib/auth/auth-context";
 import { DashboardService, RequestsService } from "@/lib/api";
 import { DemoService } from "@/lib/demo/demo-service";
+import { useLanguage } from "@/lib/i18n/language-context";
+import {
+  getDoctorCopy,
+  type DoctorCopyKey,
+} from "@/lib/i18n/dictionaries/doctor";
 
 interface PendingRequestItem {
   id: string;
@@ -105,9 +110,13 @@ const RECENT_PATIENTS = [
   },
 ];
 
+type RecentPatient = (typeof RECENT_PATIENTS)[number] & { phone?: string };
+
 export default function HomeHomeDoctor() {
   const router = useRouter();
   const { userId, userName, isDemo } = useAuth();
+  const { dict } = useLanguage();
+  const t = (key: DoctorCopyKey) => getDoctorCopy(dict.doctor, key);
 
   const [activeTab, setActiveTab] = useState<"Pending" | "Approved" | "Rejected">("Pending");
   const [requests, setRequests] = useState<PendingRequestItem[]>(() =>
@@ -116,7 +125,7 @@ export default function HomeHomeDoctor() {
   const [totalPatientsCount, setTotalPatientsCount] = useState<number>(isDemo ? 148 : 0);
   const [approvedCount, setApprovedCount] = useState<number>(isDemo ? 1 : 0);
   const [rejectedCount, setRejectedCount] = useState<number>(isDemo ? 1 : 0);
-  const [livePatients, setLivePatients] = useState<typeof RECENT_PATIENTS>([]);
+  const [livePatients, setLivePatients] = useState<RecentPatient[]>([]);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [quickSearchId, setQuickSearchId] = useState("");
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -206,7 +215,8 @@ export default function HomeHomeDoctor() {
             badgeBg: "bg-[#ecfdf5] dark:bg-emerald-950/60",
             badgeText: "text-[#047857] dark:text-emerald-300",
             time: "Live record",
-            description: pt.phone ? `Phone: ${pt.phone}` : "Active patient link",
+            description: "",
+            phone: pt.phone || undefined,
             iconUrl: "/assets/doctor/imgSvg10.svg",
           }))
         );
@@ -273,7 +283,7 @@ export default function HomeHomeDoctor() {
 
       {/* Notification Toast */}
       {notification && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#02307D] text-white px-5 py-3 rounded-2xl shadow-2xl border border-sky-400/30 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
+        <div className="fixed bottom-6 end-6 z-50 bg-[#02307d] text-white px-5 py-3 rounded-2xl shadow-2xl border border-sky-400/30 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
           <p className="text-xs sm:text-sm font-medium">{notification}</p>
         </div>
       )}
@@ -304,7 +314,7 @@ export default function HomeHomeDoctor() {
                 data-name="Heading 1"
               >
                 <div className="text-white" data-node-id="353:10007">
-                  <p className="leading-normal">Welcome back</p>
+                  <p className="leading-normal">{t("Welcome back")}</p>
                 </div>
                 <div className="text-[#078bde] dark:text-[#34d8e1]" data-node-id="353:10008">
                   <p className="leading-normal">{greetingDoctorName}</p>
@@ -313,10 +323,10 @@ export default function HomeHomeDoctor() {
             </div>
 
             {/* Subtitle matching Figma Node 353:10009 */}
-            <div className="max-w-[672px] pb-[24px] pr-[1.97px]" data-node-id="353:10009">
+            <div className="max-w-[672px] pb-[24px] pe-[1.97px]" data-node-id="353:10009">
               <div className="font-['Inter'] font-normal text-[16px] sm:text-[18px] text-[#eaedf6] max-w-[662px] leading-normal" data-node-id="353:10010">
-                <p className="leading-normal mb-0">Manage your patients, send medical record access requests, and</p>
-                <p className="leading-normal">track patient approvals in one secure place.</p>
+                <p className="leading-normal mb-0">{t("Manage your patients, send medical record access requests, and")}</p>
+                <p className="leading-normal">{t("track patient approvals in one secure place.")}</p>
               </div>
             </div>
 
@@ -369,7 +379,7 @@ export default function HomeHomeDoctor() {
                 className="border-t border-[rgba(255,255,255,0.15)] pt-[33px] flex flex-col sm:flex-row sm:items-center gap-[12px] w-full"
                 data-node-id="353:10016"
               >
-                <div className="pr-[8px]" data-node-id="353:10018">
+                <div className="pe-[8px]" data-node-id="353:10018">
                   <p className="font-['Inter'] font-semibold text-[12px] text-[rgba(255,255,255,0.7)] tracking-[1.2px] uppercase leading-[16px]">
                     FOLLOW PULSEID:
                   </p>
@@ -659,7 +669,7 @@ export default function HomeHomeDoctor() {
 
                 <div className="pt-[13.1px]" data-node-id="353:10202">
                   <h3 className="font-['Inter'] font-bold text-[18px] text-[#02307d] dark:text-[#7cc1f3] leading-normal" data-node-id="353:10203">
-                    Find Patient
+                    {t("Find Patient")}
                   </h3>
                 </div>
 
@@ -685,13 +695,13 @@ export default function HomeHomeDoctor() {
                         if (searchError) setSearchError(null);
                       }}
                       placeholder="National ID / Pulse ID..."
-                      className="w-full bg-[rgba(192,202,227,0.1)] dark:bg-[#2b2b2b] border border-[#d0deff] dark:border-[#292b2f] rounded-[8px] pb-[12px] pl-[13px] pr-[81px] pt-[11px] font-['Inter'] font-normal text-[12px] text-[#41474f] dark:text-[#fbfeff] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078bde] focus:bg-white dark:focus:bg-[#2b2b2b] transition-all"
+                      className="w-full bg-[rgba(192,202,227,0.1)] dark:bg-[#2b2b2b] border border-[#d0deff] dark:border-[#292b2f] rounded-[8px] pb-[12px] ps-[13px] pe-[81px] pt-[11px] font-['Inter'] font-normal text-[12px] text-[#41474f] dark:text-[#fbfeff] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078bde] focus:bg-white dark:focus:bg-[#2b2b2b] transition-all"
                       data-node-id="353:10209"
                     />
 
                     <button
                       type="submit"
-                      className="absolute right-[4px] top-1/2 -translate-y-1/2 bg-[#078bde] hover:bg-[#0677BF] px-[12px] pt-[6.5px] pb-[7.5px] rounded-[6px] font-['Inter'] font-semibold text-[12px] text-white text-center transition-colors cursor-pointer"
+                      className="absolute end-[4px] top-1/2 -translate-y-1/2 bg-[#078bde] hover:bg-[#0677BF] px-[12px] pt-[6.5px] pb-[7.5px] rounded-[6px] font-['Inter'] font-semibold text-[12px] text-white text-center transition-colors cursor-pointer"
                       data-node-id="353:10212"
                     >
                       Search
@@ -1175,7 +1185,7 @@ export default function HomeHomeDoctor() {
             <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#dde7ff] dark:border-[#292b2f] rounded-[16px] p-8 text-center w-full text-sm text-[#64748b] dark:text-[#bacfd7]">
               No active patients assigned to your account yet. Use{" "}
               <Link href="/doctor/find-patient" className="text-[#078bde] dark:text-[#34d8e1] font-semibold hover:underline">
-                Find Patient
+                {t("Find Patient")}
               </Link>{" "}
               to search registered patients and request record access.
             </div>
@@ -1227,7 +1237,9 @@ export default function HomeHomeDoctor() {
 
                     <div className="overflow-hidden w-full">
                       <p className="font-['Inter'] font-normal text-[12px] text-[#64748b] dark:text-[#bacfd7] leading-[16px] line-clamp-2">
-                        {p.description}
+                        {"phone" in p && typeof p.phone === "string" && p.phone
+                          ? t("Phone: {phone}").replace("{phone}", p.phone)
+                          : p.description || t("Active patient link")}
                       </p>
                     </div>
                   </div>

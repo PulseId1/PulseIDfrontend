@@ -4,33 +4,35 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, FileText, Activity, ShieldCheck, User } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function MobileBottomNav() {
   const pathname = usePathname();
+  const { dict } = useLanguage();
 
   const NAV_ITEMS = [
     {
-      label: "Home",
+      label: dict.common.nav.patientNav.home,
       href: "/patient",
       icon: Home,
     },
     {
-      label: "Records",
+      label: dict.common.nav.patientNav.records,
       href: "/patient/records",
       icon: FileText,
     },
     {
-      label: "Health Info",
+      label: dict.common.nav.patientNav.healthInfo,
       href: "/patient/medical-info",
       icon: Activity,
     },
     {
-      label: "Access",
+      label: dict.common.nav.patientNav.access,
       href: "/patient/access-requests",
       icon: ShieldCheck,
     },
     {
-      label: "Profile",
+      label: dict.common.nav.patientNav.profile,
       href: "/patient/profile",
       icon: User,
     },
@@ -38,7 +40,7 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      aria-label="Mobile Bottom Navigation"
+      aria-label={dict.common.nav.mobileHeader.navigation}
       className="block lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0B192B]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#292b2f] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-2 pb-safe"
     >
       <div className="flex items-center justify-around h-16 max-w-md mx-auto">
@@ -51,7 +53,7 @@ export function MobileBottomNav() {
 
           return (
             <Link
-              key={item.label}
+              key={item.href}
               href={item.href}
               className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-center transition-colors ${
                 isActive ? "text-[#02307D] dark:text-[#fbfeff]" : "text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#bacfd7]"

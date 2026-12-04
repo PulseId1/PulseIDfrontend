@@ -390,8 +390,21 @@ export class ApiClient {
     }
 
     // Build Headers
+    let resolvedLang = options.lang;
+    if (!resolvedLang && typeof window !== "undefined") {
+      try {
+        const storedLang = window.localStorage.getItem("pulseid-language");
+        if (storedLang === "ar" || storedLang === "en") {
+          resolvedLang = storedLang;
+        } else if (document.documentElement.lang === "ar") {
+          resolvedLang = "ar";
+        }
+      } catch {
+        // Fallback to default English when storage is unavailable
+      }
+    }
     const headers: Record<string, string> = {
-      lang: options.lang || "en",
+      lang: resolvedLang || "en",
       ...options.headers,
     };
 

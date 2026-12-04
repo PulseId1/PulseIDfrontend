@@ -10,6 +10,8 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { isEgyptianMobile } from "../schemas/authValidation";
 import { StateCitySelector, StateCityLookupMeta } from "./StateCitySelector";
 import { Loader2, Upload, FileCheck, X, Sparkles, UserCheck, ArrowRight, LogIn } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { presentAuthError } from "../utils/present-auth-error";
 
 interface DoctorRegisterFormProps {
   initialPhone?: string;
@@ -18,6 +20,20 @@ interface DoctorRegisterFormProps {
 export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { dict, language } = useLanguage();
+  const t = dict.auth;
+  const registration = t.registration;
+  const doctor = registration.doctor;
+  const specialtyLabels: Record<string, string> = {
+    "Pulmonology & Respiratory Medicine": t.specialties.pulmonology,
+    "Cardiology & Cardiovascular Medicine": t.specialties.cardiology,
+    "Internal Medicine": t.specialties.internalMedicine,
+    "General Surgery": t.specialties.generalSurgery,
+    "Pediatrics & Child Health": t.specialties.pediatrics,
+    Neurology: t.specialties.neurology,
+    "Orthopedic Surgery": t.specialties.orthopedics,
+    Dermatology: t.specialties.dermatology,
+  };
   const { loginDemo, enterBackendMode } = useAuth();
 
   const [authTarget, setAuthTarget] = useState<"demo" | "live">(() =>
@@ -78,14 +94,14 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
     if (!allowed.includes(file.type)) {
       setErrors((prev) => ({
         ...prev,
-        [field]: "Allowed file types: PDF, PNG, JPG.",
+        [field]: registration.allowedFiles,
       }));
       return false;
     }
     if (file.size > 10 * 1024 * 1024) {
       setErrors((prev) => ({
         ...prev,
-        [field]: "File size exceeds 10MB limit.",
+        [field]: registration.fileTooLarge,
       }));
       return false;
     }
@@ -104,32 +120,32 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
     const newErrors: Record<string, string> = {};
 
     if (!fullName.trim()) {
-      newErrors.fullName = "Please enter your doctor full legal name.";
+      newErrors.fullName = doctor.requiredName;
     }
     if (!email.trim() || !email.includes("@")) {
-      newErrors.email = "Please enter a valid professional email address.";
+      newErrors.email = doctor.invalidEmail;
     }
     if (!phone.trim() || !isEgyptianMobile(phone.trim())) {
-      newErrors.phone = "Please enter a valid 11-digit Egyptian mobile number (010, 011, 012, or 015).";
+      newErrors.phone = t.validation.invalidPhone;
     }
     if (!password.trim() || password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters.";
+      newErrors.password = t.validation.shortPassword;
     }
     if (!nationalId.trim() || nationalId.trim().length !== 14) {
-      newErrors.nationalId = "National ID must be exactly 14 digits.";
+      newErrors.nationalId = t.validation.invalidNationalId;
     }
     if (!license.trim()) {
-      newErrors.license = "Please enter your Egyptian Medical Syndicate License Number.";
+      newErrors.license = doctor.requiredLicense;
     }
     if (stateId !== null && lookupMeta.isLoadingCities) {
-      newErrors.city = "Please wait for cities to finish loading before submitting.";
+      newErrors.city = registration.waitForCities;
     } else if (
       cityId !== null &&
       (stateId === null ||
         lookupMeta.stateId !== stateId ||
         !lookupMeta.availableCityIds.includes(cityId))
     ) {
-      newErrors.city = "Selected city does not belong to the selected state. Please re-select.";
+      newErrors.city = registration.cityStateMismatch;
     } else if (
       stateId !== null &&
       !lookupMeta.isLoadingCities &&
@@ -137,10 +153,10 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
       lookupMeta.availableCityIds.length > 0 &&
       cityId === null
     ) {
-      newErrors.city = "Please select a city for the selected state.";
+      newErrors.city = registration.selectCity;
     }
     if (!agreedToTerms) {
-      newErrors.terms = "You must agree to the Terms & Conditions and Healthcare Compliance Guidelines.";
+      newErrors.terms = registration.termsDoctor;
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -201,7 +217,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
           setIsSuccess(true);
         } else {
           setErrors({
-            form: result.error || "Doctor registration failed in demo storage.",
+            form: result.error || doctor.registrationFailedDemo,
           });
         }
       }, 250);
@@ -237,16 +253,15 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
         setIsSuccess(true);
       } else {
         setErrors({
-          form: result.error || "Doctor registration failed. Please review the professional fields.",
+          form: result.error
+            ? presentAuthError(result.error, language, t.errorHandling)
+            : doctor.registrationFailedLive,
         });
       }
     } catch (err) {
       if (!isMountedRef.current) return;
       setErrors({
-        form:
-          err instanceof Error
-            ? err.message
-            : "An unexpected error occurred during doctor registration.",
+        form: presentAuthError(err, language, t.errorHandling),
       });
     } finally {
       submitInFlightRef.current = false;
@@ -262,7 +277,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
       <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] mb-5">
         <span className="text-[11px] font-bold text-slate-600 dark:text-[#bacfd7] uppercase tracking-wider flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-          Environment:
+          {registration.environment}
         </span>
         <div className="flex items-center gap-1 bg-white dark:bg-[#3f4042] p-0.5 rounded-lg border border-slate-200 dark:border-[#292b2f]">
           <button
@@ -274,7 +289,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
                 : "text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff]"
             }`}
           >
-            Demo Sandbox
+            {registration.demo}
           </button>
           <button
             type="button"
@@ -285,7 +300,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
                 : "text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff]"
             }`}
           >
-            Live Cloud Run API
+            {registration.live}
           </button>
         </div>
       </div>
@@ -299,40 +314,40 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
             </div>
             <div>
               <h3 className="font-heading font-bold text-[18px] text-[#02307D] dark:text-[#fbfeff]">
-                {registeredAccount ? "Doctor Credentials Verified!" : "Doctor Registration Complete!"}
+                {registeredAccount ? doctor.verified : doctor.complete}
               </h3>
               <p className="text-xs text-slate-600 dark:text-[#bacfd7]">
                 {registeredAccount
-                  ? "Your clinician profile and license have been registered in Demo Sandbox storage."
-                  : "Your clinician account has been registered on the PulseID backend. Sign in to continue."}
+                  ? doctor.demoSuccess
+                  : doctor.liveSuccess}
               </p>
             </div>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">Clinician Name:</span>
+              <span className="text-slate-500 dark:text-[#bacfd7]">{doctor.clinicianName}</span>
               <span className="font-bold text-slate-800 dark:text-[#fbfeff]">{registeredAccount?.fullName || fullName}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">Syndicate License:</span>
+              <span className="text-slate-500 dark:text-[#bacfd7]">{doctor.license}</span>
               <span className="font-mono font-bold text-indigo-700 dark:text-[#7cc1f3]">{registeredAccount?.license || license}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">Specialty:</span>
-              <span className="font-semibold text-slate-800 dark:text-[#fbfeff]">{registeredAccount?.specialty || specialty}</span>
+              <span className="text-slate-500 dark:text-[#bacfd7]">{doctor.specialty}</span>
+              <span className="font-semibold text-slate-800 dark:text-[#fbfeff]">{specialtyLabels[registeredAccount?.specialty || specialty] || registeredAccount?.specialty || specialty}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">Hospital Affiliation:</span>
+              <span className="text-slate-500 dark:text-[#bacfd7]">{doctor.hospital}</span>
               <span className="text-slate-700 dark:text-[#eaedf6]">{registeredAccount?.hospitalAffiliation || hospitalAffiliation}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">National ID:</span>
+              <span className="text-slate-500 dark:text-[#bacfd7]">{t.fields.nationalId}:</span>
               <span className="font-mono font-semibold text-slate-800 dark:text-[#fbfeff]">{registeredAccount?.nationalId || nationalId}</span>
             </div>
             {registeredAccount && (
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-[#bacfd7]">Demo Doctor ID:</span>
+                <span className="text-slate-500 dark:text-[#bacfd7]">{doctor.demoId}</span>
                 <span className="font-mono font-bold text-[#078BDE] dark:text-[#34d8e1]">{registeredAccount.id}</span>
               </div>
             )}
@@ -349,7 +364,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
               className="flex-1 h-[48px] rounded-xl border border-[#078BDE] text-[#078BDE] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all"
             >
               <LogIn className="w-4 h-4" />
-              <span>Log In With Doctor Credentials</span>
+              <span>{doctor.logInCredentials}</span>
             </button>
 
             {registeredAccount && (
@@ -361,7 +376,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
                 }}
                 className="flex-1 h-[48px] rounded-xl bg-[#02307D] hover:bg-[#03449E] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-all"
               >
-                <span>Enter Doctor Portal</span>
+                <span>{doctor.enterPortal}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
@@ -379,12 +394,12 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
       {/* Full Name */}
       <div className="flex flex-col gap-1.5 w-full">
         <label htmlFor="doc-name" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-          Clinician Full Name (English)
+          {t.fields.clinicianNameEnglish}
         </label>
         <input
           id="doc-name"
           type="text"
-          placeholder="Enter clinician full name"
+          placeholder={t.placeholders.fullName}
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
@@ -398,12 +413,12 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
         <div className="flex flex-col gap-1.5 w-full">
           <label htmlFor="doc-email" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-            Professional Email Address
+            {t.fields.professionalEmail}
           </label>
           <input
             id="doc-email"
             type="email"
-            placeholder="e.g. dr.sherif@hospital.org"
+            placeholder={t.placeholders.email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
@@ -415,12 +430,12 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
 
         <div className="flex flex-col gap-1.5 w-full">
           <label htmlFor="doc-phone" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-            Mobile Number
+            {t.fields.phone}
           </label>
           <input
             id="doc-phone"
             type="tel"
-            placeholder="e.g. 01012345678"
+            placeholder={t.placeholders.phone}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
@@ -434,12 +449,12 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
       {/* Medical Syndicate License */}
       <div className="flex flex-col gap-1.5 w-full">
         <label htmlFor="doc-license" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-          Medical Syndicate License Number (Registration Code)
+          {t.fields.medicalLicense}
         </label>
         <input
           id="doc-license"
           type="text"
-          placeholder="e.g. DOC-EGY-98421"
+          placeholder={t.placeholders.doctorLicense}
           value={license}
           onChange={(e) => setLicense(e.target.value)}
           className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
@@ -453,13 +468,13 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
         <div className="flex flex-col gap-1.5 w-full">
           <label htmlFor="doc-national-id" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-            National ID Number (14 Digits)
+            {t.fields.nationalIdExample}
           </label>
           <input
             id="doc-national-id"
             type="text"
             maxLength={14}
-            placeholder="28501011234567"
+            placeholder={t.placeholders.nationalId}
             value={nationalId}
             onChange={(e) => setNationalId(e.target.value.replace(/\D/g, ""))}
             className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
@@ -471,7 +486,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
 
         <div className="flex flex-col gap-1.5 w-full">
           <label htmlFor="doc-dob" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-            Date of Birth
+            {t.fields.birthDate}
           </label>
           <input
             id="doc-dob"
@@ -486,13 +501,13 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
       {/* Password */}
       <div className="flex flex-col gap-1.5 w-full">
         <label htmlFor="doc-password" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-          Password
+          {t.fields.password}
         </label>
         <div className="relative">
           <input
             id="doc-password"
             type={showPassword ? "text" : "password"}
-            placeholder="Min. 6 characters"
+            placeholder={t.placeholders.password}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className={`w-full h-[46px] pl-3.5 pr-11 bg-white dark:bg-[#2b2b2b] border ${
@@ -504,7 +519,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
             onClick={() => setShowPassword(!showPassword)}
             className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#fbfeff] text-xs"
           >
-            {showPassword ? "Hide" : "Show"}
+            {showPassword ? registration.hide : registration.show}
           </button>
         </div>
         {errors.password && <p className="text-[11px] text-red-600 dark:text-rose-400">{errors.password}</p>}
@@ -512,10 +527,11 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
 
       {/* Gender Selection */}
       <div className="flex flex-col gap-1.5 w-full">
-        <span className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">Gender</span>
+        <span className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">{t.fields.gender}</span>
         <div className="grid grid-cols-2 gap-3 w-full">
           <button
             type="button"
+            aria-pressed={gender === "male"}
             onClick={() => setGender("male")}
             className={`h-[42px] rounded-xl text-[13px] font-medium flex items-center justify-center border transition-all ${
               gender === "male"
@@ -523,10 +539,11 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
                 : "bg-white dark:bg-[#2b2b2b] border-[#E1E6ED] dark:border-[#292b2f] text-[#41474F] dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#3f4042]"
             }`}
           >
-            Male
+            {t.fields.male}
           </button>
           <button
             type="button"
+            aria-pressed={gender === "female"}
             onClick={() => setGender("female")}
             className={`h-[42px] rounded-xl text-[13px] font-medium flex items-center justify-center border transition-all ${
               gender === "female"
@@ -534,7 +551,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
                 : "bg-white dark:bg-[#2b2b2b] border-[#E1E6ED] dark:border-[#292b2f] text-[#41474F] dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#3f4042]"
             }`}
           >
-            Female
+            {t.fields.female}
           </button>
         </div>
       </div>
@@ -543,7 +560,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
         <div className="flex flex-col gap-1.5 w-full">
           <label htmlFor="doc-specialty" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-            Clinical Specialty
+            {t.fields.doctorSpecialty}
           </label>
           <select
             id="doc-specialty"
@@ -551,25 +568,20 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
             onChange={(e) => setSpecialty(e.target.value)}
             className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors"
           >
-            <option value="Pulmonology & Respiratory Medicine">Pulmonology & Respiratory Medicine</option>
-            <option value="Cardiology & Cardiovascular Medicine">Cardiology & Cardiovascular Medicine</option>
-            <option value="Internal Medicine">Internal Medicine</option>
-            <option value="General Surgery">General Surgery</option>
-            <option value="Pediatrics & Child Health">Pediatrics & Child Health</option>
-            <option value="Neurology">Neurology</option>
-            <option value="Orthopedic Surgery">Orthopedic Surgery</option>
-            <option value="Dermatology">Dermatology</option>
+            {Object.entries(specialtyLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
         </div>
 
         <div className="flex flex-col gap-1.5 w-full">
           <label htmlFor="doc-affiliation" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-            Primary Hospital Affiliation
+            {t.fields.hospitalPrimary}
           </label>
           <input
             id="doc-affiliation"
             type="text"
-            placeholder="e.g. Kasr Al Ainy University Hospitals"
+            placeholder={t.placeholders.hospital}
             value={hospitalAffiliation}
             onChange={(e) => setHospitalAffiliation(e.target.value)}
             className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors"
@@ -610,12 +622,12 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
       {/* Clinic / Hospital Address */}
       <div className="flex flex-col gap-1.5 w-full">
         <label htmlFor="doc-address" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-          Clinic or Hospital Practice Address (Optional)
+          {t.fields.doctorAddress}
         </label>
         <input
           id="doc-address"
           type="text"
-          placeholder="e.g. Kasr Al-Ainy Hospital, Internal Medicine Dept"
+          placeholder={t.placeholders.doctorAddress}
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors"
@@ -628,7 +640,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
         <div className="flex flex-col gap-1.5 w-full">
           <div className="flex items-center justify-between">
             <label className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-              Practice License Document (PDF / Image)
+              {t.fields.practiceLicenseDocument}
             </label>
             {medicalLicenseFile && (
               <button
@@ -636,7 +648,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
                 onClick={() => setMedicalLicenseFile(null)}
                 className="text-[11px] text-red-600 dark:text-rose-400 hover:underline flex items-center gap-0.5 cursor-pointer"
               >
-                <X className="w-3 h-3" /> Remove
+                <X className="w-3 h-3" /> {t.fields.remove}
               </button>
             )}
           </div>
@@ -649,11 +661,12 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
             ) : (
               <div className="flex flex-col items-center gap-1 text-slate-500 dark:text-[#bacfd7] text-xs">
                 <Upload className="w-4 h-4 text-[#078BDE] dark:text-[#34d8e1]" />
-                <span>Upload License File</span>
+                <span>{registration.uploadLicense}</span>
               </div>
             )}
             <input
               type="file"
+              aria-label={t.fields.practiceLicenseDocument}
               accept=".pdf,.png,.jpg,.jpeg"
               onChange={(e) => {
                 const file = e.target.files?.[0] || null;
@@ -671,7 +684,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
         <div className="flex flex-col gap-1.5 w-full">
           <div className="flex items-center justify-between">
             <label className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-              Syndicate Card Photo (PDF / Image)
+              {t.fields.syndicateCard}
             </label>
             {professionalIdFile && (
               <button
@@ -679,7 +692,7 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
                 onClick={() => setProfessionalIdFile(null)}
                 className="text-[11px] text-red-600 dark:text-rose-400 hover:underline flex items-center gap-0.5 cursor-pointer"
               >
-                <X className="w-3 h-3" /> Remove
+                <X className="w-3 h-3" /> {t.fields.remove}
               </button>
             )}
           </div>
@@ -692,11 +705,12 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
             ) : (
               <div className="flex flex-col items-center gap-1 text-slate-500 dark:text-[#bacfd7] text-xs">
                 <Upload className="w-4 h-4 text-[#078BDE] dark:text-[#34d8e1]" />
-                <span>Upload Syndicate Card</span>
+                <span>{registration.uploadSyndicate}</span>
               </div>
             )}
             <input
               type="file"
+              aria-label={t.fields.syndicateCard}
               accept=".pdf,.png,.jpg,.jpeg"
               onChange={(e) => {
                 const file = e.target.files?.[0] || null;
@@ -721,13 +735,13 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
           className="mt-1 w-4 h-4 rounded border-[#E1E6ED] dark:border-[#292b2f] dark:bg-[#2b2b2b] text-[#078BDE] focus:ring-[#078BDE]"
         />
         <label htmlFor="doc-terms" className="text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-snug cursor-pointer select-none">
-          I certify that I am a licensed physician in Egypt and agree to the{" "}
+          {t.fields.doctorTermsLead}{" "}
           <Link href="/terms" target="_blank" className="text-[#078BDE] dark:text-[#7cc1f3] underline hover:text-[#02307D] dark:hover:text-[#34d8e1]">
-            Terms
+            {t.fields.terms}
           </Link>{" "}
-          and{" "}
+          {t.fields.and}{" "}
           <Link href="/privacy" target="_blank" className="text-[#078BDE] dark:text-[#7cc1f3] underline hover:text-[#02307D] dark:hover:text-[#34d8e1]">
-            Privacy Policy
+            {t.fields.privacy}
           </Link>
           .
         </label>
@@ -743,10 +757,10 @@ export function DoctorRegisterForm({ initialPhone = "" }: DoctorRegisterFormProp
         {isSubmitting ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Registering Doctor Credentials...</span>
+            <span>{registration.loadingDoctor}</span>
           </>
         ) : (
-          <span>Register Clinician Identity</span>
+          <span>{registration.submitDoctor}</span>
         )}
       </button>
     </form>

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface UploadReportModalProps {
   readonly isOpen: boolean;
@@ -8,18 +9,20 @@ interface UploadReportModalProps {
 }
 
 export function UploadReportModal({ isOpen, onClose }: UploadReportModalProps) {
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-white dark:bg-[#3f4042] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col gap-4 animate-in fade-in zoom-in-95">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#292b2f]">
-          <h3 className="text-lg font-bold text-[#02307D] dark:text-[#fbfeff]">Upload Diagnostic Report</h3>
+          <h3 className="text-lg font-bold text-[#02307D] dark:text-[#fbfeff]">{messages["Upload Diagnostic Report"]}</h3>
           <button
             type="button"
             onClick={onClose}
             className="text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#fbfeff] cursor-pointer"
-            aria-label="Close modal"
+            aria-label={messages["Close modal"]}
           >
             ✕
           </button>
@@ -32,15 +35,15 @@ export function UploadReportModal({ isOpen, onClose }: UploadReportModalProps) {
             </svg>
           </div>
           <div>
-            <p className="text-sm font-bold text-[#02307D] dark:text-[#fbfeff]">Click or drag & drop diagnostic file</p>
-            <p className="text-xs text-slate-500 dark:text-[#bacfd7] mt-1">PDF, DICOM (.dcm), JPG, PNG up to 50MB</p>
+            <p className="text-sm font-bold text-[#02307D] dark:text-[#fbfeff]">{messages["Click or drag & drop diagnostic file"]}</p>
+            <p className="text-xs text-slate-500 dark:text-[#bacfd7] mt-1">{messages["PDF, DICOM (.dcm), JPG, PNG up to 50MB"]}</p>
           </div>
           <input type="file" className="hidden" id="report-upload-input" />
           <label
             htmlFor="report-upload-input"
             className="px-4 py-2 rounded-xl bg-[#0080DF] text-white text-xs font-semibold cursor-pointer shadow-sm hover:bg-[#0070C5]"
           >
-            Select File
+            {messages["Select File"]}
           </label>
         </div>
 
@@ -50,7 +53,7 @@ export function UploadReportModal({ isOpen, onClose }: UploadReportModalProps) {
             onClick={onClose}
             className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-[#bacfd7] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] cursor-pointer"
           >
-            Cancel
+            {messages.Cancel}
           </button>
         </div>
       </div>

@@ -18,6 +18,12 @@ import { DoctorNavbar, DoctorFooter } from "@/features/doctor";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DoctorService } from "@/lib/api";
 import { DemoService } from "@/lib/demo/demo-service";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate } from "@/lib/i18n/formatters";
+import {
+  getDoctorCopy,
+  type DoctorCopyKey,
+} from "@/lib/i18n/dictionaries/doctor";
 
 interface DoctorDocumentItem {
   id: string;
@@ -89,6 +95,8 @@ const imgTrash2 = "/assets/doctor/profile/imgTrash2.svg";
 export default function DoctorProfilePage() {
   const router = useRouter();
   const { logout, isDemo, userId, userName } = useAuth();
+  const { language, dict } = useLanguage();
+  const t = (key: DoctorCopyKey) => getDoctorCopy(dict.doctor, key);
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -462,7 +470,7 @@ export default function DoctorProfilePage() {
   const handleSaveDocument = (e: React.FormEvent) => {
     e.preventDefault();
     if (!docUploadModal) return;
-    const todayStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    const todayStr = formatDate(new Date(), language, { day: "2-digit", month: "short", year: "numeric" });
     const fileLabel = docForm.fileName.trim() || `${docForm.title.replace(/\s+/g, "-")}.pdf`;
 
     let nextDocs: DoctorDocumentItem[];
@@ -544,7 +552,7 @@ export default function DoctorProfilePage() {
 
       {/* Floating Notification Toast */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#02307D] text-white px-5 py-3 rounded-2xl shadow-2xl border border-sky-400/30 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
+        <div className="fixed bottom-6 end-6 z-50 bg-[#02307D] text-white px-5 py-3 rounded-2xl shadow-2xl border border-sky-400/30 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
           <p className="text-xs sm:text-sm font-medium">{toastMessage}</p>
         </div>
       )}
@@ -566,13 +574,13 @@ export default function DoctorProfilePage() {
               className="font-['Inter'] font-bold leading-[39px] relative shrink-0 text-[32px] text-[#01091e] dark:text-[#fbfeff] w-full"
               data-node-id="423:5242"
             >
-              Doctor Information
+              {t("Doctor Information")}
             </h1>
             <p
               className="font-['Inter'] font-normal leading-[21px] relative shrink-0 text-[15px] text-[#41474f] dark:text-[#bacfd7] w-full"
               data-node-id="423:5243"
             >
-              Manage your professional profile, verification credentials, and contact details securely.
+              {t("Manage your professional profile, verification credentials, and contact details securely.")}
             </p>
           </div>
 
@@ -666,13 +674,13 @@ export default function DoctorProfilePage() {
               data-name="Verification status"
             >
               <div className="relative shrink-0 size-[18px]" data-node-id="609:3662" data-name="griddy-icons:check-verified-filled">
-                <Image alt="Verified" className="absolute block inset-0 max-w-none size-full" src="/assets/check-verified-filled.svg" width={18} height={18} />
+                <Image alt={t("Verified")} className="absolute block inset-0 max-w-none size-full" src="/assets/check-verified-filled.svg" width={18} height={18} />
               </div>
               <p
                 className="[word-break:break-word] font-['Inter'] font-semibold leading-[normal] not-italic relative shrink-0 text-[13px] text-white whitespace-nowrap"
                 data-node-id="423:5258"
               >
-                Pending Review
+                {t("Pending Review")}
               </p>
             </div>
           </div>
@@ -712,7 +720,7 @@ export default function DoctorProfilePage() {
                     className="[word-break:break-word] font-['Inter'] font-bold leading-[26px] not-italic relative shrink-0 text-[20px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
                     data-node-id="353:11072"
                   >
-                    Personal Information
+                    {t("Personal Information")}
                   </h2>
                 </div>
                 <button
@@ -729,7 +737,7 @@ export default function DoctorProfilePage() {
                     className="[word-break:break-word] font-['Inter'] font-bold leading-[18px] not-italic relative shrink-0 text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
                     data-node-id="353:11076"
                   >
-                    Edit
+                    {t("Edit")}
                   </span>
                 </button>
               </div>
@@ -749,7 +757,7 @@ export default function DoctorProfilePage() {
                     className="font-['Inter'] font-normal leading-[18px] relative shrink-0 text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
                     data-node-id="353:11079"
                   >
-                    Full Name
+                    {t("Full Name")}
                   </p>
                   <p
                     className="font-['Inter'] font-semibold leading-[21px] relative shrink-0 text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
@@ -889,7 +897,7 @@ export default function DoctorProfilePage() {
                     className="[word-break:break-word] font-['Inter'] font-bold leading-[18px] not-italic relative shrink-0 text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
                     data-node-id="353:11104"
                   >
-                    Edit
+                    {t("Edit")}
                   </span>
                 </button>
               </div>
@@ -904,7 +912,7 @@ export default function DoctorProfilePage() {
                   className="font-['Inter'] font-normal leading-[18px] relative shrink-0 text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
                   data-node-id="353:11106"
                 >
-                  Phone Number
+                  {t("Phone Number")}
                 </p>
                 <p
                   className="font-['Inter'] font-semibold leading-[21px] relative shrink-0 text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
@@ -999,7 +1007,7 @@ export default function DoctorProfilePage() {
                   className="[word-break:break-word] font-['Inter'] font-bold leading-[18px] not-italic relative shrink-0 text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
                   data-node-id="353:11125"
                 >
-                  Edit
+                  {t("Edit")}
                 </span>
               </button>
             </div>
@@ -1131,7 +1139,7 @@ export default function DoctorProfilePage() {
                   className="font-['Inter'] font-semibold leading-[21px] relative shrink-0 text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
                   data-node-id="353:11146"
                 >
-                  Pending Review
+                  {t("Pending Review")}
                 </p>
               </div>
             </div>
@@ -1396,7 +1404,7 @@ export default function DoctorProfilePage() {
             {editSection === "personal" && (
               <form onSubmit={handleSavePersonal} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#41474F] dark:text-[#bacfd7] mb-1.5">Full Name</label>
+                  <label className="block text-xs font-semibold text-[#41474F] dark:text-[#bacfd7] mb-1.5">{t("Full Name")}</label>
                   <input
                     type="text"
                     required
@@ -1629,7 +1637,7 @@ export default function DoctorProfilePage() {
                   <label className="block text-xs font-semibold text-[#41474F] dark:text-[#bacfd7] mb-1.5">Select File</label>
                   <label className="flex items-center justify-between h-10 px-3 rounded-lg border border-dashed border-[#078BDE] bg-[#EFF8FE]/60 text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer hover:bg-[#EFF8FE] dark:hover:bg-[#078bde]/20">
                     <span className="truncate">{docForm.fileName || "Choose PDF or Image..."}</span>
-                    <Upload className="size-3.5 shrink-0 ml-2 text-[#078BDE] dark:text-[#34d8e1]" />
+                    <Upload className="size-3.5 shrink-0 ms-2 text-[#078BDE] dark:text-[#34d8e1]" />
                     <input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={handleFilePick} className="hidden" />
                   </label>
                 </div>

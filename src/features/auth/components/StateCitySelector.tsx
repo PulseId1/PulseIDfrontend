@@ -3,6 +3,8 @@
 import React, { useEffect } from "react";
 import { useReferenceData } from "@/lib/api/use-reference-data";
 import { Loader2, RefreshCw } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { getLocalizedName } from "@/lib/i18n/formatters";
 
 export interface StateCityLookupMeta {
   stateId: number | null;
@@ -35,6 +37,8 @@ export function StateCitySelector({
   selectedCityId: propCityId,
   errors,
 }: StateCitySelectorProps) {
+  const { language, dict } = useLanguage();
+  const labels = dict.auth.stateCity;
   const {
     states,
     isLoadingStates,
@@ -163,12 +167,12 @@ export function StateCitySelector({
             htmlFor="registration-state"
             className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block"
           >
-            State / Governorate
+            {labels.state}
           </label>
           {isLoadingStates ? (
             <span className="text-[11px] text-[#078BDE] dark:text-[#34d8e1] flex items-center gap-1">
               <Loader2 className="w-3 h-3 animate-spin" />
-              Loading...
+              {labels.loading}
             </span>
           ) : statesError ? (
             <button
@@ -177,7 +181,7 @@ export function StateCitySelector({
               className="text-[11px] text-[#078BDE] dark:text-[#7cc1f3] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
-              Retry
+              {labels.retry}
             </button>
           ) : null}
         </div>
@@ -194,26 +198,31 @@ export function StateCitySelector({
           >
             <option value="">
               {isLoadingStates
-                ? "Loading states..."
+                ? labels.loadingStates
                 : statesError
-                ? "Failed to load states"
+                ? labels.failedStates
                 : states.length === 0
-                ? "No states available"
-                : "Select State / Governorate"}
+                ? labels.noStates
+                : labels.selectState}
             </option>
             {states.map((st) => (
               <option key={st.id} value={st.id}>
-                {st.nameEn || st.nameAr || `State ${st.id}`}
+                {getLocalizedName(st, language, `State ${st.id}`)}
               </option>
             ))}
           </select>
-          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-[#8b8b8b] text-xs">
+          <div className="absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-[#8b8b8b] text-xs">
             ▼
           </div>
         </div>
 
         {statesError && (
-          <p className="text-[11px] text-red-600 dark:text-rose-400">{statesError}</p>
+          <p
+            className="text-[11px] text-red-600 dark:text-rose-400"
+            title={labels.failedStates}
+          >
+            {labels.failedStates}
+          </p>
         )}
         {!statesError && errors?.state && (
           <p className="text-[11px] text-red-600 dark:text-rose-400">{errors.state}</p>
@@ -227,12 +236,12 @@ export function StateCitySelector({
             htmlFor="registration-city"
             className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block"
           >
-            City / District
+            {labels.city}
           </label>
           {isLoadingCities ? (
             <span className="text-[11px] text-[#078BDE] dark:text-[#34d8e1] flex items-center gap-1">
               <Loader2 className="w-3 h-3 animate-spin" />
-              Loading...
+              {labels.loading}
             </span>
           ) : citiesError && activeStateId !== null && activeStateId !== undefined ? (
             <button
@@ -241,7 +250,7 @@ export function StateCitySelector({
               className="text-[11px] text-[#078BDE] dark:text-[#7cc1f3] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
-              Retry
+              {labels.retry}
             </button>
           ) : null}
         </div>
@@ -258,28 +267,33 @@ export function StateCitySelector({
           >
             <option value="">
               {activeStateId === null || activeStateId === undefined
-                ? "Select a state first"
+                ? labels.selectStateFirst
                 : isLoadingCities
-                ? "Loading cities..."
+                ? labels.loadingCities
                 : citiesError
-                ? "Failed to load cities"
+                ? labels.failedCities
                 : cities.length === 0
-                ? "No cities available for this state"
-                : "Select City / District"}
+                ? labels.noCities
+                : labels.selectCity}
             </option>
             {cities.map((ct) => (
               <option key={ct.id} value={ct.id}>
-                {ct.nameEn || ct.nameAr || `City ${ct.id}`}
+                {getLocalizedName(ct, language, `City ${ct.id}`)}
               </option>
             ))}
           </select>
-          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-[#8b8b8b] text-xs">
+          <div className="absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-[#8b8b8b] text-xs">
             ▼
           </div>
         </div>
 
         {citiesError && (
-          <p className="text-[11px] text-red-600 dark:text-rose-400">{citiesError}</p>
+          <p
+            className="text-[11px] text-red-600 dark:text-rose-400"
+            title={labels.failedCities}
+          >
+            {labels.failedCities}
+          </p>
         )}
         {!citiesError && errors?.city && (
           <p className="text-[11px] text-red-600 dark:text-rose-400">{errors.city}</p>

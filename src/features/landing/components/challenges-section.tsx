@@ -20,143 +20,11 @@ import {
 import { BentoGrid, BentoCard } from "@/components/ui/bento-grid";
 import { Marquee } from "@/components/ui/marquee";
 import { AnimatedList } from "@/components/ui/animated-list";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { interpolate } from "@/lib/i18n/formatters";
+import { LtrText } from "@/components/ui/ltr-text";
 
-const MEDICAL_FILES = [
-  {
-    name: "clinic_visit.pdf",
-    body: "Outpatient clinical consultation record stored in isolated clinic silo.",
-  },
-  {
-    name: "discharge_summary.docx",
-    body: "Hospital inpatient discharge summary unavailable during specialist visit.",
-  },
-  {
-    name: "lab_panel.pdf",
-    body: "Blood chemistry lab results printed on paper slip and misplaced.",
-  },
-  {
-    name: "mri_scan.dicom",
-    body: "Radiology scan saved on physical disc without digital viewer access.",
-  },
-  {
-    name: "rx_prescription.pdf",
-    body: "Handwritten medication prescription without verified dosage.",
-  },
-];
-
-const PRIVACY_EVENTS = [
-  {
-    title: "Hospital EHR requested access",
-    sub: "Data shared without direct patient consent",
-    time: "2m ago",
-    icon: Lock,
-  },
-  {
-    title: "Diagnostic report exported",
-    sub: "Sent to third-party lab without audit trail",
-    time: "15m ago",
-    icon: FileWarning,
-  },
-  {
-    title: "Consent token unverified",
-    sub: "Access revocation log unavailable across clinics",
-    time: "1h ago",
-    icon: ShieldAlert,
-  },
-  {
-    title: "Clinic portal data retained",
-    sub: "Patient visibility into staff reads unavailable",
-    time: "3h ago",
-    icon: Clock,
-  },
-  {
-    title: "External transfer logged",
-    sub: "Record duplicated without patient signature",
-    time: "5h ago",
-    icon: Activity,
-  },
-];
-
-const PRESCRIPTIONS = [
-  {
-    name: "Amoxicillin Clavulanate",
-    dose: "500mg / 125mg",
-    clinic: "Outpatient Clinic A",
-    detail: "Handwritten · Dose unverified",
-  },
-  {
-    name: "Warfarin Sodium",
-    dose: "5mg Daily",
-    clinic: "Cardiology Unit",
-    detail: "Interaction check missing",
-  },
-  {
-    name: "Metformin HCl",
-    dose: "850mg BID",
-    clinic: "Internal Medicine",
-    detail: "Paper slip misplaced",
-  },
-  {
-    name: "Atorvastatin",
-    dose: "20mg Nightly",
-    clinic: "Private Practice",
-    detail: "Dosage handwriting unclear",
-  },
-];
-
-const REPEAT_TESTS = [
-  {
-    test: "Duplicate Lipid Panel",
-    cost: "$65.00",
-    note: "Repeated within 7 days · Clinic A -> Clinic B",
-    time: "Today",
-  },
-  {
-    test: "Repeat Lumbar MRI",
-    cost: "$320.00",
-    note: "Prior radiology scan unretrievable across hospitals",
-    time: "2d ago",
-  },
-  {
-    test: "Duplicate HbA1c Panel",
-    cost: "$45.00",
-    note: "Previous lab PDF lost before consultation",
-    time: "5d ago",
-  },
-  {
-    test: "Repeat Chest X-Ray",
-    cost: "$80.00",
-    note: "CD-ROM unreadable at outpatient intake",
-    time: "1w ago",
-  },
-];
-
-const PROVIDERS = [
-  {
-    initials: "KM",
-    name: "Dr. Karim Mansour",
-    spec: "Cardiologist",
-    source: "Cairo District · Unlinked Registry",
-  },
-  {
-    initials: "LN",
-    name: "Dr. Laila Nour",
-    spec: "Pediatric Specialist",
-    source: "Giza Directory · Status Pending",
-  },
-  {
-    initials: "OH",
-    name: "Dr. Omar Hassan",
-    spec: "Orthopedic Surgeon",
-    source: "Alexandria · Separate Silo",
-  },
-  {
-    initials: "SA",
-    name: "Dr. Salma Adel",
-    spec: "Endocrinologist",
-    source: "Maadi Clinic · Unsynced Profile",
-  },
-];
+const PRIVACY_ICONS = [Lock, FileWarning, ShieldAlert, Clock, Activity] as const;
 
 function selectSolutionTab(tabId: string) {
   if (typeof window !== "undefined") {
@@ -166,82 +34,6 @@ function selectSolutionTab(tabId: string) {
   }
 }
 
-interface MobileChallengeCard {
-  id: string;
-  number: string;
-  title: string;
-  description: string;
-  sampleTitle: string;
-  sampleMeta: string;
-  sampleBadge: string;
-  cta: string;
-  tabId: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const MOBILE_CHALLENGES: readonly MobileChallengeCard[] = [
-  {
-    id: "history",
-    number: "01",
-    title: "Fragmented Medical History",
-    description: "Disconnected clinics and paper files leave doctors without critical history.",
-    sampleTitle: "clinic_visit.pdf",
-    sampleMeta: "Stored in isolated clinic silo",
-    sampleBadge: "Siloed",
-    cta: "See Pulse Record",
-    tabId: "record",
-    icon: FileText,
-  },
-  {
-    id: "privacy",
-    number: "02",
-    title: "Limited Privacy & Consent",
-    description: "Patients lack clear visibility or audit control over who accesses records.",
-    sampleTitle: "Consent token unverified",
-    sampleMeta: "Access audit log unavailable",
-    sampleBadge: "Unverified",
-    cta: "See Biometric Consent",
-    tabId: "bio",
-    icon: Bell,
-  },
-  {
-    id: "prescriptions",
-    number: "03",
-    title: "Unverified Prescriptions",
-    description: "Paper prescriptions get misplaced or misread, risking dosage errors.",
-    sampleTitle: "Amoxicillin Clavulanate",
-    sampleMeta: "500mg / 125mg · Handwritten slip",
-    sampleBadge: "Unclear",
-    cta: "See Smart Prescription & OCR",
-    tabId: "nlp",
-    icon: Layers,
-  },
-  {
-    id: "testing",
-    number: "04",
-    title: "Redundant Testing",
-    description: "Patients repeatedly pay for duplicate labs when prior scans cannot transfer.",
-    sampleTitle: "Repeat Lumbar MRI",
-    sampleMeta: "Prior scan unretrievable across sites",
-    sampleBadge: "$320.00",
-    cta: "See Clinical Analytics",
-    tabId: "ana",
-    icon: Receipt,
-  },
-  {
-    id: "providers",
-    number: "05",
-    title: "Scattered Providers",
-    description: "Patients struggle to find credentialed specialists across fragmented directories.",
-    sampleTitle: "Dr. Karim Mansour",
-    sampleMeta: "Cardiologist · Unlinked Registry",
-    sampleBadge: "Unsynced",
-    cta: "See Verified Ecosystem",
-    tabId: "eco",
-    icon: Search,
-  },
-];
-
 const CHALLENGE_CARD_SURFACE =
   "dark:bg-[#081633] dark:border-[#18335e] dark:hover:border-[#34d8e1]/60 dark:shadow-[0_10px_30px_-10px_rgba(7,139,222,0.2)]";
 const CHALLENGE_OVERLAY_SURFACE =
@@ -250,8 +42,43 @@ const CHALLENGE_INNER_TILE =
   "border-slate-200/80 dark:border-[#1c3b6e] bg-white dark:bg-[#0d2247]/95 shadow-[0_2px_8px_rgba(2,48,125,0.04)] dark:shadow-[0_4px_14px_rgba(1,9,30,0.45)] hover:border-[#078bde]/40 dark:hover:border-[#34d8e1]/50";
 
 export function ChallengesSection() {
+  const { dict, isRtl } = useLanguage();
+  const t = dict.landing.challenges;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const mobileChallenges = [
+    {
+      id: "history",
+      tabId: "record",
+      icon: FileText,
+      ...t.cards.history,
+    },
+    {
+      id: "privacy",
+      tabId: "bio",
+      icon: Bell,
+      ...t.cards.privacy,
+    },
+    {
+      id: "prescriptions",
+      tabId: "nlp",
+      icon: Layers,
+      ...t.cards.prescriptions,
+    },
+    {
+      id: "testing",
+      tabId: "ana",
+      icon: Receipt,
+      ...t.cards.testing,
+    },
+    {
+      id: "providers",
+      tabId: "eco",
+      icon: Search,
+      ...t.cards.providers,
+    },
+  ] as const;
 
   const handleCarouselScroll = () => {
     const el = scrollContainerRef.current;
@@ -259,12 +86,15 @@ export function ChallengesSection() {
     const cards = el.querySelectorAll<HTMLElement>("[data-challenge-card]");
     if (cards.length === 0) return;
 
-    const elLeft = el.getBoundingClientRect().left;
+    const elRect = el.getBoundingClientRect();
     let closestIdx = 0;
     let minDistance = Number.POSITIVE_INFINITY;
 
     cards.forEach((card, idx) => {
-      const distance = Math.abs(card.getBoundingClientRect().left - elLeft - 16);
+      const cardRect = card.getBoundingClientRect();
+      const distance = isRtl
+        ? Math.abs(cardRect.right - (elRect.right - 16))
+        : Math.abs(cardRect.left - (elRect.left + 16));
       if (distance < minDistance) {
         minDistance = distance;
         closestIdx = idx;
@@ -279,12 +109,16 @@ export function ChallengesSection() {
   const scrollToCard = (index: number) => {
     const el = scrollContainerRef.current;
     if (!el) return;
-    const clamped = Math.max(0, Math.min(MOBILE_CHALLENGES.length - 1, index));
+    const clamped = Math.max(0, Math.min(mobileChallenges.length - 1, index));
     const targetCard = el.querySelectorAll<HTMLElement>("[data-challenge-card]")[clamped];
     if (targetCard) {
-      const delta = targetCard.getBoundingClientRect().left - el.getBoundingClientRect().left - 16;
-      el.scrollTo({
-        left: Math.max(0, el.scrollLeft + delta),
+      const elRect = el.getBoundingClientRect();
+      const cardRect = targetCard.getBoundingClientRect();
+      const delta = isRtl
+        ? cardRect.right - (elRect.right - 16)
+        : cardRect.left - (elRect.left + 16);
+      el.scrollBy({
+        left: delta,
         behavior: "smooth",
       });
       setActiveIndex(clamped);
@@ -302,11 +136,11 @@ export function ChallengesSection() {
         {/* Centered Section Header */}
         <div className="text-center max-w-[760px] mx-auto mb-5 sm:mb-16 flex flex-col items-center">
           <h2 className="font-sans font-bold text-[24px] sm:text-[40px] lg:text-[46px] leading-[1.2] text-[#01091e] dark:text-[#f0f7ff] tracking-tight">
-            Healthcare Data Is Scattered.{" "}
-            <span className="text-[#078bde] dark:text-[#34d8e1]">PulseID Brings It Together.</span>
+            {t.titleBeforeHighlight}
+            <span className="text-[#078bde] dark:text-[#34d8e1]">{t.titleHighlight}</span>
           </h2>
           <p className="mt-2 sm:mt-4 text-[13px] sm:text-[16px] text-[#41474f] dark:text-[#a8c5db] leading-relaxed max-w-[620px]">
-            Today&apos;s healthcare landscape forces patients and doctors to navigate five major systemic roadblocks.
+            {t.subtitle}
           </p>
         </div>
 
@@ -317,7 +151,7 @@ export function ChallengesSection() {
             onScroll={handleCarouselScroll}
             className="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth -mx-4 px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {MOBILE_CHALLENGES.map((item) => {
+            {mobileChallenges.map((item) => {
               const IconComp = item.icon;
               return (
                 <article
@@ -332,7 +166,7 @@ export function ChallengesSection() {
                         <IconComp className="size-4" />
                       </div>
                       <span className="text-[11px] font-bold tracking-wide text-[#078bde] dark:text-[#34d8e1] bg-[#f0f7ff] dark:bg-[#0d2247] border border-[#dbeafe] dark:border-[#1c3b6e] px-2 py-0.5 rounded-full">
-                        {item.number} / 05
+                        <LtrText>{item.number} / 05</LtrText>
                       </span>
                     </div>
 
@@ -341,7 +175,7 @@ export function ChallengesSection() {
                       {item.title}
                     </h3>
                     <p className="mt-1 text-[12px] text-[#41474f] dark:text-[#a8c5db] leading-[1.45] line-clamp-2">
-                      {item.description}
+                      {item.mobileDescription}
                     </p>
                   </div>
 
@@ -367,7 +201,7 @@ export function ChallengesSection() {
                       className="inline-flex items-center text-[12px] font-bold text-[#078bde] dark:text-[#34d8e1] hover:text-[#02307d] dark:hover:text-[#7cc1f3] transition-colors"
                     >
                       <span>{item.cta}</span>
-                      <ArrowRight className="ml-1 size-3.5" />
+                      <ArrowRight className="ms-1 size-3.5 rtl:rotate-180" />
                     </Link>
                   </div>
                 </article>
@@ -377,8 +211,8 @@ export function ChallengesSection() {
 
           {/* Mobile Controls & Progress Indicators */}
           <div className="mt-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Healthcare challenges slides">
-              {MOBILE_CHALLENGES.map((item, idx) => {
+            <div className="flex items-center gap-1.5" role="tablist" aria-label={t.carouselAria}>
+              {mobileChallenges.map((item, idx) => {
                 const isActive = idx === activeIndex;
                 return (
                   <button
@@ -386,7 +220,7 @@ export function ChallengesSection() {
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    aria-label={`View ${item.title}`}
+                    aria-label={interpolate(t.viewSlideAria, { title: item.title })}
                     onClick={() => scrollToCard(idx)}
                     className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                       isActive
@@ -403,19 +237,19 @@ export function ChallengesSection() {
                 type="button"
                 onClick={() => scrollToCard(activeIndex - 1)}
                 disabled={activeIndex === 0}
-                aria-label="Previous challenge"
+                aria-label={t.prevChallengeAria}
                 className="size-7 rounded-full border border-slate-200 dark:border-[#18335e] bg-white dark:bg-[#081633] text-[#02307d] dark:text-[#7cc1f3] disabled:opacity-40 flex items-center justify-center cursor-pointer"
               >
-                <ChevronLeft className="size-3.5" />
+                <ChevronLeft className="size-3.5 rtl:rotate-180" />
               </button>
               <button
                 type="button"
                 onClick={() => scrollToCard(activeIndex + 1)}
-                disabled={activeIndex === MOBILE_CHALLENGES.length - 1}
-                aria-label="Next challenge"
+                disabled={activeIndex === mobileChallenges.length - 1}
+                aria-label={t.nextChallengeAria}
                 className="size-7 rounded-full border border-slate-200 dark:border-[#18335e] bg-white dark:bg-[#081633] text-[#02307d] dark:text-[#7cc1f3] disabled:opacity-40 flex items-center justify-center cursor-pointer"
               >
-                <ChevronRight className="size-3.5" />
+                <ChevronRight className="size-3.5 rtl:rotate-180" />
               </button>
             </div>
           </div>
@@ -425,27 +259,27 @@ export function ChallengesSection() {
         <BentoGrid className="hidden md:grid">
           {/* Card 1: Fragmented Medical History (1 Column, Horizontal Marquee) */}
           <BentoCard
-            name="Fragmented Medical History"
+            name={t.cards.history.title}
             Icon={FileText}
-            description="Disconnected clinics, paper files, and delayed handoffs leave doctors without critical history."
+            description={t.cards.history.desktopDescription}
             className={`col-span-1 lg:col-span-1 ${CHALLENGE_CARD_SURFACE}`}
             overlayClassName={CHALLENGE_OVERLAY_SURFACE}
             href="#solutions"
-            cta="See Pulse Record"
+            cta={t.cards.history.cta}
             onCtaClick={() => selectSolutionTab("record")}
             background={
               <Marquee
                 pauseOnHover
                 className="absolute top-3 sm:top-6 inset-x-0 [mask-image:linear-gradient(to_top,transparent_32%,#000_100%)] sm:[mask-image:linear-gradient(to_top,transparent_28%,#000_100%)] [--duration:20s]"
               >
-                {MEDICAL_FILES.map((f, idx) => (
+                {t.medicalFiles.map((f, idx) => (
                   <figure
                     key={idx}
                     className={`relative w-32 sm:w-40 cursor-pointer overflow-hidden rounded-xl border p-2.5 sm:p-3.5 transform-gpu blur-[0.8px] group-hover:blur-none hover:!blur-none transition-all duration-300 ease-out ${CHALLENGE_INNER_TILE}`}
                   >
                     <div className="flex flex-row items-center gap-1.5 sm:gap-2">
                       <FileText className="size-3.5 sm:size-4 text-[#078bde] dark:text-[#34d8e1] shrink-0" />
-                      <figcaption className="text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-[#f0f7ff] truncate">
+                      <figcaption dir="ltr" className="text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-[#f0f7ff] truncate">
                         {f.name}
                       </figcaption>
                     </div>
@@ -460,19 +294,19 @@ export function ChallengesSection() {
 
           {/* Card 2: Limited Privacy & Consent (2 Columns on lg & md, Magic UI AnimatedList) */}
           <BentoCard
-            name="Limited Privacy & Consent"
+            name={t.cards.privacy.title}
             Icon={Bell}
-            description="Patients lack visibility or auditable control over which clinics, third parties, or staff access and retain their sensitive diagnoses."
+            description={t.cards.privacy.desktopDescription}
             className={`col-span-1 md:col-span-2 lg:col-span-2 ${CHALLENGE_CARD_SURFACE}`}
             overlayClassName={CHALLENGE_OVERLAY_SURFACE}
             href="#solutions"
-            cta="See Biometric Consent"
+            cta={t.cards.privacy.cta}
             onCtaClick={() => selectSolutionTab("bio")}
             background={
-              <div className="absolute top-3 sm:top-4 left-3.5 right-3.5 sm:left-5 sm:right-5 h-[118px] sm:h-[225px] overflow-hidden [mask-image:linear-gradient(to_top,transparent_18%,#000_100%)] sm:[mask-image:linear-gradient(to_top,transparent_15%,#000_100%)]">
+              <div className="absolute top-3 sm:top-4 inset-x-3.5 sm:inset-x-5 h-[118px] sm:h-[225px] overflow-hidden [mask-image:linear-gradient(to_top,transparent_18%,#000_100%)] sm:[mask-image:linear-gradient(to_top,transparent_15%,#000_100%)]">
                 <AnimatedList delay={2000} initialCount={2} maxItems={4} className="w-full gap-2 sm:gap-2.5">
-                  {PRIVACY_EVENTS.map((item, idx) => {
-                    const ItemIcon = item.icon;
+                  {t.privacyEvents.map((item, idx) => {
+                    const ItemIcon = PRIVACY_ICONS[idx % PRIVACY_ICONS.length];
                     return (
                       <figure
                         key={idx}
@@ -504,13 +338,13 @@ export function ChallengesSection() {
 
           {/* Card 3: Unverified Prescriptions (1 Column, Vertical Scrolling Marquee) */}
           <BentoCard
-            name="Unverified Prescriptions"
+            name={t.cards.prescriptions.title}
             Icon={Layers}
-            description="Paper prescriptions get misplaced or misread, risking dosage errors and delays."
+            description={t.cards.prescriptions.desktopDescription}
             className={`col-span-1 lg:col-span-1 ${CHALLENGE_CARD_SURFACE}`}
             overlayClassName={CHALLENGE_OVERLAY_SURFACE}
             href="#solutions"
-            cta="See Smart Prescription & OCR"
+            cta={t.cards.prescriptions.cta}
             onCtaClick={() => selectSolutionTab("nlp")}
             background={
               <Marquee
@@ -518,20 +352,20 @@ export function ChallengesSection() {
                 pauseOnHover
                 className="absolute top-2.5 sm:top-3 inset-x-3 sm:inset-x-4 h-[120px] sm:h-[230px] [mask-image:linear-gradient(to_top,transparent_20%,#000_100%)] sm:[mask-image:linear-gradient(to_top,transparent_18%,#000_100%)] [--duration:16s] [--gap:0.5rem] sm:[--gap:0.625rem]"
               >
-                {PRESCRIPTIONS.map((rx, idx) => (
+                {t.prescriptions.map((rx, idx) => (
                   <div
                     key={idx}
                     className={`rounded-xl border p-2.5 sm:p-3 transition-colors cursor-pointer ${CHALLENGE_INNER_TILE}`}
                   >
                     <div className="flex justify-between items-center text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-[#f0f7ff]">
-                      <span className="truncate">{rx.name}</span>
-                      <span className="text-[10px] sm:text-[10.5px] font-medium text-slate-500 dark:text-[#a8c5db] shrink-0 ml-1">
+                      <span dir="ltr" className="truncate">{rx.name}</span>
+                      <span dir="ltr" className="text-[10px] sm:text-[10.5px] font-medium text-slate-500 dark:text-[#a8c5db] shrink-0 ms-1">
                         {rx.dose}
                       </span>
                     </div>
                     <div className="mt-0.5 sm:mt-1 flex justify-between items-center text-[10px] sm:text-[11px] text-slate-500 dark:text-[#8eb2cf]">
                       <span className="truncate">{rx.clinic}</span>
-                      <span className="text-[#078bde] dark:text-[#34d8e1] font-medium shrink-0 ml-1">
+                      <span className="text-[#078bde] dark:text-[#34d8e1] font-medium shrink-0 ms-1">
                         {rx.detail}
                       </span>
                     </div>
@@ -543,31 +377,31 @@ export function ChallengesSection() {
 
           {/* Card 4: Redundant Testing (1 Column, Magic UI AnimatedList) */}
           <BentoCard
-            name="Redundant Testing"
+            name={t.cards.testing.title}
             Icon={Receipt}
-            description="Patients repeatedly pay for duplicate labs and scans when prior records cannot transfer."
+            description={t.cards.testing.desktopDescription}
             className={`col-span-1 lg:col-span-1 ${CHALLENGE_CARD_SURFACE}`}
             overlayClassName={CHALLENGE_OVERLAY_SURFACE}
             href="#solutions"
-            cta="See Clinical Analytics"
+            cta={t.cards.testing.cta}
             onCtaClick={() => selectSolutionTab("ana")}
             background={
-              <div className="absolute top-3 sm:top-4 left-3 sm:left-4 right-3 sm:right-4 h-[118px] sm:h-[225px] overflow-hidden [mask-image:linear-gradient(to_top,transparent_20%,#000_100%)] sm:[mask-image:linear-gradient(to_top,transparent_18%,#000_100%)]">
+              <div className="absolute top-3 sm:top-4 inset-x-3 sm:inset-x-4 h-[118px] sm:h-[225px] overflow-hidden [mask-image:linear-gradient(to_top,transparent_20%,#000_100%)] sm:[mask-image:linear-gradient(to_top,transparent_18%,#000_100%)]">
                 <AnimatedList delay={2400} initialCount={2} maxItems={3} className="w-full gap-2 sm:gap-2.5">
-                  {REPEAT_TESTS.map((item, idx) => (
+                  {t.repeatTests.map((item, idx) => (
                     <div
                       key={idx}
                       className={`w-full rounded-xl border p-2.5 sm:p-3 transition-all cursor-pointer ${CHALLENGE_INNER_TILE}`}
                     >
                       <div className="flex justify-between items-center text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-[#f0f7ff]">
                         <span className="truncate">{item.test}</span>
-                        <span className="text-[#02307d] dark:text-[#34d8e1] font-bold shrink-0 ml-2">
+                        <span dir="ltr" className="text-[#02307d] dark:text-[#34d8e1] font-bold shrink-0 ms-2">
                           {item.cost}
                         </span>
                       </div>
                       <div className="mt-0.5 sm:mt-1 flex justify-between items-center text-[10px] sm:text-[11px] text-slate-500 dark:text-[#a8c5db]">
                         <span className="truncate">{item.note}</span>
-                        <span className="text-[9.5px] sm:text-[10px] text-slate-400 dark:text-[#8eb2cf] shrink-0 ml-1">
+                        <span className="text-[9.5px] sm:text-[10px] text-slate-400 dark:text-[#8eb2cf] shrink-0 ms-1">
                           {item.time}
                         </span>
                       </div>
@@ -580,13 +414,13 @@ export function ChallengesSection() {
 
           {/* Card 5: Scattered Providers (1 Column, Horizontal Reverse Marquee) */}
           <BentoCard
-            name="Scattered Providers"
+            name={t.cards.providers.title}
             Icon={Search}
-            description="Patients struggle to find credentialed specialists across fragmented regional registries."
+            description={t.cards.providers.desktopDescription}
             className={`col-span-1 md:col-span-2 lg:col-span-1 ${CHALLENGE_CARD_SURFACE}`}
             overlayClassName={CHALLENGE_OVERLAY_SURFACE}
             href="#solutions"
-            cta="See Verified Ecosystem"
+            cta={t.cards.providers.cta}
             onCtaClick={() => selectSolutionTab("eco")}
             background={
               <Marquee
@@ -594,7 +428,7 @@ export function ChallengesSection() {
                 pauseOnHover
                 className="absolute top-3.5 sm:top-8 inset-x-0 [mask-image:linear-gradient(to_top,transparent_28%,#000_100%)] sm:[mask-image:linear-gradient(to_top,transparent_24%,#000_100%)] [--duration:18s]"
               >
-                {PROVIDERS.map((doc, idx) => (
+                {t.providers.map((doc, idx) => (
                   <div
                     key={idx}
                     className={`w-48 sm:w-56 flex items-center gap-2.5 sm:gap-3 rounded-xl border p-2.5 sm:p-3.5 transition-colors cursor-pointer shrink-0 ${CHALLENGE_INNER_TILE}`}

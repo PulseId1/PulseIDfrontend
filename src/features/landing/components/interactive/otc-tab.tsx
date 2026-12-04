@@ -3,80 +3,17 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
 import { AlertTriangleIcon, CheckIcon, PillIcon } from "./icons";
-
-interface OtcProduct {
-  id: string;
-  name: string;
-  active: string;
-  dosage: string;
-  category: string;
-  safetyStatus: "safe" | "caution";
-  safetyTitle: string;
-  safetyDetail: string;
-  guidance: string;
-}
-
-const OTC_CATALOG: readonly OtcProduct[] = [
-  {
-    id: "paracetamol",
-    name: "Paracetamol 500 mg",
-    active: "Acetaminophen 500 mg tablets",
-    dosage: "500 mg · Up to 3x daily",
-    category: "Pain & Fever",
-    safetyStatus: "safe",
-    safetyTitle: "Safe for Patient Profile",
-    safetyDetail:
-      "No allergy or NSAID cross-sensitivity detected. Compatible with active Warfarin (within standard max daily dose) and bronchial asthma.",
-    guidance:
-      "Up to 3 times daily as needed for 3 days. Do not combine with other paracetamol-containing products.",
-  },
-  {
-    id: "ibuprofen",
-    name: "Ibuprofen 400 mg",
-    active: "Ibuprofen (NSAID) 400 mg film-coated",
-    dosage: "400 mg · Every 8 hours",
-    category: "Anti-inflammatory",
-    safetyStatus: "caution",
-    safetyTitle: "Contraindication & Allergy Flag",
-    safetyDetail:
-      "Patient record shows Aspirin/NSAID sensitivity and active Warfarin therapy. High risk of bronchospasm and GI bleeding. Recommend Paracetamol instead.",
-    guidance:
-      "Pharmacist override blocked without prescriber review due to documented NSAID allergy.",
-  },
-  {
-    id: "cetirizine",
-    name: "Cetirizine 10 mg",
-    active: "Cetirizine dihydrochloride 10 mg",
-    dosage: "10 mg · Once daily",
-    category: "Allergy Relief",
-    safetyStatus: "safe",
-    safetyTitle: "Compatible · Low Sedation",
-    safetyDetail:
-      "Cleared against patient asthma maintenance (Symbicort) and chronic medication history with zero drug-drug interactions.",
-    guidance:
-      "Take 1 tablet once daily in the evening. Monitor mild drowsiness.",
-  },
-  {
-    id: "omeprazole",
-    name: "Omeprazole 20 mg",
-    active: "Omeprazole gastro-resistant capsules",
-    dosage: "20 mg · Before breakfast",
-    category: "Digestive Care",
-    safetyStatus: "caution",
-    safetyTitle: "Moderate Interaction Notice",
-    safetyDetail:
-      "May modestly elevate INR when co-administered with Warfarin. Counsel patient to maintain regular INR monitoring if used > 7 days.",
-    guidance:
-      "Take 1 capsule 30 minutes before morning meal for up to 14 days.",
-  },
-];
+import { useLanguage } from "@/lib/i18n/language-context";
+import { LtrText } from "@/components/ui/ltr-text";
 
 export function OtcTab() {
+  const { dict } = useLanguage();
+  const t = dict.landing.features.otc;
   const [selectedId, setSelectedId] = useState<string>("paracetamol");
   const [dispenseLogged, setDispenseLogged] = useState(false);
 
   const selected =
-    OTC_CATALOG.find((item) => item.id === selectedId) ?? OTC_CATALOG[0];
+    t.products.find((item) => item.id === selectedId) ?? t.products[0];
 
   const handleSelect = (id: string) => {
     setSelectedId(id);
@@ -86,35 +23,35 @@ export function OtcTab() {
   return (
     <div className="w-full">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
-        {/* Left: OTC Medication Selector */}
+        {/* Start: OTC Medication Selector */}
         <div className="lg:col-span-5 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-[18px] p-4 sm:p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div>
               <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#078bde] block">
-                OTC DISPENSING ENTRY
+                {t.eyebrow}
               </span>
               <h3 className="font-sans font-bold text-[17px] text-[#02307d] dark:text-[#fbfeff] mt-0.5">
-                Over-the-Counter Screening
+                {t.title}
               </h3>
             </div>
-            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 dark:bg-[#078bde]/15 text-[#078bde] dark:text-[#7cc1f3] border border-[#078bde]/20">
-              4 Sample OTCs
+            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 dark:bg-[#078bde]/15 text-[#078bde] dark:text-[#7cc1f3] border border-[#078bde]/20 shrink-0">
+              {t.sampleCount}
             </span>
           </div>
 
           <p className="text-[12px] text-slate-500 dark:text-[#bacfd7]">
-            Select an OTC product to verify allergies, active prescriptions, and safe dosing guidance before dispensing.
+            {t.subtitle}
           </p>
 
           <div className="space-y-2">
-            {OTC_CATALOG.map((item) => {
+            {t.products.map((item) => {
               const isSelected = item.id === selected.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => handleSelect(item.id)}
-                  className={`w-full p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                  className={`w-full p-3 rounded-xl border text-start transition-all cursor-pointer flex items-center justify-between gap-3 ${
                     isSelected
                       ? "bg-blue-50/80 dark:bg-[#2b2b2b] border-[#078bde] ring-1 ring-[#078bde]/30 shadow-sm"
                       : "bg-[#f8fbfe] dark:bg-[#2b2b2b]/60 border-slate-200 dark:border-[#292b2f] hover:border-[#078bde]/40"
@@ -126,7 +63,7 @@ export function OtcTab() {
                     </div>
                     <div className="min-w-0">
                       <span className="font-bold text-[13.5px] text-[#02307d] dark:text-[#fbfeff] block truncate">
-                        {item.name}
+                        <LtrText>{item.name}</LtrText>
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-[#bacfd7] block truncate">
                         {item.category} &middot; {item.dosage}
@@ -140,7 +77,7 @@ export function OtcTab() {
                         : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60"
                     }`}
                   >
-                    {item.safetyStatus === "safe" ? "Cleared" : "Alert"}
+                    {item.safetyStatus === "safe" ? t.clearedBadge : t.alertBadge}
                   </span>
                 </button>
               );
@@ -148,7 +85,7 @@ export function OtcTab() {
           </div>
         </div>
 
-        {/* Right: Clinical Safety & Record Logging Panel */}
+        {/* End: Clinical Safety & Record Logging Panel */}
         <motion.div
           key={selected.id}
           initial={{ opacity: 0, y: 8 }}
@@ -156,10 +93,10 @@ export function OtcTab() {
           transition={{ duration: 0.25 }}
           className="lg:col-span-7 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-[18px] overflow-hidden shadow-sm"
         >
-          <div className="bg-[#02307d] text-white px-5 py-3 flex items-center justify-between text-[13px] font-bold">
-            <span>PulseID OTC Safety Console</span>
+          <div className="bg-[#02307d] text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-[13px] font-bold">
+            <span>{t.consoleHeader}</span>
             <span className="text-cyan-300 font-mono text-[12px]">
-              Patient: Sara M. &middot; Verified
+              {t.patientTag}
             </span>
           </div>
 
@@ -167,7 +104,7 @@ export function OtcTab() {
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#292b2f]">
               <div>
                 <h4 className="font-bold text-[17px] text-[#02307d] dark:text-[#fbfeff]">
-                  {selected.name}
+                  <LtrText>{selected.name}</LtrText>
                 </h4>
                 <p className="text-[12.5px] text-slate-500 dark:text-[#bacfd7]">
                   {selected.active}
@@ -214,7 +151,7 @@ export function OtcTab() {
             {/* Patient Instructions & Logging */}
             <div className="p-3.5 bg-[#f8fbfe] dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] rounded-xl space-y-1">
               <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#078bde] block">
-                PHARMACIST COUNSELING GUIDANCE
+                {t.counselingLabel}
               </span>
               <p className="text-[12.5px] text-slate-700 dark:text-[#bacfd7] leading-relaxed">
                 {selected.guidance}
@@ -236,16 +173,16 @@ export function OtcTab() {
                 {dispenseLogged ? (
                   <>
                     <CheckIcon className="size-3.5" />
-                    <span>Logged to Patient PulseID Timeline</span>
+                    <span>{t.loggedSuccess}</span>
                   </>
                 ) : selected.safetyStatus === "safe" ? (
-                  "Approve & Log OTC Dispense"
+                  t.approveLogBtn
                 ) : (
-                  "Document Clinical Override Review"
+                  t.overrideBtn
                 )}
               </button>
               <span className="text-[11.5px] text-slate-400 dark:text-[#bacfd7]/70">
-                Synced with Patient &amp; Doctor Records
+                {t.syncNote}
               </span>
             </div>
           </div>

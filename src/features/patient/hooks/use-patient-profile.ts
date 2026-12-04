@@ -7,12 +7,17 @@ import { EmergencyContactService } from "@/lib/api/emergency-contact-service";
 import { UIPatientProfile, EmergencyContactDTO } from "@/lib/api/patient-types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
+import { formatDate } from "@/lib/i18n/formatters";
+import type { Language } from "@/lib/i18n/types";
 
-export function formatDateOfBirth(dateStr?: string | null): string {
+export function formatDateOfBirth(
+  dateStr?: string | null,
+  language: Language = "en"
+): string {
   if (!dateStr) return "Not recorded";
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return dateStr;
-  return d.toLocaleDateString("en-GB", {
+  return formatDate(d, language, {
     day: "numeric",
     month: "long",
     year: "numeric",

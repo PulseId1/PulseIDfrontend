@@ -4,8 +4,12 @@ import React from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function CtaBannerSection() {
+  const { dict } = useLanguage();
+  const t = dict.landing.ctaBanner;
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 30 }}
@@ -23,7 +27,7 @@ export function CtaBannerSection() {
           <div className="absolute inset-0 pointer-events-none">
             <Image
               src="/assets/landing-new/919756ef14979bdc91d98fcad893ba0a72d00b30.png"
-              alt="Global Healthcare Connectivity"
+              alt={t.imageAlt}
               fill
               unoptimized
               loading="eager"
@@ -35,15 +39,15 @@ export function CtaBannerSection() {
 
           {/* Heading matching Figma 665:3868 */}
           <div className="relative z-10 max-w-[1020px]">
-            <h2 className="font-sans font-bold text-[40px] sm:text-[56px] lg:text-[72px] leading-[1.1] text-white tracking-[-2px] sm:tracking-[-2.88px]">
-              Your Health Data. Your Control. Your PulseID.
+            <h2 className="font-sans font-bold text-[40px] sm:text-[56px] lg:text-[72px] leading-[1.15] text-white tracking-[-2px] sm:tracking-[-2.88px]">
+              {t.heading}
             </h2>
           </div>
 
           {/* Pill Action Button matching Figma 665:3869 */}
           <div className="relative z-10 pt-8">
             <InteractiveHoverButton
-              text="Get Started Today"
+              text={t.buttonText}
               href="/auth/role"
               variant="white"
               className="px-[36px] sm:px-[50px] py-[16px] sm:py-[18px] text-[16px] sm:text-[18px] rounded-full border-white text-white shadow-2xl backdrop-blur-md"

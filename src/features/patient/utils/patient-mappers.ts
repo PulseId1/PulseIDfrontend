@@ -1,5 +1,7 @@
 import { UIPatientProfile } from "@/lib/api/patient-types";
 import { PatientIdentity } from "../types/patient-card-types";
+import { getLocalizedName } from "@/lib/i18n/formatters";
+import type { Language } from "@/lib/i18n/types";
 
 export const BLOOD_TYPE_LABELS: Readonly<Record<number, string>> = {
   1: "Blood O+",
@@ -61,14 +63,21 @@ export function resolveBloodTypeLabel(
  */
 export function mapProfileToPatientIdentity(
   profile?: UIPatientProfile | null,
-  isDemo = false
+  isDemo = false,
+  language: Language = "en"
 ): PatientIdentity {
-  const defaultName = isDemo ? "Ahmed Hassan" : "Patient Account";
   const defaultId = isDemo ? "PID-8924-EGY" : "Unassigned";
 
   return {
     id: profile?.id || defaultId,
-    name: profile?.nameEn || profile?.nameAr || profile?.userName || defaultName,
+    name: getLocalizedName(
+      {
+        nameEn: profile?.nameEn || profile?.userName,
+        nameAr: profile?.nameAr,
+      },
+      language,
+      isDemo ? "Ahmed Hassan" : ""
+    ),
     birthDate: profile?.birthDate || (isDemo ? "1992-09-14" : null),
     bloodType: resolveBloodTypeLabel(profile?.bloodTypeId, null, isDemo),
     bloodTypeId: profile?.bloodTypeId ?? (isDemo ? 1 : 0),

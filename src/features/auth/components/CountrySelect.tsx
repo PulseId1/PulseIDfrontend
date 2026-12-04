@@ -3,8 +3,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import { CountryItem } from "../types/auth";
 import { SUPPORTED_COUNTRIES } from "../utils/countries";
-import { useAuth } from "../context/AuthContext";
 import { CountryFlag } from "./CountryFlag";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface CountrySelectProps {
   selectedCountry: CountryItem;
@@ -19,7 +19,8 @@ export function CountrySelect({
 }: CountrySelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const { language } = useAuth();
+  const { language, dict } = useLanguage();
+  const t = dict.auth.countrySelect;
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -60,7 +61,7 @@ export function CountrySelect({
         onClick={() => setIsOpen((prev) => !prev)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-label="Select Country Calling Code"
+        aria-label={t.ariaLabel}
         className="h-8 px-2 bg-slate-50 dark:bg-[#3f4042] border border-slate-200 dark:border-[#292b2f] hover:border-slate-300 dark:hover:border-[#078bde]/50 rounded-lg flex items-center gap-1.5 text-xs text-slate-800 dark:text-[#fbfeff] transition-all cursor-pointer disabled:opacity-50"
       >
         <CountryFlag code={selectedCountry.code} className="w-5 h-3.5" />
@@ -81,7 +82,7 @@ export function CountrySelect({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={
-                language === "ar" ? "ابحث عن الدولة..." : "Search country..."
+                t.searchPlaceholder
               }
               className="w-full h-8 px-2.5 bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] rounded-lg text-xs text-slate-900 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#0080DF]"
             />
@@ -90,7 +91,7 @@ export function CountrySelect({
           <div className="max-h-52 overflow-y-auto py-1">
             {filtered.length === 0 ? (
               <div className="px-3 py-2 text-xs text-slate-400 dark:text-[#8b8b8b] text-center">
-                {language === "ar" ? "لا توجد نتائج" : "No countries found"}
+                {t.noResults}
               </div>
             ) : (
               filtered.map((country) => {

@@ -1,5 +1,6 @@
 import React from "react";
 import { RoleGuard } from "@/components/auth/role-guard";
+import { DoctorLocalizationBridge } from "@/features/doctor/components/doctor-localization-bridge";
 
 export const metadata = {
   title: "PulseID Doctor Portal — Clinical Consultations & Patient Care",
@@ -11,5 +12,9 @@ export default function DoctorLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <RoleGuard allowedRoles={["doctor"]}>{children}</RoleGuard>;
+  return (
+    <RoleGuard allowedRoles={["doctor"]}>
+      <DoctorLocalizationBridge>{children}</DoctorLocalizationBridge>
+    </RoleGuard>
+  );
 }

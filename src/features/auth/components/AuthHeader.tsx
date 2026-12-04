@@ -5,11 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PulseLogo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { useAuth } from "../context/AuthContext";
+import { LanguageToggle } from "@/components/ui/language-toggle";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function AuthHeader() {
   const pathname = usePathname();
-  const { language, toggleLanguage, t } = useAuth();
+  const { dict } = useLanguage();
+  const progress = dict.auth.progress;
 
   const isRoleStep = pathname.includes("/auth/role") || pathname === "/auth";
   const isDetailsStep =
@@ -23,14 +25,14 @@ export function AuthHeader() {
         <Link
           href="/"
           className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0080DF] rounded-lg p-1 transition-opacity hover:opacity-90"
-          title="Return to PulseID home"
+          title={progress.returnHomeTitle}
         >
           <PulseLogo size="md" theme="dark" />
         </Link>
 
         {/* Step Indicator Progress Bar (Hidden on narrow mobile, visible on sm+) */}
         <nav
-          aria-label="Authentication progress"
+          aria-label={progress.ariaLabel}
           className="hidden sm:flex items-center gap-2 text-xs font-medium"
         >
           {/* Step 1: Role */}
@@ -50,7 +52,7 @@ export function AuthHeader() {
             >
               {currentStepNumber > 1 ? "✓" : "1"}
             </span>
-            <span>{t.steps.role}</span>
+            <span>{progress.role}</span>
           </div>
 
           <div
@@ -76,7 +78,7 @@ export function AuthHeader() {
             >
               {currentStepNumber > 2 ? "✓" : "2"}
             </span>
-            <span>{t.steps.details}</span>
+            <span>{progress.details}</span>
           </div>
 
           <div
@@ -100,22 +102,14 @@ export function AuthHeader() {
             >
               3
             </span>
-            <span>{t.steps.verify}</span>
+            <span>{progress.verify}</span>
           </div>
         </nav>
 
-        {/* Right side: Theme Toggle & Language Switcher */}
+        {/* End side: Theme Toggle & Language Switcher */}
         <div className="flex items-center gap-2.5">
           <ThemeToggle variant="surface" />
-          <button
-            type="button"
-            onClick={toggleLanguage}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#292b2f] bg-slate-50 dark:bg-[#3f4042] text-xs font-semibold text-slate-700 dark:text-[#fbfeff] hover:text-[#0080DF] hover:border-[#0080DF]/40 transition-all flex items-center gap-1.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0080DF]"
-            aria-label={`Switch to ${language === "en" ? "Arabic" : "English"}`}
-          >
-            <span>🌐</span>
-            <span>{t.switchLanguage}</span>
-          </button>
+          <LanguageToggle variant="surface" />
         </div>
       </div>
     </header>

@@ -3,6 +3,7 @@
 import React, { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "@/lib/theme/theme-context";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
 
 interface ThemeToggleProps {
@@ -19,6 +20,7 @@ export function ThemeToggle({
   className,
 }: ThemeToggleProps) {
   const { isDark, toggleTheme } = useTheme();
+  const { dict } = useLanguage();
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -34,12 +36,16 @@ export function ThemeToggle({
     pill: "w-full py-2.5 px-4 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 text-white",
   }[variant];
 
+  const ariaLabel = activeDark
+    ? dict.common.theme.switchToLight
+    : dict.common.theme.switchToDark;
+
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={activeDark ? "Switch to light mode" : "Switch to dark mode"}
-      title={activeDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={ariaLabel}
+      title={ariaLabel}
       className={cn(
         "inline-flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#34d8e1]",
         variantClasses,
@@ -54,7 +60,7 @@ export function ThemeToggle({
       )}
       {showLabel && (
         <span className="text-[13px] font-medium whitespace-nowrap">
-          {activeDark ? "Light Mode" : "Dark Mode"}
+          {activeDark ? dict.common.theme.lightLabel : dict.common.theme.darkLabel}
         </span>
       )}
     </button>

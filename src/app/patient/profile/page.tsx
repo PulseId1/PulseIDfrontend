@@ -15,8 +15,10 @@ import {
   AddEmergencyContactModal,
   EditEmergencyContactModal,
 } from "@/features/patient/components/profile";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export default function PatientProfilePage() {
+  const { dict, language } = useLanguage();
   const {
     isDemo,
     profile,
@@ -32,7 +34,7 @@ export default function PatientProfilePage() {
     contactError,
   } = usePatientProfile();
 
-  const patientIdentity = mapProfileToPatientIdentity(profile, isDemo);
+  const patientIdentity = mapProfileToPatientIdentity(profile, isDemo, language);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBFEFF] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] selection:bg-[#0080DF]/30 selection:text-[#0080DF] transition-colors">
@@ -42,12 +44,12 @@ export default function PatientProfilePage() {
       {/* 2. Main Profile Content */}
       <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 flex flex-col gap-6 lg:gap-8">
         {/* Page Introduction matching Figma Node 299:6581 */}
-        <div className="flex flex-col gap-1.5 text-left">
+        <div className="flex flex-col gap-1.5 text-start">
           <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#01091E] dark:text-[#fbfeff] tracking-tight font-heading">
-            Patient Information
+            {dict.patient.messages["Patient Information"]}
           </h1>
           <p className="text-sm sm:text-base text-[#41474F] dark:text-[#bacfd7] leading-normal font-sans">
-            Manage your personal details and emergency contact information securely.
+            {dict.patient.messages["Manage your personal details and emergency contact information securely."]}
           </p>
         </div>
 

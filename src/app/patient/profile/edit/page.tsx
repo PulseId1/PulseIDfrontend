@@ -12,6 +12,8 @@ import { PatientService, EMPTY_PATIENT_PROFILE } from "@/lib/api/patient-service
 import { getScopedStorageKey } from "@/lib/api/client";
 import { UserAddUpdateDTO, UIPatientProfile, BloodTypeDTO } from "@/lib/api/patient-types";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { getLocalizedName } from "@/lib/i18n/formatters";
 
 const emptySubscribe = () => () => {};
 
@@ -20,6 +22,7 @@ function PatientHealthInfoEditContent() {
   const searchParams = useSearchParams();
   const [profile, setProfile] = useState<UIPatientProfile>(EMPTY_PATIENT_PROFILE);
   const { isDemo, userId } = useAuth();
+  const { language, dict } = useLanguage();
   const [bloodTypes, setBloodTypes] = useState<BloodTypeDTO[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -183,10 +186,10 @@ function PatientHealthInfoEditContent() {
             <span className="text-2xl mt-0.5">🔔</span>
             <div className="flex-1">
               <h3 className="font-heading font-bold text-[16px] text-[#02307D] dark:text-[#fbfeff]">
-                Complete Your Profile to Unlock Your Account
+                {dict.patient.messages["Complete Your Profile to Unlock Your Account"]}
               </h3>
               <p className="mt-1 font-sans text-[13px] text-[#41474F] dark:text-[#bacfd7] leading-relaxed">
-                Welcome to PulseID! Before viewing or sharing your health records and accessing the full portal features, please review and save your clinical information below.
+                {dict.patient.messages["Welcome to PulseID! Before viewing or sharing your health records and accessing the full portal features, please review and save your clinical information below."]}
               </p>
             </div>
           </div>
@@ -195,10 +198,10 @@ function PatientHealthInfoEditContent() {
         {/* Page Introduction matching Figma Node 299:5299 */}
         <div className="flex flex-col gap-1.5 text-left">
           <h1 className="text-2xl sm:text-3xl lg:text-[36px] font-bold text-[#01091E] dark:text-[#fbfeff] tracking-tight font-heading">
-            Patient Health Information
+            {dict.patient.messages["Patient Health Information"]}
           </h1>
           <p className="text-sm sm:text-base text-[#41474F] dark:text-[#bacfd7] leading-normal font-sans">
-            Update and manage your medical details easily.
+            {dict.patient.messages["Update and manage your medical details easily."]}
           </p>
         </div>
 
@@ -214,7 +217,7 @@ function PatientHealthInfoEditContent() {
             <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
-            <span>Your health information has been updated and synchronized successfully!</span>
+            <span>{dict.patient.messages["Your health information has been updated and synchronized successfully!"]}</span>
           </div>
         )}
 
@@ -228,7 +231,7 @@ function PatientHealthInfoEditContent() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full">
             {/* Date of Birth */}
             <div className="flex flex-col gap-2">
-              <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">Date of Birth</label>
+              <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Date of Birth"]}</label>
               <div className="relative">
                 <input
                   type="date"
@@ -242,10 +245,10 @@ function PatientHealthInfoEditContent() {
             {/* Blood Type */}
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">Blood Type</label>
+                <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Blood Type"]}</label>
                 {bloodTypes.length === 0 && (
                   <span className="text-[11px] font-medium text-amber-600 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800/60">
-                    Backend reference unseeded
+                    {dict.patient.messages["Backend reference unseeded"]}
                   </span>
                 )}
               </div>
@@ -259,13 +262,13 @@ function PatientHealthInfoEditContent() {
                 className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] focus:border-transparent bg-white dark:bg-[#2b2b2b] font-sans cursor-pointer disabled:bg-slate-50 dark:disabled:bg-[#2b2b2b]/60 disabled:text-slate-400 dark:disabled:text-[#8b8b8b]"
               >
                 {bloodTypes.length === 0 ? (
-                  <option value="">Blood types unavailable from server</option>
+                  <option value="">{dict.patient.messages["Blood types unavailable from server"]}</option>
                 ) : (
                   <>
-                    <option value="">Select blood type</option>
+                    <option value="">{dict.common.referenceData.selectBloodType}</option>
                     {bloodTypes.map((bt) => (
                       <option key={bt.id} value={bt.id}>
-                        {bt.nameEn || `Blood Group #${bt.id}`}
+                        {getLocalizedName(bt, language, `Blood Group #${bt.id}`)}
                       </option>
                     ))}
                   </>
@@ -276,11 +279,11 @@ function PatientHealthInfoEditContent() {
 
           {/* Row 2: Chronic Conditions matching Node 299:5321 */}
           <div className="flex flex-col gap-2.5">
-            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">Chronic Conditions</label>
+            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Chronic Conditions"]}</label>
             <div className="flex items-center gap-3">
               <input
                 type="text"
-                placeholder="Enter a condition"
+                placeholder={dict.patient.messages["Enter a condition"]}
                 value={chronicInput}
                 onChange={(e) => setChronicInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -296,7 +299,7 @@ function PatientHealthInfoEditContent() {
                 onClick={handleAddChronic}
                 className="px-6 py-3 rounded-xl bg-[#EAF2FF] dark:bg-[#078bde]/20 hover:bg-[#D8E7FF] dark:hover:bg-[#078bde]/30 text-[#0080DF] dark:text-[#7cc1f3] text-[14px] font-bold transition-colors cursor-pointer shrink-0"
               >
-                +Add
+                {dict.patient.messages["+Add"]}
               </button>
             </div>
 
@@ -312,7 +315,7 @@ function PatientHealthInfoEditContent() {
                     type="button"
                     onClick={() => handleRemoveChronic(c.id)}
                     className="text-slate-400 dark:text-[#8b8b8b] hover:text-red-500 dark:hover:text-rose-400 font-bold transition-colors cursor-pointer"
-                    aria-label={`Remove ${c.name}`}
+                    aria-label={`${dict.patient.messages.Remove} ${c.name}`}
                   >
                     ✕
                   </button>
@@ -323,11 +326,11 @@ function PatientHealthInfoEditContent() {
 
           {/* Row 3: Allergies matching Node 299:5337 */}
           <div className="flex flex-col gap-2.5">
-            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">Allergies</label>
+            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages.Allergies}</label>
             <div className="flex items-center gap-3">
               <input
                 type="text"
-                placeholder="Enter an allergy"
+                placeholder={dict.patient.messages["Enter an allergy"]}
                 value={allergyInput}
                 onChange={(e) => setAllergyInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -343,7 +346,7 @@ function PatientHealthInfoEditContent() {
                 onClick={handleAddAllergy}
                 className="px-6 py-3 rounded-xl bg-[#EAF2FF] dark:bg-[#078bde]/20 hover:bg-[#D8E7FF] dark:hover:bg-[#078bde]/30 text-[#0080DF] dark:text-[#7cc1f3] text-[14px] font-bold transition-colors cursor-pointer shrink-0"
               >
-                +Add
+                {dict.patient.messages["+Add"]}
               </button>
             </div>
 
@@ -359,7 +362,7 @@ function PatientHealthInfoEditContent() {
                     type="button"
                     onClick={() => handleRemoveAllergy(a.id)}
                     className="text-slate-400 dark:text-[#8b8b8b] hover:text-red-500 dark:hover:text-rose-400 font-bold transition-colors cursor-pointer"
-                    aria-label={`Remove ${a.name}`}
+                    aria-label={`${dict.patient.messages.Remove} ${a.name}`}
                   >
                     ✕
                   </button>
@@ -370,11 +373,11 @@ function PatientHealthInfoEditContent() {
 
           {/* Row 4: Current Medications matching Node 299:5353 */}
           <div className="flex flex-col gap-2.5">
-            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">Current Medications</label>
+            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Current Medications"]}</label>
             <div className="flex items-center gap-3">
               <input
                 type="text"
-                placeholder="Enter a medication"
+                placeholder={dict.patient.messages["Enter a medication"]}
                 value={medicationInput}
                 onChange={(e) => setMedicationInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -390,7 +393,7 @@ function PatientHealthInfoEditContent() {
                 onClick={handleAddMedication}
                 className="px-6 py-3 rounded-xl bg-[#EAF2FF] dark:bg-[#078bde]/20 hover:bg-[#D8E7FF] dark:hover:bg-[#078bde]/30 text-[#0080DF] dark:text-[#7cc1f3] text-[14px] font-bold transition-colors cursor-pointer shrink-0"
               >
-                +Add
+                {dict.patient.messages["+Add"]}
               </button>
             </div>
 
@@ -406,7 +409,7 @@ function PatientHealthInfoEditContent() {
                     type="button"
                     onClick={() => handleRemoveMedication(m.id)}
                     className="text-slate-400 dark:text-[#8b8b8b] hover:text-red-500 dark:hover:text-rose-400 font-bold transition-colors cursor-pointer"
-                    aria-label={`Remove ${m.name}`}
+                    aria-label={`${dict.patient.messages.Remove} ${m.name}`}
                   >
                     ✕
                   </button>
@@ -417,10 +420,10 @@ function PatientHealthInfoEditContent() {
 
           {/* Row 5: Previous Medical History matching Node 299:5369 */}
           <div className="flex flex-col gap-2">
-            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">Previous Medical History</label>
+            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Previous Medical History"]}</label>
             <textarea
               rows={4}
-              placeholder="Enter previous medical conditions or relevant history."
+              placeholder={dict.patient.messages["Enter previous medical conditions or relevant history."]}
               value={medicalHistoryText}
               onChange={(e) => setMedicalHistoryText(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans leading-relaxed resize-y"
@@ -434,7 +437,7 @@ function PatientHealthInfoEditContent() {
               onClick={() => router.push("/patient/profile")}
               className="px-6 py-2.5 rounded-xl border border-[#0080DF] text-[#0080DF] dark:text-[#7cc1f3] text-[14px] font-semibold hover:bg-sky-50 dark:hover:bg-[#078bde]/15 transition-colors cursor-pointer"
             >
-              Cancel
+              {dict.patient.messages.Cancel}
             </button>
             <button
               type="submit"
@@ -444,7 +447,7 @@ function PatientHealthInfoEditContent() {
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <span>{isSubmitting ? "Saving..." : "Save Information"}</span>
+              <span>{isSubmitting ? dict.patient.messages["Saving..."] : dict.patient.messages["Save Information"]}</span>
             </button>
           </div>
         </form>

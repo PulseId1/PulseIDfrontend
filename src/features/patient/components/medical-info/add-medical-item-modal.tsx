@@ -2,6 +2,7 @@
 
 import React from "react";
 import { HealthSubcategory } from "../../hooks/use-medical-info";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface AddMedicalItemModalProps {
   readonly activeModal: HealthSubcategory | null;
@@ -22,16 +23,18 @@ export function AddMedicalItemModal({
   onClose,
   onSubmit,
 }: AddMedicalItemModalProps) {
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
   if (!activeModal) return null;
 
   const title =
     activeModal === "chronic"
-      ? "Add Chronic Condition"
+      ? messages["Add Chronic Condition"]
       : activeModal === "allergies"
-      ? "Add Allergy"
+      ? messages["Add Allergy"]
       : activeModal === "medications"
-      ? "Add Medication"
-      : "Add Surgical Record";
+      ? messages["Add Medication"]
+      : messages["Add Surgical Record"];
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex justify-center items-center p-4">
@@ -42,7 +45,7 @@ export function AddMedicalItemModal({
             type="button"
             onClick={onClose}
             className="text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#fbfeff] cursor-pointer"
-            aria-label="Close"
+            aria-label={messages.Close}
           >
             ✕
           </button>
@@ -50,11 +53,11 @@ export function AddMedicalItemModal({
 
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <div>
-            <label className="text-xs font-semibold text-slate-600 dark:text-[#bacfd7] block mb-1">Name</label>
+            <label className="text-xs font-semibold text-slate-600 dark:text-[#bacfd7] block mb-1">{messages.Name}</label>
             <input
               type="text"
               required
-              placeholder="e.g. Asthma, Lisinopril..."
+              placeholder={messages["e.g. Asthma, Lisinopril..."]}
               value={newItemName}
               onChange={(e) => onNameChange(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-slate-900 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] text-sm focus:outline-none focus:ring-2 focus:ring-[#0080DF]"
@@ -62,10 +65,10 @@ export function AddMedicalItemModal({
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-600 dark:text-[#bacfd7] block mb-1">Details / Notes</label>
+            <label className="text-xs font-semibold text-slate-600 dark:text-[#bacfd7] block mb-1">{messages["Details / Notes"]}</label>
             <input
               type="text"
-              placeholder="Dosage, reaction, facility notes..."
+              placeholder={messages["Dosage, reaction, facility notes..."]}
               value={newItemDetail}
               onChange={(e) => onDetailChange(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-slate-900 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] text-sm focus:outline-none focus:ring-2 focus:ring-[#0080DF]"
@@ -78,13 +81,13 @@ export function AddMedicalItemModal({
               onClick={onClose}
               className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-[#bacfd7] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] cursor-pointer"
             >
-              Cancel
+              {messages.Cancel}
             </button>
             <button
               type="submit"
               className="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-[#0080DF] hover:bg-[#0070C5] shadow-sm cursor-pointer"
             >
-              Save Entry
+              {messages["Save Entry"]}
             </button>
           </div>
         </form>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { UIPatientProfile } from "@/lib/api/patient-types";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface ContactInfoCardProps {
   readonly profile: UIPatientProfile;
@@ -12,6 +13,7 @@ interface ContactInfoCardProps {
 
 export function ContactInfoCard({ profile }: ContactInfoCardProps) {
   const { isDemo } = useAuth();
+  const { dict } = useLanguage();
   return (
     <div
       className="bg-white dark:bg-[#3f4042] border border-[#bfc7d3]/70 dark:border-[#292b2f] rounded-[8px] p-[24px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] flex flex-col justify-between gap-[24px]"
@@ -43,7 +45,7 @@ export function ContactInfoCard({ profile }: ContactInfoCardProps) {
               className="font-bold text-[20px] text-[#01091e] dark:text-[#fbfeff] font-heading whitespace-nowrap"
               data-node-id="299:6634"
             >
-              Contact Information
+              {dict.patient.messages["Contact Information"]}
             </h2>
           </div>
 
@@ -61,7 +63,7 @@ export function ContactInfoCard({ profile }: ContactInfoCardProps) {
               className="size-[14px] dark:invert"
               data-node-id="299:6636"
             />
-            <span data-node-id="299:6638">Edit</span>
+            <span data-node-id="299:6638">{dict.patient.messages.Edit}</span>
           </Link>
         </div>
 
@@ -69,18 +71,18 @@ export function ContactInfoCard({ profile }: ContactInfoCardProps) {
         <div className="flex flex-col gap-[16px] pt-[20px]">
           <div className="flex flex-col gap-[6px]" data-node-id="299:6639">
             <span className="text-[13px] text-[#41474f] dark:text-[#bacfd7] font-normal" data-node-id="299:6640">
-              Phone Number
+              {dict.patient.messages["Phone Number"]}
             </span>
-            <p className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff] font-mono" data-node-id="299:6641">
-              {profile.phone || (isDemo ? "+20 100 123 4567" : "Not recorded")}
+            <p dir="ltr" className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff] font-mono" data-node-id="299:6641">
+              {profile.phone || (isDemo ? "+20 100 123 4567" : dict.patient.messages["Not recorded"])}
             </p>
           </div>
           <div className="flex flex-col gap-[6px]" data-node-id="299:6642">
             <span className="text-[13px] text-[#41474f] dark:text-[#bacfd7] font-normal" data-node-id="299:6643">
-              Email Address
+              {dict.patient.messages["Email Address"]}
             </span>
-            <p className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff]" data-node-id="299:6644">
-              {profile.email || (isDemo ? "ahmed.hassan@example.com" : "Not recorded")}
+            <p dir="ltr" className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff]" data-node-id="299:6644">
+              {profile.email || (isDemo ? "ahmed.hassan@example.com" : dict.patient.messages["Not recorded"])}
             </p>
           </div>
         </div>
@@ -102,7 +104,7 @@ export function ContactInfoCard({ profile }: ContactInfoCardProps) {
           />
         </div>
         <p className="text-[12px] text-[#41474f] dark:text-[#bacfd7] font-normal font-sans" data-node-id="299:6648">
-          Your contact details are kept private and secure.
+          {dict.patient.messages["Your contact details are kept private and secure."]}
         </p>
       </div>
     </div>

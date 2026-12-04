@@ -144,7 +144,7 @@ export function DoctorAiAssistantPanel({
 
   return (
     <div
-      className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[14px] overflow-hidden shadow-sm text-left w-full"
+      className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[14px] overflow-hidden shadow-sm text-start w-full"
       data-node-id="423:6415"
     >
       {/* Solid #078BDE Header Banner matching Figma Node 423:6415 */}
@@ -190,7 +190,7 @@ export function DoctorAiAssistantPanel({
                   key={prompt}
                   type="button"
                   onClick={() => submitQuestion(prompt)}
-                  className="w-full text-left px-4 py-2.5 rounded-[8px] border border-[#E2E8F0] dark:border-[#292b2f] bg-transparent dark:bg-[#2b2b2b] hover:border-[#078BDE] dark:hover:border-[#34d8e1] hover:bg-[#EFF8FE]/50 dark:hover:bg-[#078bde]/15 text-[13px] font-medium text-[#01091E] dark:text-[#fbfeff] transition-colors cursor-pointer"
+                  className="w-full text-start px-4 py-2.5 rounded-[8px] border border-[#E2E8F0] dark:border-[#292b2f] bg-transparent dark:bg-[#2b2b2b] hover:border-[#078BDE] dark:hover:border-[#34d8e1] hover:bg-[#EFF8FE]/50 dark:hover:bg-[#078bde]/15 text-[13px] font-medium text-[#01091E] dark:text-[#fbfeff] transition-colors cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -293,7 +293,7 @@ export function DoctorAiAssistantPanel({
                     key={src.id}
                     type="button"
                     onClick={() => onNavigateSource(src.target)}
-                    className="w-full p-3 rounded-[8px] border border-[#D0DEFF] dark:border-[#078bde]/30 bg-[#EFF8FE]/60 dark:bg-[#078bde]/15 hover:bg-[#EFF8FE] dark:hover:bg-[#078bde]/25 text-left flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                    className="w-full p-3 rounded-[8px] border border-[#D0DEFF] dark:border-[#078bde]/30 bg-[#EFF8FE]/60 dark:bg-[#078bde]/15 hover:bg-[#EFF8FE] dark:hover:bg-[#078bde]/25 text-start flex items-center justify-between gap-2 cursor-pointer transition-colors"
                   >
                     <div className="min-w-0">
                       <p className="text-[12px] font-bold text-[#02307D] dark:text-[#7cc1f3] flex items-center gap-1.5 truncate">

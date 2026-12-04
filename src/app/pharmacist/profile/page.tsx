@@ -6,6 +6,7 @@ import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assis
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
 import { PharmacistService } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language-context";
 import {
   ProfileHeading,
   ProfileOverviewBanner,
@@ -16,6 +17,8 @@ import {
 } from "@/features/pharmacist";
 
 export default function PharmacistProfilePage() {
+  const { dict, dir } = useLanguage();
+  const t = dict.pharmacist.profile;
   const { isDemo, userId, userName } = useAuth();
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -44,7 +47,7 @@ export default function PharmacistProfilePage() {
         if (!active || !phm) return;
         setProfileError(null);
         setLiveProfile({
-          fullName: phm.nameEn || phm.nameAr || userName || "Signed-in Pharmacist",
+          fullName: phm.nameEn || phm.nameAr || userName || t.signedInPharmacist,
           phone: phm.phone || undefined,
           email: phm.email || undefined,
           address: phm.address || undefined,
@@ -52,24 +55,23 @@ export default function PharmacistProfilePage() {
           pulseId: phm.id ? String(phm.id) : userId,
         });
       })
-      .catch((err) => {
+      .catch(() => {
         if (active) {
-          setProfileError(
-            err instanceof Error ? err.message : "Failed to load pharmacist profile from backend."
-          );
+          setProfileError(t.profileLoadFailure);
         }
       });
     return () => {
       active = false;
     };
-  }, [isDemo, userId, userName]);
+  }, [isDemo, userId, userName, t.profileLoadFailure, t.signedInPharmacist]);
 
   const resolvedName = isDemo
     ? "Dr. Ahmed Hassan"
-    : liveProfile?.fullName || userName || "Signed-in Pharmacist";
+    : liveProfile?.fullName || userName || t.signedInPharmacist;
 
   return (
     <div
+      dir={dir}
       className="min-h-screen bg-[#FBFEFF] dark:bg-[#01091e] text-[#41474F] dark:text-[#bacfd7] flex flex-col font-sans selection:bg-[#078BDE]/30 selection:text-[#078BDE]"
       data-node-id="609:12249"
       data-name="Pharmacist Information"
@@ -85,7 +87,7 @@ export default function PharmacistProfilePage() {
         <ProfileHeading />
 
         {profileError && !isDemo && (
-          <div className="bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-amber-800 dark:text-amber-300 font-medium">
+          <div role="alert" aria-live="assertive" className="bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-amber-800 dark:text-amber-300 font-medium">
             {profileError}
           </div>
         )}
@@ -93,9 +95,9 @@ export default function PharmacistProfilePage() {
         {/* Node 609:12294: Doctor/Pharmacist overview banner */}
         <ProfileOverviewBanner
           fullName={resolvedName}
-          roleLabel={isDemo ? "Pharmacy Super Admin" : "Registered Pharmacist"}
+          roleLabel={isDemo ? t.pharmacySuperAdmin : t.registeredPharmacist}
           pulseId={isDemo ? "PID-8924-EGY" : liveProfile?.pulseId || userId || "—"}
-          facilityName={isDemo ? "Al-Shifa Clinical Pharmacy Network" : "PulseID Pharmacy Network"}
+          facilityName={isDemo ? "Al-Shifa Clinical Pharmacy Network" : t.pharmacyNetworkName}
         />
 
         {/* Node 609:12314: Personal and contact information */}
@@ -146,8 +148,8 @@ export default function PharmacistProfilePage() {
       <AiMedicalAssistantDrawer
         isOpen={aiAssistantOpen}
         onClose={() => setAiAssistantOpen(false)}
-        patientName={isDemo ? "Ahmed Hassan" : "Selected Patient"}
-        patientId={isDemo ? "PT-10482" : "Live"}
+        patientName={isDemo ? "Ahmed Hassan" : dict.pharmacist.dispense.selectedPatient}
+        patientId={isDemo ? "PT-10482" : dict.pharmacist.dispense.livePatientId}
       />
 
       <Footer />

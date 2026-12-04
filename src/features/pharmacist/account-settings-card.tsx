@@ -4,8 +4,12 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
 import { PharmacistService } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function AccountSettingsCard() {
+  const { dict, dir } = useLanguage();
+  const t = dict.pharmacist.profile;
+  const common = dict.common;
   const router = useRouter();
   const { isDemo, userId, logout } = useAuth();
   const [showConfirm, setShowConfirm] = useState(false);
@@ -14,6 +18,7 @@ export function AccountSettingsCard() {
 
   return (
     <div
+      dir={dir}
       className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] flex flex-col gap-[24px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] w-full"
       data-node-id="609:12490"
       data-name="Account Settings"
@@ -50,7 +55,7 @@ export function AccountSettingsCard() {
             className="font-bold leading-[26px] text-[20px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
             data-node-id="609:12496"
           >
-            Account Settings
+            {t.accountSettings}
           </p>
         </div>
       </div>
@@ -92,14 +97,13 @@ export function AccountSettingsCard() {
               className="font-bold leading-[22px] text-[16px] text-[#991b1b] dark:text-rose-300 w-full"
               data-node-id="609:12503"
             >
-              Delete Account
+              {t.deleteAccount}
             </p>
             <p
               className="font-normal leading-[20px] text-[14px] text-[#b91c1c] dark:text-rose-300 w-full"
               data-node-id="609:12504"
             >
-              Deleting your account is permanent and will remove your profile,
-              verification history, and access to PulseID.
+              {t.deleteWarning}
             </p>
           </div>
         </div>
@@ -107,7 +111,7 @@ export function AccountSettingsCard() {
         {showConfirm ? (
           <div className="flex items-center gap-3 bg-red-100/60 dark:bg-rose-950/60 p-3 rounded-lg border border-red-200 dark:border-rose-800/60 w-full justify-between flex-wrap">
             <span className="text-xs font-semibold text-red-900 dark:text-rose-200">
-              Are you sure? This action cannot be undone.
+              {t.deleteConfirmation}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -115,7 +119,7 @@ export function AccountSettingsCard() {
                 onClick={() => setShowConfirm(false)}
                 className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#bacfd7] bg-white dark:bg-[#3f4042] border border-slate-300 dark:border-[#292b2f] rounded hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors"
               >
-                Cancel
+                {common.actions.cancel}
               </button>
               <button
                 type="button"
@@ -123,7 +127,7 @@ export function AccountSettingsCard() {
                 onClick={async () => {
                   if (isDemo || !userId) {
                     setShowConfirm(false);
-                    setDeletionNotice("Account deletion simulated in Demo Sandbox mode.");
+                    setDeletionNotice(t.demoDeleteNotice);
                     return;
                   }
                   setIsDeleting(true);
@@ -131,25 +135,21 @@ export function AccountSettingsCard() {
                     await PharmacistService.deletePharmacist(userId);
                     logout();
                     router.replace("/auth/login?role=pharmacist&deleted=true");
-                  } catch (err) {
+                  } catch {
                     setShowConfirm(false);
-                    setDeletionNotice(
-                      err instanceof Error
-                        ? err.message
-                        : "Unable to delete pharmacist account on backend."
-                    );
+                    setDeletionNotice(t.deleteFailure);
                   } finally {
                     setIsDeleting(false);
                   }
                 }}
                 className="px-3 py-1.5 text-xs font-bold text-white bg-red-700 rounded hover:bg-red-800 transition-colors cursor-pointer disabled:opacity-60"
               >
-                {isDeleting ? "Deleting..." : "Confirm Delete"}
+                {isDeleting ? t.deleting : t.confirmDelete}
               </button>
             </div>
           </div>
         ) : deletionNotice ? (
-          <div className="bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 rounded-lg px-4 py-2.5 text-xs font-medium text-amber-900 dark:text-amber-200">
+          <div role="status" aria-live="polite" className="bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 rounded-lg px-4 py-2.5 text-xs font-medium text-amber-900 dark:text-amber-200">
             {deletionNotice}
           </div>
         ) : (
@@ -160,7 +160,7 @@ export function AccountSettingsCard() {
             data-node-id="609:12505"
             data-name="Delete button"
           >
-            <span data-node-id="609:12506">Delete Account</span>
+            <span data-node-id="609:12506">{t.deleteAccount}</span>
           </button>
         )}
       </div>

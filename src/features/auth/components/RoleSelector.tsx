@@ -6,33 +6,32 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthRole } from "../types/auth";
 import { AuthCardShell } from "./AuthCardShell";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface RoleCardItem {
   id: AuthRole;
-  title: string;
   iconPath: string;
 }
 
 const ROLES: RoleCardItem[] = [
   {
     id: "patient",
-    title: "Patient",
     iconPath: "/assets/auth/role-patient.svg",
   },
   {
     id: "pharmacist",
-    title: "Pharmacist",
     iconPath: "/assets/auth/role-pharmacist.svg",
   },
   {
     id: "doctor",
-    title: "Doctor",
     iconPath: "/assets/auth/role-doctor.svg",
   },
 ];
 
 export function RoleSelector() {
   const router = useRouter();
+  const { dict } = useLanguage();
+  const t = dict.auth;
 
   const handleSelectRole = (roleId: AuthRole) => {
     if (typeof window !== "undefined") {
@@ -48,11 +47,11 @@ export function RoleSelector() {
         <div className="pb-[40px] w-full" data-node-id="238:669">
           <div className="flex flex-col gap-[8px] items-start w-full" data-node-id="238:670">
             <h1 className="text-[30px] font-bold leading-normal font-sans" data-node-id="238:671">
-              <span className="text-[#02307D] dark:text-[#fbfeff]">Welcome to </span>
+              <span className="text-[#02307D] dark:text-[#fbfeff]">{t.roleSelection.welcome} </span>
               <span className="text-[#078BDE]">PulseID</span>
             </h1>
             <p className="text-[16px] text-[#41474F] dark:text-[#bacfd7] font-normal leading-normal" data-node-id="238:674">
-              Choose your account type
+              {t.roleSelection.title}
             </p>
           </div>
         </div>
@@ -70,7 +69,7 @@ export function RoleSelector() {
                 <div className="w-[30px] h-[30px] relative flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
                   <Image
                     src={role.iconPath}
-                    alt={role.title}
+                    alt={t.roles[role.id]}
                     width={30}
                     height={30}
                     unoptimized
@@ -78,7 +77,7 @@ export function RoleSelector() {
                   />
                 </div>
                 <span className="text-[14px] font-medium text-[#040A17] dark:text-[#fbfeff] group-hover:text-[#078BDE] transition-colors leading-[20px]">
-                  {role.title}
+                  {t.roles[role.id]}
                 </span>
               </div>
 
@@ -99,12 +98,12 @@ export function RoleSelector() {
         {/* Bottom Link matching Figma node 238:702 */}
         <div className="pt-[40px] w-full flex items-center justify-center" data-node-id="238:702">
           <p className="text-[14px] text-[#41474F] dark:text-[#bacfd7] text-center">
-            Already have an account?{" "}
+            {t.roleSelection.alreadyHaveAccount}{" "}
             <Link
               href="/auth/login"
               className="text-[#078BDE] font-bold hover:underline transition-colors ml-1"
             >
-              Sign In
+              {t.roleSelection.signIn}
             </Link>
           </p>
         </div>

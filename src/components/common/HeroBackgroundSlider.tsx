@@ -187,7 +187,7 @@ export function HeroBackgroundSlider({
       {/* Default PulseID Figma Gradient Overlay matching Node 288:564 & 322:1294 */}
       {overlayGradient === true && (
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[rgba(1,9,30,0.95)] via-[rgba(1,9,30,0.75)] to-[rgba(1,9,30,0)] size-full pointer-events-none z-[1]"
+          className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[rgba(1,9,30,0.95)] via-[rgba(1,9,30,0.75)] to-[rgba(1,9,30,0)] size-full pointer-events-none z-[1]"
           data-node-id="288:564"
         />
       )}

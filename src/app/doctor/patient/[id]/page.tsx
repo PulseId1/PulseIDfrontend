@@ -4,6 +4,12 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate } from "@/lib/i18n/formatters";
+import {
+  getDoctorCopy,
+  type DoctorCopyKey,
+} from "@/lib/i18n/dictionaries/doctor";
 import { PatientService, PrescriptionService, MedicalService, DiagnosesService } from "@/lib/api";
 import { Header } from "@/components/common/Header";
 import { PatientFooter } from "@/features/patient/components/patient-footer";
@@ -38,6 +44,8 @@ type DoctorPatientTab = "overview" | "records" | "followup" | "medical-info" | "
 export default function DoctorPatientDetailPage() {
   const params = useParams();
   const { isDemo, userId, userName } = useAuth();
+  const { language, dict } = useLanguage();
+  const t = (key: DoctorCopyKey) => getDoctorCopy(dict.doctor, key);
   const rawPatientId = params?.id ? decodeURIComponent(String(params.id)) : "";
   const patientId = rawPatientId || (isDemo ? "PID-8924-EGY" : "");
 
@@ -206,7 +214,7 @@ export default function DoctorPatientDetailPage() {
         )}
 
         {/* 2. Breadcrumb Navigation & Top Action Heading (Figma Node 600:4153) */}
-        <div className="flex flex-col gap-4 text-left">
+        <div className="flex flex-col gap-4 text-start">
           {/* Breadcrumb link */}
           <Link
             href="/doctor/find-patient"
@@ -214,7 +222,7 @@ export default function DoctorPatientDetailPage() {
             data-node-id="600:4154"
           >
             <ChevronLeft className="size-4" />
-            <span>Back to my patients</span>
+            <span>{t("Back to my patients")}</span>
           </Link>
 
           {/* Heading and Action Buttons (Figma Node 600:4158) */}
@@ -224,13 +232,13 @@ export default function DoctorPatientDetailPage() {
                 className="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#01091E] dark:text-[#fbfeff] tracking-tight font-heading"
                 data-node-id="600:4161"
               >
-                Patient Medical Profile
+                {t("Patient Medical Profile")}
               </h1>
               <p
                 className="text-sm sm:text-base text-[#41474F] dark:text-[#bacfd7] font-sans leading-relaxed"
                 data-node-id="600:4163"
               >
-                Review and manage patient-authorized health information and medical records.
+                {t("Review and manage patient-authorized health information and medical records.")}
               </p>
             </div>
 
@@ -243,7 +251,7 @@ export default function DoctorPatientDetailPage() {
                 data-node-id="600:4164"
               >
                 <Share2 className="size-4 text-[#078BDE] dark:text-[#34d8e1]" />
-                <span>Share Record</span>
+                <span>{t("Share Record")}</span>
               </button>
 
               <button
@@ -252,7 +260,7 @@ export default function DoctorPatientDetailPage() {
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[8px] bg-[#078BDE] hover:bg-[#0070C5] text-white text-[13px] font-bold transition-colors shadow-xs cursor-pointer"
               >
                 <Download className="size-4" />
-                <span>Export PDF</span>
+                <span>{t("Export PDF")}</span>
               </button>
 
               <button
@@ -261,7 +269,7 @@ export default function DoctorPatientDetailPage() {
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[8px] bg-[#EAF2FF] dark:bg-[#078bde]/15 text-[#0080DF] dark:text-[#34d8e1] hover:bg-[#D8E7FF] dark:hover:bg-[#078bde]/25 text-[13px] font-bold transition-colors shadow-xs cursor-pointer"
               >
                 <Pill className="size-4" />
-                <span>+ Issue Prescription</span>
+                <span>{t("+ Issue Prescription")}</span>
               </button>
 
               <button
@@ -273,7 +281,7 @@ export default function DoctorPatientDetailPage() {
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[8px] bg-[#EAF2FF] dark:bg-[#078bde]/15 text-[#0080DF] dark:text-[#34d8e1] hover:bg-[#D8E7FF] dark:hover:bg-[#078bde]/25 text-[13px] font-bold transition-colors shadow-xs cursor-pointer"
               >
                 <FlaskConical className="size-4" />
-                <span>+ Order Lab Test</span>
+                <span>{t("+ Order Lab Test")}</span>
               </button>
 
               <button
@@ -283,7 +291,7 @@ export default function DoctorPatientDetailPage() {
                 data-node-id="600:4169"
               >
                 <Plus className="size-4" />
-                <span>New Consultation</span>
+                <span>{t("New Consultation")}</span>
               </button>
             </div>
           </div>
@@ -311,7 +319,7 @@ export default function DoctorPatientDetailPage() {
         >
           {/* Card 1: Total Visits */}
           <div
-            className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-5 flex flex-col justify-between shadow-xs text-left"
+            className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-5 flex flex-col justify-between shadow-xs text-start"
             data-node-id="600:4210"
           >
             <div className="flex items-center gap-2 text-[#078BDE] dark:text-[#34d8e1]">
@@ -332,7 +340,7 @@ export default function DoctorPatientDetailPage() {
 
           {/* Card 2: First Visit */}
           <div
-            className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-5 flex flex-col justify-between shadow-xs text-left"
+            className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-5 flex flex-col justify-between shadow-xs text-start"
             data-node-id="600:4217"
           >
             <div className="flex items-center gap-2 text-[#078BDE] dark:text-[#34d8e1]">
@@ -353,7 +361,7 @@ export default function DoctorPatientDetailPage() {
 
           {/* Card 3: Last Visit */}
           <div
-            className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-5 flex flex-col justify-between shadow-xs text-left"
+            className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-5 flex flex-col justify-between shadow-xs text-start"
             data-node-id="600:4224"
           >
             <div className="flex items-center gap-2 text-[#078BDE] dark:text-[#34d8e1]">
@@ -374,7 +382,7 @@ export default function DoctorPatientDetailPage() {
 
           {/* Card 4: Total Prescriptions */}
           <div
-            className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-5 flex flex-col justify-between shadow-xs text-left"
+            className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-5 flex flex-col justify-between shadow-xs text-start"
             data-node-id="600:4231"
           >
             <div className="flex items-center gap-2 text-[#16734E] dark:text-emerald-300">
@@ -395,7 +403,7 @@ export default function DoctorPatientDetailPage() {
 
           {/* Card 5: Total Diagnoses */}
           <div
-            className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-5 flex flex-col justify-between shadow-xs text-left col-span-2 sm:col-span-1"
+            className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] p-5 flex flex-col justify-between shadow-xs text-start col-span-2 sm:col-span-1"
             data-node-id="600:4238"
           >
             <div className="flex items-center gap-2 text-[#16734E] dark:text-emerald-300">
@@ -528,7 +536,7 @@ export default function DoctorPatientDetailPage() {
 
         {/* 6. Consent & Audit Banner (Figma Node 600:4256) */}
         <div
-          className="bg-[#EFF8FE] dark:bg-[#078bde]/15 border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left shadow-xs"
+          className="bg-[#EFF8FE] dark:bg-[#078bde]/15 border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-start shadow-xs"
           data-node-id="600:4256"
         >
           <div className="flex items-center gap-2.5 text-[12px] sm:text-[13px] font-medium text-[#02307D] dark:text-[#7cc1f3]">
@@ -564,7 +572,7 @@ export default function DoctorPatientDetailPage() {
 
           {/* TAB 4: Medical Information (Figma Node 423:5499) */}
           {activeTab === "medical-info" && (
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 text-left w-full" data-node-id="423:5499">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 text-start w-full" data-node-id="423:5499">
               {/* Left Subcategory Navigation (Figma Node 423:5560) */}
               <aside className="lg:col-span-1 bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-3 shadow-xs flex flex-col gap-1.5 h-fit">
                 <span className="text-[11px] font-bold text-[#64748B] dark:text-[#bacfd7] uppercase tracking-wider px-3 py-2">
@@ -769,7 +777,7 @@ export default function DoctorPatientDetailPage() {
                     <h3 className="text-[18px] font-bold text-[#01091E] dark:text-[#fbfeff]">Medical Activity History (Audit Log)</h3>
                     {isDemo ? (
                     <div className="bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] rounded-[8px] overflow-hidden shadow-xs">
-                      <table className="w-full text-left text-[13px]">
+                      <table className="w-full text-start text-[13px]">
                         <thead className="bg-[#F8FAFD] dark:bg-[#2b2b2b] border-b border-[#D8DFEB] dark:border-[#292b2f] text-[#41474F] dark:text-[#bacfd7] font-bold">
                           <tr>
                             <th className="p-3.5">Timestamp</th>
@@ -866,7 +874,7 @@ export default function DoctorPatientDetailPage() {
               </button>
             </div>
 
-            <div className="p-6 flex flex-col gap-4 text-left max-h-[75vh] overflow-y-auto">
+            <div className="p-6 flex flex-col gap-4 text-start max-h-[75vh] overflow-y-auto">
               <div>
                 <label className="text-xs font-bold text-[#02307D] dark:text-[#7cc1f3] block mb-1">Consultation Type</label>
                 <select className="w-full p-2.5 rounded-lg border border-[#D8DFEB] dark:border-[#292b2f] text-sm bg-white dark:bg-[#2b2b2b] text-[#01091E] dark:text-[#fbfeff] text-[#01091E] dark:text-[#fbfeff] bg-white dark:bg-[#2b2b2b]">
@@ -946,7 +954,7 @@ export default function DoctorPatientDetailPage() {
             <button
               type="button"
               onClick={() => setShowPrescriptionModal(false)}
-              className="absolute right-4 top-4 z-10 text-slate-400 dark:text-[#8b8b8b] hover:text-slate-700 dark:hover:text-[#fbfeff] bg-white/80 rounded-full p-1 cursor-pointer transition-colors"
+              className="absolute end-4 top-4 z-10 text-slate-400 dark:text-[#8b8b8b] hover:text-slate-700 dark:hover:text-[#fbfeff] bg-white/80 rounded-full p-1 cursor-pointer transition-colors"
               aria-label="Close"
             >
               <X className="size-5" />
@@ -957,7 +965,7 @@ export default function DoctorPatientDetailPage() {
                   ? "Dr. Sherif Mansour (Current signed-in doctor)"
                   : userName || "Attending Physician"
               }
-              defaultDate={new Date().toLocaleDateString("en-GB", {
+              defaultDate={formatDate(new Date(), language, {
                 day: "2-digit",
                 month: "short",
                 year: "numeric",
@@ -998,7 +1006,7 @@ export default function DoctorPatientDetailPage() {
       {/* MODAL 3: Share Record Modal */}
       {showShareModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-[#3f4042] rounded-2xl w-full max-w-md shadow-2xl border border-[#D0DEFF] dark:border-[#292b2f] overflow-hidden text-left">
+          <div className="bg-white dark:bg-[#3f4042] rounded-2xl w-full max-w-md shadow-2xl border border-[#D0DEFF] dark:border-[#292b2f] overflow-hidden text-start">
             <div className="px-6 py-4 bg-[#02307D] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <Share2 className="size-5 text-sky-300" />

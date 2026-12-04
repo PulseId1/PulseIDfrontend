@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import { Pill, FlaskConical, Eye } from "lucide-react";
 import { ReadonlyRecordModal, ReadonlyRecordItem } from "./readonly-record-modal";
 import { PrescriptionService, LabTestsService } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate } from "@/lib/i18n/formatters";
 
 const DEFAULT_PRESCRIPTIONS: ReadonlyRecordItem[] = [
   {
@@ -82,6 +84,7 @@ export function PrescriptionsTestsTab({
   patientId,
   isDemo = false,
 }: { patientId?: string; isDemo?: boolean } = {}) {
+  const { language, dict } = useLanguage();
   const [selectedRecord, setSelectedRecord] = useState<ReadonlyRecordItem | null>(null);
   const [prescriptionsList, setPrescriptionsList] = useState<ReadonlyRecordItem[]>(() =>
     isDemo ? DEFAULT_PRESCRIPTIONS : []
@@ -119,27 +122,27 @@ export function PrescriptionsTestsTab({
 
         const liveRx: ReadonlyRecordItem[] = (rxRes.result || []).map((item, idx) => ({
           id: `RX-${item.id || idx + 1}`,
-          title: item.name || "Prescription",
+          title: item.name || dict.patient.messages.Prescription,
           status: "Active",
           type: "prescription",
-          dosage: item.description || "As prescribed",
-          prescribedDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
-          duration: "Course of therapy",
-          instructions: item.note || item.description || "Follow clinical directions.",
-          authorText: `Author: Doctor ID #${item.doctorId || "Current"}`,
+          dosage: item.description || dict.patient.messages["As prescribed"],
+          prescribedDate: item.date ? formatDate(item.date, language) : dict.patient.messages.Recent,
+          duration: dict.patient.messages["Course of therapy"],
+          instructions: item.note || item.description || dict.patient.messages["Follow clinical directions."],
+          authorText: `${dict.patient.messages["Author:"]} Doctor ID #${item.doctorId || "Current"}`,
         }));
         setPrescriptionsList(liveRx);
 
         const liveLabs: ReadonlyRecordItem[] = (labRes.result || []).map((item, idx) => ({
           id: `REQ-${item.id || idx + 1}`,
-          title: item.name || "Diagnostic Lab Test",
+          title: item.name || dict.patient.messages["Diagnostic Lab Test"],
           status: item.statusId === 2 ? "Completed" : "Pending",
           type: "test",
-          requestType: item.labName || "Laboratory Diagnostic Panel",
-          prescribedDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
-          followUpDate: "Routine follow-up",
-          instructions: item.description || item.note || "Standard diagnostic protocol.",
-          authorText: `Lab: ${item.labName || "Diagnostic Center"}`,
+          requestType: item.labName || dict.patient.messages["Laboratory Diagnostic Panel"],
+          prescribedDate: item.date ? formatDate(item.date, language) : dict.patient.messages.Recent,
+          followUpDate: dict.patient.messages["Routine follow-up"],
+          instructions: item.description || item.note || dict.patient.messages["Standard diagnostic protocol."],
+          authorText: `${dict.patient.messages["Lab:"]} ${item.labName || dict.patient.messages["Diagnostic Center"]}`,
         }));
         setRequestsList(liveLabs);
       } catch (err) {
@@ -147,7 +150,7 @@ export function PrescriptionsTestsTab({
           setPrescriptionsList([]);
           setRequestsList([]);
           setLiveError(
-            err instanceof Error ? err.message : "Failed to load prescriptions and tests."
+            err instanceof Error ? err.message : dict.patient.messages["Failed to load prescriptions and tests."]
           );
         }
       }
@@ -156,13 +159,24 @@ export function PrescriptionsTestsTab({
     return () => {
       isMounted = false;
     };
-  }, [isDemo, patientId]);
+  }, [dict.patient.messages, isDemo, language, patientId]);
 
   const activePrescriptions = isDemo && prescriptionsList.length === 0 ? DEFAULT_PRESCRIPTIONS : prescriptionsList;
   const activeRequests = isDemo && requestsList.length === 0 ? DEFAULT_REQUESTS : requestsList;
+  const formatDisplayDate = (value?: string) => {
+    if (!value) return "—";
+    const prefixedDate = value.match(/^(By|Completed)\s+(.+)$/);
+    const rawDate = prefixedDate ? prefixedDate[2] : value;
+    const parsedDate = new Date(rawDate);
+    if (Number.isNaN(parsedDate.getTime())) return value;
+    const formattedDate = formatDate(parsedDate, language);
+    return prefixedDate
+      ? `${dict.patient.messages[prefixedDate[1] as "By" | "Completed"]} ${formattedDate}`
+      : formattedDate;
+  };
 
   return (
-    <div className="flex flex-col gap-[36px] text-left w-full" data-node-id="583:5809">
+    <div className="flex flex-col gap-[36px] text-start w-full" data-node-id="583:5809">
       {liveError && !isDemo && (
         <div className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 rounded-[10px] px-4 py-3 text-xs text-rose-700 dark:text-rose-300 font-medium">
           {liveError}
@@ -175,12 +189,12 @@ export function PrescriptionsTestsTab({
             <div className="size-[23px] text-[#078BDE] dark:text-[#34d8e1] shrink-0 mt-1">
               <Pill className="size-[23px]" />
             </div>
-            <div className="flex flex-col gap-[6px] text-left">
+            <div className="flex flex-col gap-[6px] text-start">
               <h2 className="text-[24px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-[1.25]">
-                Prescriptions
+                {dict.patient.messages.Prescriptions}
               </h2>
               <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans leading-[1.5]">
-                Medication records prescribed by this doctor. Open a record to review the full instructions.
+                {dict.patient.messages["Medication records prescribed by this doctor. Open a record to review the full instructions."]}
               </p>
             </div>
           </div>
@@ -193,19 +207,19 @@ export function PrescriptionsTestsTab({
 
         {activePrescriptions.length === 0 ? (
           <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 text-center text-sm text-[#667085] dark:text-[#bacfd7]">
-            No prescriptions recorded yet for this account.
+            {dict.patient.messages["No prescriptions recorded yet for this account."]}
           </div>
         ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px] w-full">
           {activePrescriptions.map((rx) => (
             <div
               key={rx.id}
-              className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-left w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col justify-between gap-[16px] text-start w-full"
             >
               <div className="flex flex-col gap-[12px]">
                 <div className="flex items-center justify-between">
                   <span className="bg-[#EAF7EF] dark:bg-emerald-950/60 text-[#16734E] dark:text-emerald-300 text-[12px] font-semibold px-[10px] py-[3px] rounded-[100px]">
-                    {rx.status}
+                    {dict.patient.messages[rx.status as keyof typeof dict.patient.messages]}
                   </span>
                   <span className="text-[11px] font-mono font-medium text-[#667085] dark:text-[#8b8b8b]">
                     {rx.id}
@@ -223,7 +237,7 @@ export function PrescriptionsTestsTab({
 
                 <div className="p-[12px] rounded-[8px] bg-[#F5F8FC] dark:bg-[#2b2b2b] border border-[#D8DFEB]/60 dark:border-[#292b2f] flex flex-col gap-[4px]">
                   <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                    DOSAGE &amp; FREQUENCY
+                    {dict.patient.messages["DOSAGE & FREQUENCY"]}
                   </span>
                   <span className="text-[13px] text-[#02307D] dark:text-[#7cc1f3] font-bold">
                     {rx.dosage}
@@ -233,15 +247,15 @@ export function PrescriptionsTestsTab({
                 <div className="grid grid-cols-2 gap-4 pt-1">
                   <div className="flex flex-col gap-0.5">
                     <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                      PRESCRIBED
+                      {dict.patient.messages.PRESCRIBED}
                     </span>
                     <span className="text-[12px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                      {rx.prescribedDate}
+                      {formatDisplayDate(rx.prescribedDate)}
                     </span>
                   </div>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                      DURATION
+                      {dict.patient.messages.DURATION}
                     </span>
                     <span className="text-[12px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
                       {rx.duration}
@@ -250,7 +264,7 @@ export function PrescriptionsTestsTab({
                 </div>
 
                 <p className="text-[12px] text-[#667085] dark:text-[#8b8b8b]">
-                  Related visit: {rx.relatedVisit || "VIS-0408"}
+                  {dict.patient.messages["Related visit:"]} {rx.relatedVisit || "VIS-0408"}
                 </p>
               </div>
 
@@ -261,7 +275,7 @@ export function PrescriptionsTestsTab({
                   className="h-[38px] px-[18px] rounded-[8px] bg-[#078BDE] hover:bg-[#0070C5] text-white text-[12px] font-bold transition-colors flex items-center gap-[8px] cursor-pointer shadow-xs"
                 >
                   <Eye className="size-[15px]" />
-                  View prescription
+                  {dict.patient.messages["View prescription"]}
                 </button>
               </div>
             </div>
@@ -277,12 +291,12 @@ export function PrescriptionsTestsTab({
             <div className="size-[23px] text-[#078BDE] dark:text-[#34d8e1] shrink-0 mt-1">
               <FlaskConical className="size-[23px]" />
             </div>
-            <div className="flex flex-col gap-[6px] text-left">
+            <div className="flex flex-col gap-[6px] text-start">
               <h2 className="text-[24px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-[1.25]">
-                Medical Tests &amp; Requests
+                {dict.patient.messages["Medical Tests & Requests"]}
               </h2>
               <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans leading-[1.5]">
-                Laboratory, imaging, and referral records associated with your visits.
+                {dict.patient.messages["Laboratory, imaging, and referral records associated with your visits."]}
               </p>
             </div>
           </div>
@@ -295,19 +309,19 @@ export function PrescriptionsTestsTab({
 
         {activeRequests.length === 0 ? (
           <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 text-center text-sm text-[#667085] dark:text-[#bacfd7]">
-            No medical tests or diagnostic requests recorded yet.
+            {dict.patient.messages["No medical tests or diagnostic requests recorded yet."]}
           </div>
         ) : (
         <div className="flex flex-col gap-[16px] w-full">
           {activeRequests.map((req) => (
             <div
               key={req.id}
-              className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col gap-[16px] text-left w-full"
+              className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] p-6 lg:p-[24px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] flex flex-col gap-[16px] text-start w-full"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                   <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider font-mono">
-                    {(req.requestType || "LABORATORY TEST").toUpperCase()} • {req.id}
+                    {(dict.patient.messages[req.requestType as keyof typeof dict.patient.messages] || req.requestType || dict.patient.messages["LABORATORY TEST"]).toUpperCase()} • {req.id}
                   </span>
                   <h3 className="text-[18px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-snug">
                     {req.title}
@@ -320,22 +334,22 @@ export function PrescriptionsTestsTab({
                       : "bg-[#EAF7EF] dark:bg-emerald-950/60 text-[#16734E] dark:text-emerald-300"
                   }`}
                 >
-                  {req.status}
+                  {dict.patient.messages[req.status as keyof typeof dict.patient.messages]}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                    REQUEST DATE
+                    {dict.patient.messages["REQUEST DATE"]}
                   </span>
                   <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                    {req.prescribedDate}
+                    {formatDisplayDate(req.prescribedDate)}
                   </span>
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                    RELATED VISIT
+                    {dict.patient.messages["RELATED VISIT"]}
                   </span>
                   <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
                     {req.relatedVisit || "VIS-1028"}
@@ -343,10 +357,10 @@ export function PrescriptionsTestsTab({
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                    FOLLOW-UP DATE
+                    {dict.patient.messages["FOLLOW-UP DATE"]}
                   </span>
                   <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                    {req.followUpDate}
+                    {formatDisplayDate(req.followUpDate)}
                   </span>
                 </div>
               </div>
@@ -358,7 +372,7 @@ export function PrescriptionsTestsTab({
                   className="h-[38px] px-[18px] rounded-[8px] bg-[#078BDE] hover:bg-[#0070C5] text-white text-[12px] font-bold transition-colors flex items-center gap-[8px] cursor-pointer shadow-xs"
                 >
                   <Eye className="size-[15px]" />
-                  View request
+                  {dict.patient.messages["View request"]}
                 </button>
               </div>
             </div>

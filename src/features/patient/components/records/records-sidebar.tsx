@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import { RecordCategory } from "../../hooks/use-medical-records";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export interface CategoryMeta {
   readonly id: RecordCategory;
@@ -88,6 +89,25 @@ export function RecordsSidebar({
   categoryCounts,
   isDemo = false,
 }: RecordsSidebarProps) {
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
+  const categoryName = (category: RecordCategory) => {
+    switch (category) {
+      case "history":
+        return messages["Medical History"];
+      case "labs":
+        return messages["Lab Tests"];
+      case "radiology":
+        return messages["Radiology & X-rays"];
+      case "diagnoses":
+        return messages["Medical Diagnoses"];
+      case "prescriptions":
+        return messages.Prescriptions;
+      case "otc":
+        return messages["OTC Dispensing"];
+    }
+  };
+
   return (
     <aside
       className="lg:col-span-4 bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.6)] dark:border-[#292b2f] rounded-[8px] p-[11px] drop-shadow-[0px_1px_1.5px_rgba(2,48,125,0.04),0px_4px_6px_rgba(2,48,125,0.03)] flex flex-col gap-[4px] w-full"
@@ -101,9 +121,9 @@ export function RecordsSidebar({
           className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] uppercase tracking-wider font-sans select-none"
           data-node-id="299:3847"
         >
-          DIAGNOSTICS SUBCATEGORIES
+          {messages["DIAGNOSTICS SUBCATEGORIES"]}
         </span>
-        <div className="h-[11px] w-[8.17px] relative shrink-0" data-node-id="299:3848" title="Diagnostics">
+        <div className="h-[11px] w-[8.17px] relative shrink-0" data-node-id="299:3848" title={messages.Diagnostics}>
           <Image
             src="/assets/records/aside-top-diagnostics.svg"
             alt=""
@@ -124,12 +144,13 @@ export function RecordsSidebar({
               key={cat.id}
               type="button"
               onClick={() => onSelectTab(cat.id)}
-              className={`w-full text-left p-[12px] rounded-[4px] transition-all flex items-center justify-between cursor-pointer ${
+              className={`w-full text-start p-[12px] rounded-[4px] transition-all flex items-center justify-between cursor-pointer ${
                 isActive
                   ? "bg-[#F1F3FF] dark:bg-[#078bde]/15 border border-[rgba(0,96,155,0.2)] dark:border-[#078bde]/40"
                   : "hover:bg-slate-50 dark:hover:bg-[#2b2b2b] border border-transparent"
               }`}
               data-node-id={isActive ? "299:3850" : undefined}
+              aria-label={categoryName(cat.id)}
             >
               <div className="flex items-center gap-[12px]">
                 <div
@@ -146,13 +167,13 @@ export function RecordsSidebar({
                     className="w-4 h-4 object-contain"
                   />
                 </div>
-                <div className="flex flex-col text-left">
+                <div className="flex flex-col text-start">
                   <span
                     className={`text-[14px] font-bold leading-normal ${
                       isActive ? "text-[#02307D] dark:text-[#fbfeff]" : "text-[#01091E] dark:text-[#fbfeff]"
                     }`}
                   >
-                    {cat.name}
+                    {categoryName(cat.id)}
                   </span>
                   <span
                     className={`text-[12px] font-normal leading-normal ${

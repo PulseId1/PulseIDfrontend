@@ -15,6 +15,8 @@ import { ClinicalFollowupTab } from "@/features/patient/components/doctor-view/c
 import { useAuth } from "@/lib/auth/auth-context";
 import { DoctorService } from "@/lib/api";
 import { ShieldCheck } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, interpolate, getLocalizedName } from "@/lib/i18n/formatters";
 
 type DoctorTabKey = "visits" | "prescriptions" | "followup";
 
@@ -39,6 +41,7 @@ const EMPTY_DOCTOR_DATA: DoctorProfileData = {
 export default function PatientDoctorProfilePage() {
   const params = useParams<{ id: string }>();
   const { isDemo, userId, userName } = useAuth();
+  const { language, dict } = useLanguage();
   const [activeTab, setActiveTab] = useState<DoctorTabKey>("visits");
   const [doctorHeader, setDoctorHeader] = useState<DoctorProfileData>(() =>
     isDemo ? DEFAULT_DOCTOR_DATA : EMPTY_DOCTOR_DATA
@@ -62,38 +65,38 @@ export default function PatientDoctorProfilePage() {
         setDoctorHeader({
           ...EMPTY_DOCTOR_DATA,
           id: doc.id || params.id,
-          name: doc.nameEn || doc.nameAr || "Attending Physician",
-          specialty: "Registered Physician",
+          name: getLocalizedName(doc, language, dict.patient.messages["Attending Doctor"]),
+          specialty: dict.patient.messages["Registered Physician"],
           hospital: doc.address || "PulseID Clinical Network",
-          clinicAddress: doc.address || "Not listed",
-          clinicPhone: doc.phone || "Not listed",
+          clinicAddress: doc.address || dict.patient.messages["Not listed"],
+          clinicPhone: doc.phone || dict.patient.messages["Not listed"],
           licenseNumber: doc.medicalLicenseName || "Registered",
         });
       })
       .catch((err) => {
         if (active) {
-          setLiveError(err instanceof Error ? err.message : "Failed to load doctor profile.");
+          setLiveError(err instanceof Error ? err.message : dict.patient.messages["Failed to load doctor profile."]);
         }
       });
     return () => {
       active = false;
     };
-  }, [isDemo, params?.id]);
+  }, [dict.patient.messages, isDemo, language, params?.id]);
 
   const tabs = [
     {
       key: "visits" as const,
-      label: "Doctor Overview",
+      label: dict.patient.messages["Doctor Overview"],
       nodeId: "583:5622",
     },
     {
       key: "prescriptions" as const,
-      label: "Medical Records",
+      label: dict.patient.messages["Medical Records tab"],
       nodeId: "583:5851",
     },
     {
       key: "followup" as const,
-      label: "Follow-up",
+      label: dict.patient.messages["Follow-up"],
       nodeId: "583:6176",
     },
   ];
@@ -141,22 +144,31 @@ export default function PatientDoctorProfilePage() {
         </div>
 
         {/* Read-Only Security Notice Banner (Figma Node 583:5632) */}
-        <div className="flex flex-col gap-2.5 text-left" data-node-id="583:5632">
+        <div className="flex flex-col gap-2.5 text-start" data-node-id="583:5632">
           <div className="bg-[#EFF8FE] dark:bg-[#078bde]/15 border border-[#BFDFFF] dark:border-[#078bde]/30 rounded-[10px] px-4 py-3.5 flex items-start gap-3">
             <ShieldCheck className="size-[18px] text-[#16734E] dark:text-emerald-400 shrink-0 mt-0.5" />
             <div className="flex flex-col gap-0.5">
               <p className="text-[13px] font-bold text-[#02307D] dark:text-[#fbfeff]">
-                Your medical journey, securely recorded.
+                {dict.patient.messages["Your medical journey, securely recorded."]}
               </p>
               <p className="text-[12px] text-[#41474F] dark:text-[#bacfd7]">
-                Read-only records from your authorized clinical system. Only your care team can change clinical information.
+                {dict.patient.messages["Read-only records from your authorized clinical system. Only your care team can change clinical information."]}
               </p>
             </div>
           </div>
           <p className="text-[12px] text-[#667085] dark:text-[#8b8b8b]" data-node-id="583:5638">
             {isDemo
-              ? "Sample clinical data • Patient: Ahmed Hassan • Records through 3 Nov 2026"
-              : `Live session • Patient: ${userName || "Authenticated Patient"}`}
+              ? interpolate(
+                  dict.patient.messages["Sample clinical data • Patient: {patient} • Records through {date}"],
+                  {
+                    patient: language === "ar" ? "أحمد حسن" : "Ahmed Hassan",
+                    date: formatDate("2026-11-03", language),
+                  }
+                )
+              : interpolate(
+                  dict.patient.messages["Live session • Patient: {patient}"],
+                  { patient: userName || dict.patient.messages["Authenticated Patient"] }
+                )}
           </p>
         </div>
 

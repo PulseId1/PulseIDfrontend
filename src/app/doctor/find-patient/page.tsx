@@ -8,6 +8,11 @@ import { DoctorNavbar, DoctorFooter } from "@/features/doctor";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
 import { DashboardService, RequestsService } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language-context";
+import {
+  getDoctorCopy,
+  type DoctorCopyKey,
+} from "@/lib/i18n/dictionaries/doctor";
 
 interface PatientResultItem {
   id: string;
@@ -83,6 +88,8 @@ function FindPatientContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q") || searchParams.get("id") || "";
   const { isDemo, userId, userName } = useAuth();
+  const { dict } = useLanguage();
+  const t = (key: DoctorCopyKey) => getDoctorCopy(dict.doctor, key);
 
   const [searchBy, setSearchBy] = useState<"nationalId" | "pulseId" | "fullName">("fullName");
   const [searchQuery, setSearchQuery] = useState(initialQuery);
@@ -219,7 +226,7 @@ function FindPatientContent() {
 
       {/* Floating Notification Toast */}
       {notification && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#02307D] text-white px-5 py-3 rounded-2xl shadow-2xl border border-sky-400/30 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
+        <div className="fixed bottom-6 end-6 z-50 bg-[#02307D] text-white px-5 py-3 rounded-2xl shadow-2xl border border-sky-400/30 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
           <p className="text-xs sm:text-sm font-medium">{notification}</p>
         </div>
       )}
@@ -241,7 +248,7 @@ function FindPatientContent() {
               <div className="relative shrink-0 size-[15px]" data-node-id="353:10824" data-name="house">
                 <Image
                   src="/assets/doctor/find-patient/imgHouse.svg"
-                  alt="Home icon"
+                  alt={t("Home icon")}
                   width={15}
                   height={15}
                   className="block size-full object-contain"
@@ -252,19 +259,19 @@ function FindPatientContent() {
                 className="font-['Inter'] font-normal text-[13px] text-[#078bde] dark:text-[#34d8e1] hover:underline whitespace-nowrap"
                 data-node-id="353:10826"
               >
-                Home
+                {t("Home")}
               </Link>
               <div className="relative shrink-0 size-[12px]" data-node-id="353:10827" data-name="chevron-right">
                 <Image
                   src="/assets/doctor/find-patient/imgChevronRight.svg"
-                  alt="Chevron right"
+                  alt={t("Chevron right")}
                   width={12}
                   height={12}
                   className="block size-full object-contain"
                 />
               </div>
               <p className="font-['Inter'] font-normal text-[#64748b] dark:text-[#bacfd7] text-[13px] whitespace-nowrap" data-node-id="353:10829">
-                Find Patient
+                {t("Find Patient")}
               </p>
             </div>
 
@@ -275,13 +282,13 @@ function FindPatientContent() {
               data-name="Page title"
             >
               <p className="font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[13px] w-full" data-node-id="353:10831">
-                Welcome back, {doctorDisplayName}
+                {t("Welcome back,")} {doctorDisplayName}
               </p>
               <h1 className="font-['Inter'] font-bold leading-[1.25] text-[32px] sm:text-[36px] text-[#02307d] dark:text-[#7cc1f3] tracking-[-0.4px] w-full" data-node-id="353:10832">
-                Find Patient
+                {t("Find Patient")}
               </h1>
               <p className="font-['Inter'] font-normal leading-[1.5] text-[15px] sm:text-[16px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="353:10833">
-                Find the right patient and securely view their medical profile.
+                {t("Find the right patient and securely view their medical profile.")}
               </p>
             </div>
 
@@ -302,18 +309,18 @@ function FindPatientContent() {
                   <div className="relative shrink-0 size-[22px]" data-node-id="353:10837" data-name="Icon">
                     <Image
                       src="/assets/doctor/find-patient/imgIcon.svg"
-                      alt="Find Patient icon"
+                      alt={t("Find Patient icon")}
                       width={22}
                       height={22}
                       className="block size-full object-contain"
                     />
                   </div>
                   <p className="break-words flex-1 font-['Inter'] font-semibold leading-[1.4] text-[15px] text-[#078bde] dark:text-[#34d8e1]" data-node-id="353:10838">
-                    Find Patient
+                    {t("Find Patient")}
                   </p>
                 </div>
                 <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full" data-node-id="353:10839">
-                  Secure patient lookup
+                  {t("Secure patient lookup")}
                 </p>
               </Link>
 
@@ -335,7 +342,7 @@ function FindPatientContent() {
                     />
                   </div>
                   <p className="break-words flex-1 font-['Inter'] font-semibold leading-[1.4] text-[15px] text-[#02307d] dark:text-[#7cc1f3]" data-node-id="353:10843">
-                    Access Requests
+                    {t("Access Requests")}
                   </p>
                 </div>
                 <p className="break-words font-['Inter'] font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full" data-node-id="353:10844">
@@ -892,7 +899,7 @@ function FindPatientContent() {
                       key={perm}
                       type="button"
                       onClick={() => togglePermission(perm)}
-                      className={`p-2.5 rounded-xl border text-xs font-medium text-left flex items-center justify-between transition-colors cursor-pointer ${
+                      className={`p-2.5 rounded-xl border text-xs font-medium text-start flex items-center justify-between transition-colors cursor-pointer ${
                         consentPermissions.includes(perm)
                           ? "bg-sky-50 dark:bg-[#078bde]/15 border-[#078bde] text-[#078bde] dark:text-[#34d8e1]"
                           : "bg-white dark:bg-[#3f4042] border-slate-200 dark:border-[#292b2f] text-slate-600 dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#2b2b2b]"

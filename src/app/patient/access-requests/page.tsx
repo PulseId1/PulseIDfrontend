@@ -12,9 +12,12 @@ import { ReviewApproveModal } from "@/features/patient/components/access-request
 import { RejectRequestModal } from "@/features/patient/components/access-requests/reject-request-modal";
 import { RevokeAccessModal } from "@/features/patient/components/access-requests/revoke-access-modal";
 import { ShieldCheck, Clock3, History } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate } from "@/lib/i18n/formatters";
 
 export default function AccessRequestsPage() {
   const { isDemo, userName } = useAuth();
+  const { language, dict } = useLanguage();
   const {
     pendingList,
     activeList,
@@ -27,7 +30,7 @@ export default function AccessRequestsPage() {
     closeModal,
     handleConfirmAction,
   } = useAccessRequests();
-  const modalPatientName = isDemo ? "Ahmed Hassan" : userName || "Authenticated Patient";
+  const modalPatientName = isDemo ? "Ahmed Hassan" : userName || dict.patient.messages["Authenticated Patient"];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFD] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] selection:bg-[#0A7DC5]/30 selection:text-[#0A7DC5] transition-colors">
@@ -35,18 +38,17 @@ export default function AccessRequestsPage() {
 
       <main className="flex-1 w-full max-w-[1360px] xl:max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 flex flex-col gap-6 lg:gap-8">
         {/* 1. PAGE INTRODUCTION — Figma Node 583:5013 & 583:5016 */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-left">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-start">
           <div className="flex flex-col gap-1.5 max-w-[820px]">
             <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#0F172A] dark:text-[#fbfeff] tracking-tight font-heading">
-              Access Requests
+              {dict.patient.messages["Access Requests"]}
             </h1>
             <p className="text-sm sm:text-base text-[#64748B] dark:text-[#bacfd7] leading-relaxed font-sans max-w-[820px]">
-              Review who can access your health records. Approve only what you&apos;re comfortable
-              sharing, and revoke access at any time.
+              {dict.patient.messages["Review who can access your health records. Approve only what you're comfortable sharing, and revoke access at any time."]}
             </p>
           </div>
           <span className="text-xs font-semibold text-[#94A3B8] dark:text-[#8b8b8b] font-mono shrink-0">
-            3 Nov 2026
+            {formatDate("2026-11-03", language)}
           </span>
         </div>
 
@@ -79,19 +81,19 @@ export default function AccessRequestsPage() {
 
         {/* 4. PATIENT CONTROL NOTICE — Figma Node 583:5078 */}
         <div
-          className="bg-[#EFF8FE] dark:bg-[#078bde]/15 dark:border dark:border-[#078bde]/30 content-stretch flex gap-[12px] items-start p-[16px] rounded-[8px] text-left w-full shadow-xs"
+          className="bg-[#EFF8FE] dark:bg-[#078bde]/15 dark:border dark:border-[#078bde]/30 content-stretch flex gap-[12px] items-start p-[16px] rounded-[8px] text-start w-full shadow-xs"
           data-node-id="583:5078"
           data-name="Patient control notice"
         >
           <div className="relative shrink-0 size-[20px] text-[#078BDE] dark:text-[#34d8e1] mt-0.5" data-node-id="583:5079">
             <ShieldCheck className="size-[20px]" />
           </div>
-          <div className="flex flex-1 flex-col gap-[4px] text-left">
+          <div className="flex flex-1 flex-col gap-[4px] text-start">
             <p className="font-semibold text-[13px] text-[#02307D] dark:text-[#fbfeff] leading-[1.5]" data-node-id="583:5082">
-              Your records. Your permission.
+              {dict.patient.messages["Your records. Your permission."]}
             </p>
             <p className="font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-[1.5]" data-node-id="583:5083">
-              Nothing is shared while a request is pending. Review the exact records and permission level before you approve.
+              {dict.patient.messages["Nothing is shared while a request is pending. Review the exact records and permission level before you approve."]}
             </p>
           </div>
         </div>
@@ -103,12 +105,12 @@ export default function AccessRequestsPage() {
               <div className="size-[23px] text-[#078BDE] dark:text-[#34d8e1] shrink-0 mt-1" data-node-id="583:5086">
                 <Clock3 className="size-[23px]" />
               </div>
-              <div className="flex flex-col gap-[6px] text-left" data-node-id="583:5088">
+              <div className="flex flex-col gap-[6px] text-start" data-node-id="583:5088">
                 <h2 className="text-[24px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-[1.25]" data-node-id="583:5089">
-                  Pending Requests
+                  {dict.patient.messages["Pending Requests"]}
                 </h2>
                 <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans leading-[1.5]" data-node-id="583:5090">
-                  Review the requested information before making a decision. No access has been granted.
+                  {dict.patient.messages["Review the requested information before making a decision. No access has been granted."]}
                 </p>
               </div>
             </div>
@@ -121,7 +123,7 @@ export default function AccessRequestsPage() {
 
           {pendingList.length === 0 ? (
             <div className="bg-white dark:bg-[#3f4042] rounded-[8px] p-8 border border-[#D8DFEB] dark:border-[#292b2f] text-center text-slate-400 dark:text-[#bacfd7] text-sm">
-              No pending access requests. You have reviewed all active clinical requests.
+              {dict.patient.messages["No pending access requests. You have reviewed all active clinical requests."]}
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" data-node-id="583:5093">
@@ -146,12 +148,12 @@ export default function AccessRequestsPage() {
                 <div className="size-[23px] text-[#16734E] dark:text-emerald-400 shrink-0 mt-1">
                   <ShieldCheck className="size-[23px]" />
                 </div>
-                <div className="flex flex-col gap-[6px] text-left">
+                <div className="flex flex-col gap-[6px] text-start">
                   <h2 className="text-[24px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-[1.25]">
-                    Active Access
+                    {dict.patient.messages["Active Access"]}
                   </h2>
                   <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans leading-[1.5]">
-                    Authorized healthcare professionals who can currently view your records.
+                    {dict.patient.messages["Authorized healthcare professionals who can currently view your records."]}
                   </p>
                 </div>
               </div>
@@ -183,12 +185,12 @@ export default function AccessRequestsPage() {
                 <div className="size-[23px] text-[#078BDE] dark:text-[#34d8e1] shrink-0 mt-1" data-node-id="583:5180">
                   <History className="size-[23px]" />
                 </div>
-                <div className="flex flex-col gap-[6px] text-left" data-node-id="583:5182">
+                <div className="flex flex-col gap-[6px] text-start" data-node-id="583:5182">
                   <h2 className="text-[24px] font-bold text-[#01091E] dark:text-[#fbfeff] font-heading leading-[1.25]" data-node-id="583:5183">
-                    Request History
+                    {dict.patient.messages["Request History"]}
                   </h2>
                   <p className="text-[13px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans leading-[1.5]" data-node-id="583:5184">
-                    A transparent record of your past decisions. These doctors have no current access.
+                    {dict.patient.messages["A transparent record of your past decisions. These doctors have no current access."]}
                   </p>
                 </div>
               </div>

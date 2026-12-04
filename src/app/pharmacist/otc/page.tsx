@@ -9,9 +9,13 @@ import { Footer } from "@/components/common";
 import { X, ChevronDown, CheckCircle2 } from "lucide-react";
 import { OTCService } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export default function PharmacistOtcDispensingPage() {
   const router = useRouter();
+  const { dict, dir } = useLanguage();
+  const t = dict.pharmacist.otc;
+  const common = dict.common;
   const { isDemo, userId } = useAuth();
   const [selectedLivePatient, setSelectedLivePatient] = useState<{ id: string; name: string } | null>(null);
   const [livePatientIdInput, setLivePatientIdInput] = useState("");
@@ -37,7 +41,7 @@ export default function PharmacistOtcDispensingPage() {
 
   const handleReviewSafety = () => {
     if (!isAlertReviewed) {
-      triggerNotice("Please acknowledge that you reviewed the alerts and verified clinical suitability before proceeding.");
+      triggerNotice(t.alertRequired);
       return;
     }
     setReviewModalOpen(true);
@@ -45,13 +49,14 @@ export default function PharmacistOtcDispensingPage() {
 
   return (
     <div
+      dir={dir}
       className="min-h-screen bg-white dark:bg-[#01091e] text-[#41474f] dark:text-[#bacfd7] flex flex-col font-sans selection:bg-[#078bde]/30 selection:text-[#078bde]"
       data-node-id="609:10742"
       data-name="04 • OTC Dispensing"
     >
       <PharmacistNavbar onOpenAiAssistant={() => setAiAssistantOpen(true)} />
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#02307d] text-white px-4 py-3 rounded-xl shadow-2xl border border-sky-400/30 text-xs sm:text-sm font-medium">
+        <div role="status" aria-live="polite" className="fixed bottom-6 end-6 z-50 bg-[#02307d] text-white px-4 py-3 rounded-xl shadow-2xl border border-sky-400/30 text-xs sm:text-sm font-medium">
           {toastMsg}
         </div>
       )}
@@ -71,10 +76,10 @@ export default function PharmacistOtcDispensingPage() {
               href="/pharmacist"
               className="hover:text-[#078bde] transition-colors"
             >
-              Home
+              {common.nav.home}
             </Link>{" "}
             &nbsp;/&nbsp;{" "}
-            <span className="text-[#01091e] dark:text-[#fbfeff]">OTC Dispensing</span>
+            <span className="text-[#01091e] dark:text-[#fbfeff]">{t.breadcrumb}</span>
           </div>
 
           {/* Heading */}
@@ -82,7 +87,7 @@ export default function PharmacistOtcDispensingPage() {
             className="font-semibold text-[28px] leading-[36px] text-[#02307d] dark:text-[#7cc1f3] w-full"
             data-node-id="609:10787"
           >
-            OTC Medication Entry
+            {t.title}
           </h1>
 
           {/* Subtitle */}
@@ -90,7 +95,7 @@ export default function PharmacistOtcDispensingPage() {
             className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full -mt-2"
             data-node-id="609:10788"
           >
-            Record over-the-counter medication dispensing and review patient safety information.
+            {t.description}
           </p>
 
           {/* Selected patient (Figma 609:10789) */}
@@ -145,17 +150,17 @@ export default function PharmacistOtcDispensingPage() {
                   >
                     {isDemo
                       ? "Ahmed Hassan"
-                      : selectedLivePatient?.name || "Walk-in OTC Consultation"}
+                      : selectedLivePatient?.name || t.walkInConsultation}
                   </p>
                   <p
                     className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                     data-node-id="609:10794"
                   >
                     {isDemo
-                      ? "PT-10482 • Male, 48 years • National ID: ••••••••••4821"
+                      ? `PT-10482 • ${dict.pharmacist.profile.male}, 48 ${dict.pharmacist.patient.years} • ${dict.pharmacist.patient.nationalIdLabel} ••••••••••4821`
                       : selectedLivePatient?.id
-                      ? `Patient ID: ${selectedLivePatient.id}`
-                      : "Optional patient link • Use Change Patient to attach a live Patient ID"}
+                      ? t.patientLabel.replace("{id}", selectedLivePatient.id)
+                      : t.optionalPatientLink}
                   </p>
                   <p
                     className={`font-normal text-xs leading-[20px] w-full ${
@@ -164,8 +169,8 @@ export default function PharmacistOtcDispensingPage() {
                     data-node-id="609:10795"
                   >
                     {isDemo
-                      ? "Authorized pharmacy access • Ibuprofen allergy: hives"
-                      : "Live OTC submission saves directly to /api/v1/OTC/AddUpdate"}
+                      ? t.authorizedPatientAllergy
+                      : t.liveSubmissionNotice}
                   </p>
                 </div>
               </div>
@@ -176,7 +181,7 @@ export default function PharmacistOtcDispensingPage() {
                 className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors shrink-0"
                 data-name="Pulse / Button / Secondary"
               >
-                Change Patient
+                {t.changePatient}
               </button>
             </div>
           </div>
@@ -191,7 +196,7 @@ export default function PharmacistOtcDispensingPage() {
               className="font-semibold text-sm leading-[20px] text-[#02307d] dark:text-[#7cc1f3] w-full"
               data-node-id="609:10798"
             >
-              Search Medication
+              {t.searchMedication}
             </p>
 
             <div
@@ -210,7 +215,7 @@ export default function PharmacistOtcDispensingPage() {
                   data-name="ant-design:search-outlined"
                 >
                   <img
-                    alt="Search"
+                    alt={dict.pharmacist.quickActions.searchIcon}
                     className="absolute block inset-0 size-full"
                     src="/assets/pharmacist/38aeaad45a8148c71049cb40bfd845ffe5e101d0.svg"
                   />
@@ -219,7 +224,7 @@ export default function PharmacistOtcDispensingPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Patient full name or National ID or medication name"
+                  placeholder={t.searchPlaceholder}
                   className="font-semibold text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full bg-transparent focus:outline-none"
                 />
               </div>
@@ -229,12 +234,12 @@ export default function PharmacistOtcDispensingPage() {
                 type="button"
                 onClick={() => {
                   setMedRemoved(false);
-                  triggerNotice(`Added ${searchQuery} to current OTC dispense order.`);
+                  triggerNotice(t.orderAdded.replace("{medication}", searchQuery));
                 }}
                 className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors shrink-0"
                 data-name="Pulse / Button / Secondary"
               >
-                + Add Another Medication
+                {t.addMedication}
               </button>
             </div>
           </div>
@@ -250,7 +255,7 @@ export default function PharmacistOtcDispensingPage() {
                 className="font-semibold text-[18px] leading-[26px] text-[#02307d] dark:text-[#7cc1f3] w-full"
                 data-node-id="609:10803"
               >
-                Selected Medications
+                {t.selectedMedications}
               </p>
 
               <p
@@ -265,9 +270,9 @@ export default function PharmacistOtcDispensingPage() {
                 data-node-id="609:10805"
               >
                 <p className="mb-0">
-                  Dosage: 1 tablet • Quantity: {quantity} tablets
+                  {t.dosageQuantity} {quantity} {t.tablets}
                 </p>
-                <p className="mb-0">Instructions: {instructions}</p>
+                <p className="mb-0">{t.instructions} {instructions}</p>
               </div>
 
               {/* Controls row */}
@@ -279,13 +284,14 @@ export default function PharmacistOtcDispensingPage() {
                 {/* Dosage dropdown button */}
                 <div className="relative w-full sm:w-[256px]">
                   <select
+                    aria-label={t.dosage}
                     value={dosage}
                     onChange={(e) => setDosage(e.target.value)}
                     className="w-full bg-white dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm h-[40px] px-4 rounded-[8px] appearance-none cursor-pointer focus:outline-none focus:border-[#078bde] text-center"
                   >
-                    <option value="500 mg">Dosage: 500 mg</option>
-                    <option value="1000 mg">Dosage: 1000 mg</option>
-                    <option value="250 mg">Dosage: 250 mg</option>
+                    <option value="500 mg">{t.dosage500}</option>
+                    <option value="1000 mg">{t.dosage1000}</option>
+                    <option value="250 mg">{t.dosage250}</option>
                   </select>
                   <ChevronDown className="size-4 text-[#02307d] dark:text-[#7cc1f3] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
@@ -293,14 +299,15 @@ export default function PharmacistOtcDispensingPage() {
                 {/* Quantity dropdown button */}
                 <div className="relative w-full sm:w-[256px]">
                   <select
+                    aria-label={t.quantity}
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
                     className="w-full bg-white dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm h-[40px] px-4 rounded-[8px] appearance-none cursor-pointer focus:outline-none focus:border-[#078bde] text-center"
                   >
-                    <option value="12">Quantity: 12</option>
-                    <option value="20">Quantity: 20</option>
-                    <option value="24">Quantity: 24</option>
-                    <option value="30">Quantity: 30</option>
+                    <option value="12">{t.quantity12}</option>
+                    <option value="20">{t.quantity20}</option>
+                    <option value="24">{t.quantity24}</option>
+                    <option value="30">{t.quantity30}</option>
                   </select>
                   <ChevronDown className="size-4 text-[#02307d] dark:text-[#7cc1f3] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
@@ -312,7 +319,7 @@ export default function PharmacistOtcDispensingPage() {
                   className="bg-white dark:bg-[#3f4042] border border-[#ef4444] text-[#ef4444] dark:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/40 font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors"
                   data-name="Pulse / Button / Danger"
                 >
-                  Remove
+                  {common.actions.remove}
                 </button>
               </div>
 
@@ -330,29 +337,29 @@ export default function PharmacistOtcDispensingPage() {
                     onClick={() => setIsEditingInstructions(false)}
                     className="text-xs font-semibold text-[#078bde] hover:underline cursor-pointer"
                   >
-                    Done editing
+                    {t.doneEditing}
                   </button>
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => setIsEditingInstructions(true)}
-                  className="font-semibold text-sm leading-[20px] text-[#01091e] dark:text-[#fbfeff] hover:underline cursor-pointer text-left"
+                  className="font-semibold text-sm leading-[20px] text-[#01091e] dark:text-[#fbfeff] hover:underline cursor-pointer text-start"
                   data-node-id="609:10810"
                 >
-                  Edit usage instructions
+                  {t.editInstructions}
                 </button>
               )}
             </div>
           ) : (
             <div className="bg-slate-50 dark:bg-[#2b2b2b] border border-dashed border-slate-300 dark:border-[#292b2f] rounded-[16px] p-6 text-center w-full">
-              <p className="text-sm text-slate-500 dark:text-[#8b8b8b] mb-2">No medication selected for dispensing.</p>
+              <p className="text-sm text-slate-500 dark:text-[#8b8b8b] mb-2">{t.emptyMedication}</p>
               <button
                 type="button"
                 onClick={() => setMedRemoved(false)}
                 className="text-xs font-semibold text-[#078bde] hover:underline cursor-pointer"
               >
-                Restore Paracetamol 500 mg
+                {t.restoreParacetamol}
               </button>
             </div>
           )}
@@ -367,7 +374,7 @@ export default function PharmacistOtcDispensingPage() {
               className="font-semibold text-[18px] leading-[26px] text-[#078bde] w-full"
               data-node-id="652:2606"
             >
-              Drug interactions &amp; allergy review
+              {t.drugInteractions}
             </p>
 
             {isDemo ? (
@@ -377,10 +384,10 @@ export default function PharmacistOtcDispensingPage() {
                   data-node-id="652:2607"
                 >
                   <p className="leading-[20px] m-0">
-                    Verified record • Ibuprofen allergy: hives [AL-10482-01].
+                    {t.verifiedAllergy}
                   </p>
                   <p className="leading-[20px] m-0">
-                    Current medicines: Metformin 500 mg twice daily; lisinopril 10 mg daily [MR-10482-02].
+                    {t.currentMedicines}
                   </p>
                 </div>
 
@@ -393,28 +400,28 @@ export default function PharmacistOtcDispensingPage() {
                     className="font-semibold text-[#ab4a05] dark:text-amber-300 w-full"
                     data-node-id="652:2612"
                   >
-                    MODERATE • Potassium chloride + lisinopril
+                    {t.moderateInteraction}
                   </p>
                   <p
                     className="font-normal text-[#41474f] dark:text-[#bacfd7] w-full"
                     data-node-id="652:2613"
                   >
-                    Concurrent potassium supplementation and lisinopril may raise serum potassium. Verify recent potassium and renal function, and clarify monitoring with the prescriber before dispensing.
+                    {t.interactionGuidance}
                   </p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setAiAssistantOpen(true)}
-                  className="font-semibold text-sm leading-[20px] text-[#078bde] hover:underline cursor-pointer text-left"
+                  className="font-semibold text-sm leading-[20px] text-[#078bde] hover:underline cursor-pointer text-start"
                   data-node-id="652:2618"
                 >
-                  View alert details &amp; sources
+                  {t.viewAlertSources}
                 </button>
               </>
             ) : (
               <p className="font-normal text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7] w-full">
-                No automated interaction or allergy alerts are displayed in live backend mode unless retrieved from verified patient records. Confirm OTC suitability clinically before logging.
+                {t.noLiveAlerts}
               </p>
             )}
 
@@ -434,7 +441,7 @@ export default function PharmacistOtcDispensingPage() {
                 <span className="text-base font-mono">
                   {isAlertReviewed ? "☑" : "□"}
                 </span>
-                <span>I reviewed the alerts and verified clinical suitability</span>
+                <span>{t.acknowledgeAlerts}</span>
               </span>
             </button>
           </div>
@@ -451,7 +458,7 @@ export default function PharmacistOtcDispensingPage() {
               className="bg-[#078bde] hover:bg-[#0070c5] text-white font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer shadow-xs transition-colors"
               data-name="Pulse / Button / Primary"
             >
-              Review Medication Safety
+              {t.reviewSafety}
             </button>
 
             <button
@@ -460,7 +467,7 @@ export default function PharmacistOtcDispensingPage() {
               className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors"
               data-name="Pulse / Button / Secondary"
             >
-              Cancel
+              {common.actions.cancel}
             </button>
           </div>
 
@@ -470,8 +477,8 @@ export default function PharmacistOtcDispensingPage() {
             data-node-id="609:10814"
           >
             {isDemo
-              ? "Pulse ID • Al Shifa Pharmacy • Illustrative patient data"
-              : "Pulse ID • Live Pharmacy OTC Workspace"}
+              ? t.demoFooter
+              : t.liveFooter}
           </p>
         </div>
       </main>
@@ -479,30 +486,33 @@ export default function PharmacistOtcDispensingPage() {
       {/* Safety Review Modal */}
       {reviewModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-[#3f4042] rounded-2xl w-full max-w-lg shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
+          <div dir={dir} role="dialog" aria-modal="true" aria-labelledby="otc-safety-title" className="bg-white dark:bg-[#3f4042] rounded-2xl w-full max-w-lg shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
             <div className="p-6 bg-[#02307d] text-white flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-bold">OTC Safety Clearance</h3>
+                <h3 id="otc-safety-title" className="text-lg font-bold">{t.safetyClearance}</h3>
                 <p className="text-xs text-sky-200">
-                  {isDemo ? "Patient: Ahmed Hassan (PT-10482)" : "Walk-in / Live OTC Safety Review"}
+                  {isDemo
+                    ? t.patientSummary.replace("{name}", "Ahmed Hassan").replace("{id}", "PT-10482")
+                    : t.walkInSafetyReview}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setReviewModalOpen(false)}
                 className="text-white/80 hover:text-white cursor-pointer"
+                aria-label={common.actions.close}
               >
                 <X className="size-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4 text-left">
+            <div className="p-6 space-y-4 text-start">
               <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 p-3 rounded-lg text-xs font-semibold">
                 <CheckCircle2 className="size-4 shrink-0" />
-                <span>Paracetamol 500 mg has no severe contraindications with Lisinopril or Metformin.</span>
+                <span>{t.safetyStatement}</span>
               </div>
               <p className="text-xs text-slate-600 dark:text-[#bacfd7] leading-relaxed">
-                Confirming OTC dispensing records the event in the unified patient history without requiring a physician Rx code.
+                {t.safetyRecordNotice}
               </p>
             </div>
 
@@ -512,7 +522,7 @@ export default function PharmacistOtcDispensingPage() {
                 onClick={() => setReviewModalOpen(false)}
                 className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-[#bacfd7] hover:bg-slate-200 dark:hover:bg-[#3f4042] cursor-pointer"
               >
-                Close
+                {common.actions.close}
               </button>
               <button
                 type="button"
@@ -529,21 +539,19 @@ export default function PharmacistOtcDispensingPage() {
                       statusId: 2,
                       date: new Date().toISOString(),
                     });
-                    triggerNotice("OTC dispensing authorized and recorded successfully on live PulseID ledger!");
-                  } catch (err) {
+                    triggerNotice(t.recordedLive);
+                  } catch {
                     if (isDemo) {
-                      triggerNotice("OTC dispensing recorded in Demo Sandbox!");
+                      triggerNotice(t.recordedDemo);
                     } else {
-                      triggerNotice(
-                        err instanceof Error ? err.message : "Failed to record OTC dispensing on live backend."
-                      );
+                      triggerNotice(t.recordFailure);
                     }
                   }
                   setTimeout(() => router.push("/pharmacist"), 500);
                 }}
                 className="px-5 py-2 rounded-lg bg-[#078bde] hover:bg-[#0070c5] text-white text-sm font-bold shadow-xs cursor-pointer"
               >
-                Authorize &amp; Dispense
+                {t.authorizeDispense}
               </button>
             </div>
           </div>
@@ -553,13 +561,14 @@ export default function PharmacistOtcDispensingPage() {
       {/* Change Patient Modal */}
       {patientModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-[#3f4042] rounded-2xl w-full max-w-md shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
+          <div dir={dir} role="dialog" aria-modal="true" aria-labelledby="otc-patient-title" className="bg-white dark:bg-[#3f4042] rounded-2xl w-full max-w-md shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
             <div className="p-5 bg-[#02307d] text-white flex items-center justify-between">
-              <h3 className="text-base font-bold">Select Active Patient</h3>
+              <h3 id="otc-patient-title" className="text-base font-bold">{t.selectActivePatient}</h3>
               <button
                 type="button"
                 onClick={() => setPatientModalOpen(false)}
                 className="text-white/80 hover:text-white cursor-pointer"
+                aria-label={common.actions.close}
               >
                 <X className="size-5" />
               </button>
@@ -570,41 +579,41 @@ export default function PharmacistOtcDispensingPage() {
                   <div className="p-3 border border-[#078bde] bg-sky-50 dark:bg-[#078bde]/15 rounded-xl flex items-center justify-between">
                     <div>
                       <p className="font-bold text-sm text-[#02307d] dark:text-[#7cc1f3]">Ahmed Hassan</p>
-                      <p className="text-xs text-slate-500 dark:text-[#8b8b8b]">PT-10482 • Male, 48 years</p>
+                      <p className="text-xs text-slate-500 dark:text-[#8b8b8b]">PT-10482 • {dict.pharmacist.profile.male}, 48 {dict.pharmacist.patient.years}</p>
                     </div>
-                    <span className="text-xs font-bold text-[#078bde]">Active</span>
+                    <span className="text-xs font-bold text-[#078bde]">{t.active}</span>
                   </div>
                   <div
                     onClick={() => {
                       setPatientModalOpen(false);
-                      triggerNotice("Switched to Salma Adel (PT-10635).");
+                      triggerNotice(t.switchedPatient.replace("{name}", "Salma Adel").replace("{id}", "PT-10635"));
                     }}
                     className="p-3 border border-slate-200 dark:border-[#292b2f] hover:border-slate-300 rounded-xl flex items-center justify-between cursor-pointer"
                   >
                     <div>
                       <p className="font-bold text-sm text-slate-800 dark:text-[#fbfeff]">Salma Adel</p>
-                      <p className="text-xs text-slate-500 dark:text-[#8b8b8b]">PT-10635 • Female, 42 years</p>
+                      <p className="text-xs text-slate-500 dark:text-[#8b8b8b]">PT-10635 • {dict.pharmacist.profile.female}, 42 {dict.pharmacist.patient.years}</p>
                     </div>
-                    <span className="text-xs text-slate-400 dark:text-[#8b8b8b]">Select</span>
+                    <span className="text-xs text-slate-400 dark:text-[#8b8b8b]">{t.select}</span>
                   </div>
                 </>
               ) : (
                 <div className="space-y-3">
                   <p className="text-xs text-slate-600 dark:text-[#bacfd7]">
-                    Associate a verified Patient ID with this live OTC consultation, or continue as a walk-in OTC visit without linking a patient record.
+                    {t.livePatientHelp}
                   </p>
                   <input
                     type="text"
                     value={livePatientNameInput}
                     onChange={(e) => setLivePatientNameInput(e.target.value)}
-                    placeholder="Patient display name (optional)"
+                    placeholder={t.patientNamePlaceholder}
                     className="w-full h-10 px-3 border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-slate-200 dark:border-[#292b2f] rounded-lg text-sm"
                   />
                   <input
                     type="text"
                     value={livePatientIdInput}
                     onChange={(e) => setLivePatientIdInput(e.target.value)}
-                    placeholder="Authorized Patient UUID (optional)"
+                    placeholder={t.patientUuidPlaceholder}
                     className="w-full h-10 px-3 border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-slate-200 dark:border-[#292b2f] rounded-lg text-sm font-mono"
                   />
                   <div className="flex items-center justify-end gap-2 pt-1">
@@ -619,7 +628,7 @@ export default function PharmacistOtcDispensingPage() {
                         }}
                         className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff] cursor-pointer"
                       >
-                        Clear Selection
+                        {t.clearSelection}
                       </button>
                     )}
                     <button
@@ -639,7 +648,7 @@ export default function PharmacistOtcDispensingPage() {
                       }}
                       className="px-4 py-1.5 rounded-lg bg-[#008fe5] text-white text-xs font-semibold cursor-pointer"
                     >
-                      Apply
+                      {t.apply}
                     </button>
                   </div>
                 </div>

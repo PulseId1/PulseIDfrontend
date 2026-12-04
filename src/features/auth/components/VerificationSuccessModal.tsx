@@ -7,6 +7,7 @@ import { useAuth } from "../context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AuthRole } from "../types/auth";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface VerificationSuccessModalProps {
   isOpen?: boolean;
@@ -27,18 +28,18 @@ export function VerificationSuccessModal({
     countryCode,
     registrationData,
     resetAuth,
-    language,
-    t,
   } = useAuth();
+  const { dict } = useLanguage();
+  const t = dict.auth.simulation;
 
   if (!isOpen) return null;
 
   const activeRole = propRole || contextRole;
-  const roleName = t.roleSelection.roles[activeRole]?.title || activeRole;
+  const roleName = dict.auth.roles[activeRole];
   const activePhone = propPhone || phoneNumber || "01000000100000";
   const displayName =
     registrationData?.fullName ||
-    (language === "ar" ? "مستخدم PulseID" : "Healthcare User");
+    t.defaultName;
 
   const handleClose = () => {
     if (onClose) {
@@ -76,19 +77,13 @@ export function VerificationSuccessModal({
 
           <div className="space-y-1">
             <Badge variant="emerald" size="md">
-              {language === "ar"
-                ? "تم التحقق بنجاح (محاكاة)"
-                : "Verified Successfully (Simulation)"}
+              {t.verificationBadge}
             </Badge>
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#002D62] dark:text-[#fbfeff]">
-              {language === "ar"
-                ? "اكتمل التحقق بنجاح"
-                : "Authentication Complete"}
+              {t.successTitle}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-[#bacfd7]">
-              {language === "ar"
-                ? `مرحبًا بك، ${displayName}`
-                : `Welcome, ${displayName}`}
+              {t.welcome.replace("{name}", displayName)}
             </p>
           </div>
 
@@ -96,13 +91,13 @@ export function VerificationSuccessModal({
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] text-xs space-y-2 text-start">
             <div className="flex justify-between items-center py-1 border-b border-slate-200/70 dark:border-[#292b2f]">
               <span className="text-slate-500 dark:text-[#bacfd7]">
-                {language === "ar" ? "نوع الحساب:" : "Account Role:"}
+                {t.accountRole}
               </span>
               <span className="font-bold text-[#0080DF] dark:text-[#7cc1f3]">{roleName}</span>
             </div>
             <div className="flex justify-between items-center py-1 border-b border-slate-200/70 dark:border-[#292b2f]">
               <span className="text-slate-500 dark:text-[#bacfd7]">
-                {language === "ar" ? "الهاتف الموثق:" : "Verified Phone:"}
+                {t.verifiedPhone}
               </span>
               <span className="font-mono text-slate-800 dark:text-[#fbfeff] font-semibold dir-ltr">
                 {countryCode ? `+${countryCode} ` : "+20 "}{activePhone}
@@ -110,21 +105,17 @@ export function VerificationSuccessModal({
             </div>
             <div className="flex justify-between items-center py-1">
               <span className="text-slate-500 dark:text-[#bacfd7]">
-                {language === "ar" ? "حالة الأمان:" : "Security Status:"}
+                {t.securityStatus}
               </span>
               <span className="text-emerald-600 dark:text-emerald-300 font-medium flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                {language === "ar"
-                  ? "جلسة مصادقة تجريبية نشطة"
-                  : "Active Demo Session"}
+                {t.activeSession}
               </span>
             </div>
           </div>
 
           <p className="text-xs text-slate-500 dark:text-[#8b8b8b] leading-relaxed">
-            {language === "ar"
-              ? "تمت محاكاة عملية المصادقة بالكامل في واجهة المستخدم دون أي إرسال للبيانات إلى خادم خارجي."
-              : "Authentication flow completed successfully in UI simulation mode without connecting to live backend endpoints."}
+            {t.successNotice}
           </p>
 
           {/* Action Buttons */}
@@ -135,12 +126,12 @@ export function VerificationSuccessModal({
               className="w-full h-11 text-xs rounded-xl bg-[#0080DF] hover:bg-[#0073C8]"
               onClick={handleClose}
             >
-              {language === "ar" ? "العودة للبدء" : "Done / Restart Demo"}
+              {t.done}
             </Button>
 
             <Link href="/" className="block">
               <Button variant="ghost" size="md" className="w-full text-xs">
-                {language === "ar" ? "الصفحة الرئيسية" : "Return to Launch Landing Page"}
+                {t.landing}
               </Button>
             </Link>
           </div>

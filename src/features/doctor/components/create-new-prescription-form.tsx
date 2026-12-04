@@ -450,7 +450,7 @@ export function CreateNewPrescriptionForm({
             <button
               type="button"
               onClick={onCancel}
-              className="ml-auto text-xs text-slate-500 dark:text-[#bacfd7] hover:text-slate-800 dark:hover:text-[#fbfeff] cursor-pointer"
+              className="ms-auto text-xs text-slate-500 dark:text-[#bacfd7] hover:text-slate-800 dark:hover:text-[#fbfeff] cursor-pointer"
             >
               Cancel
             </button>

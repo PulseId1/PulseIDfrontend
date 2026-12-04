@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthCardShell } from "./AuthCardShell";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 const OTP_LENGTH = 4;
 const INITIAL_COUNTDOWN = 50;
@@ -12,6 +13,8 @@ const INITIAL_COUNTDOWN = 50;
 export function OtpVerification() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { dict } = useLanguage();
+  const t = dict.auth.verify;
 
   const phoneParam = searchParams.get("phone") || "";
   const role = searchParams.get("role") || "patient";
@@ -96,12 +99,12 @@ export function OtpVerification() {
     e.preventDefault();
     const code = digits.join("");
     if (code.length < OTP_LENGTH) {
-      setError("Please enter the complete 4-digit code.");
+      setError(t.errorRequired);
       return;
     }
 
     if (!/^\d{4}$/.test(code.trim())) {
-      setError("Invalid OTP code. Please enter 4 numeric digits.");
+      setError(t.errorInvalid);
       return;
     }
 
@@ -125,10 +128,10 @@ export function OtpVerification() {
         {/* Heading Block matching Figma node 116:1133 */}
         <div className="pb-8 w-full">
           <h1 className="text-[28px] sm:text-[30px] font-bold leading-tight text-[#02307D] dark:text-[#fbfeff] font-heading">
-            Verify Your Phone
+            {t.title}
           </h1>
           <div className="mt-2 text-[15px] sm:text-[16px] text-[#41474F] dark:text-[#bacfd7] font-normal leading-normal">
-            <p>Enter the 4-digit code sent to your phone number</p>
+            <p>{t.prompt}</p>
             <p className="mt-0.5">
               <span className="font-semibold text-[#01091E] dark:text-[#fbfeff]">+20 {phoneParam}</span>
               <span className="mx-2 text-slate-300 dark:text-[#4b5563]">|</span>
@@ -136,7 +139,7 @@ export function OtpVerification() {
                 href={`/auth/register?role=${role}&phone=${encodeURIComponent(phoneParam)}`}
                 className="font-bold text-[#078BDE] hover:text-[#0060A8] transition-colors"
               >
-                Edit
+                {t.edit}
               </Link>
             </p>
           </div>
@@ -148,11 +151,11 @@ export function OtpVerification() {
           <span>
             {isDemoFlow ? (
               <>
-                <strong className="dark:text-[#fbfeff]">Demo Verification:</strong> Enter <strong className="font-mono dark:text-[#fbfeff]">1234</strong> (or any 4 digits) to continue the demo registration flow.
+                <strong className="dark:text-[#fbfeff]">{t.demoTitle}</strong> {t.demoMessage.split("1234")[0]}<strong className="font-mono dark:text-[#fbfeff]">1234</strong>{t.demoMessage.split("1234").slice(1).join("1234")}
               </>
             ) : (
               <>
-                <strong className="dark:text-[#fbfeff]">Phone Verification:</strong> SMS OTP dispatch is handled client-side during registration preview while backend OTP integration is pending. Enter a 4-digit code to continue registration.
+                <strong className="dark:text-[#fbfeff]">{t.phoneTitle}</strong> {t.phoneMessage}
               </>
             )}
           </span>
@@ -178,6 +181,7 @@ export function OtpVerification() {
                       inputRefs.current[index] = el;
                     }}
                     type="text"
+                    aria-label={t.inputLabel.replace("{digit}", String(index + 1))}
                     inputMode="numeric"
                     maxLength={1}
                     value={digit}
@@ -200,7 +204,7 @@ export function OtpVerification() {
           {/* Resend Code Info matching Figma node 116:1149 */}
           <div className="flex flex-col items-center gap-3 w-full">
             <p className="text-[14px] text-[#01091E] dark:text-[#fbfeff] font-normal">
-              Didn’t receive the code?
+              {t.resendPrompt}
             </p>
 
             <div className="flex items-center gap-3">
@@ -221,11 +225,11 @@ export function OtpVerification() {
                 disabled={countdown > 0}
                 className="text-[14px] font-medium text-[#078BDE] dark:text-[#7cc1f3] hover:text-[#0060A8] dark:hover:text-[#34d8e1] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                Resend Code
+                {t.resend}
               </button>
 
               <span className="text-[14px] text-[#01091E] dark:text-[#fbfeff] font-medium">
-                ( {countdown}s )
+                ( {t.seconds.replace("{seconds}", String(countdown))} )
               </span>
             </div>
           </div>
@@ -240,7 +244,7 @@ export function OtpVerification() {
               <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent" />
             ) : (
               <>
-                <span>Next</span>
+                <span>{t.next}</span>
                 <div className="w-[18px] h-[18px] relative rotate-90">
                   <Image
                     src="/assets/auth/icon-arrow-next.svg"

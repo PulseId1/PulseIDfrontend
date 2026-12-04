@@ -8,6 +8,8 @@ import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assis
 import { Footer } from "@/components/common";
 import { PrescriptionService } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate } from "@/lib/i18n/formatters";
 
 interface MedicationDetail {
   name: string;
@@ -42,6 +44,9 @@ interface IncomingPrescription {
 
 export default function PharmacistIncomingPrescriptionsPage() {
   const router = useRouter();
+  const { dict, dir, language } = useLanguage();
+  const t = dict.pharmacist.prescriptions;
+  const common = dict.common;
   const { isDemo, userId } = useAuth();
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -61,7 +66,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
       patientId: "PT-10482",
       patientAvatar: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
       doctorName: "Dr. Farida Amin",
-      doctorSpecialty: "Prescribing doctor",
+      doctorSpecialty: t.prescribedDoctor,
       status: "pending",
       statusBadge: "●  Pending",
       statusColor: "text-[#07377f] dark:text-[#7cc1f3]",
@@ -228,12 +233,12 @@ export default function PharmacistIncomingPrescriptionsPage() {
             patientId: item.patientId || "—",
             patientAvatar: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
             doctorName: item.doctorId ? `Doctor #${item.doctorId}` : "Prescribing Doctor",
-            doctorSpecialty: "Prescribing Physician",
+            doctorSpecialty: t.prescribedDoctor,
             status: "pending",
             statusBadge: "●  Pending",
             statusColor: "text-[#07377f] dark:text-[#7cc1f3]",
             statusSubtext: "Waiting for dispensing",
-            issueDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
+            issueDate: item.date ? String(item.date) : "Recent",
             expirationDate: "30 days",
             medCount: "1 medication",
             previewText: item.name || "Prescription item",
@@ -265,7 +270,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
     return () => {
       active = false;
     };
-  }, [isDemo, userId]);
+  }, [isDemo, userId, t.prescribedDoctor]);
 
   const activePool = isDemo
     ? livePrescriptions.length > 0
@@ -292,14 +297,45 @@ export default function PharmacistIncomingPrescriptionsPage() {
     if (selectedDateFilter === "7days" && rx.id !== "RX-2026-9042") {
       return false;
     }
-    if (selectedDateFilter === "beforeOct14" && !rx.issueDate.includes("Oct")) {
-      return false;
+    if (selectedDateFilter === "beforeOct14") {
+      const issueDate = new Date(rx.issueDate);
+      if (Number.isNaN(issueDate.getTime()) || issueDate >= new Date("2026-10-14T00:00:00")) {
+        return false;
+      }
     }
     return true;
   });
 
+  const displayDate = (value: string) =>
+    value === "Recent" || value === "30 days" ? value : formatDate(value, language);
+  const statusLabel = (status: IncomingPrescription["status"]) =>
+    status === "pending"
+      ? common.status.pending
+      : status === "partial"
+        ? common.status.partiallyDispensed
+        : status === "completed"
+          ? common.status.completed
+          : common.status.expired;
+  const statusSubtext = (rx: IncomingPrescription) => {
+    if (rx.status === "pending") return t.waitingForDispensing;
+    if (rx.status === "partial") {
+      const counts = rx.statusSubtext.match(/(\d+) of (\d+) medications dispensed/);
+      return counts
+        ? t.partialProgress.replace("{dispensed}", counts[1]).replace("{total}", counts[2])
+        : t.partialProgress.replace("{dispensed}", "1").replace("{total}", "2");
+    }
+    if (rx.status === "completed") return t.allMedicinesDispensed;
+    return t.prescriptionInvalid;
+  };
+  const medicationCount = (value: string) => {
+    const count = Number.parseInt(value, 10);
+    return t.medicationsCount.replace("{count}", String(Number.isNaN(count) ? 0 : count));
+  };
+  const beforeDateLabel = t.beforeDate.replace("{date}", formatDate("2026-10-14", language));
+
   return (
     <div
+      dir={dir}
       className="min-h-screen bg-white dark:bg-[#01091e] text-[#41474f] dark:text-[#bacfd7] flex flex-col font-sans selection:bg-[#078bde]/30 selection:text-[#078bde]"
       data-node-id="609:10815"
       data-name="Incoming Prescriptions"
@@ -323,10 +359,10 @@ export default function PharmacistIncomingPrescriptionsPage() {
               data-node-id="609:10860"
             >
               <Link href="/pharmacist" className="hover:text-[#078bde] transition-colors">
-                Home
+                {common.nav.home}
               </Link>{" "}
-              &nbsp;/&nbsp; Prescriptions &nbsp;/&nbsp;{" "}
-              <span className="text-[#07377f] dark:text-[#7cc1f3]">Incoming Prescriptions</span>
+              &nbsp;/&nbsp; {common.nav.pharmacistNav.prescriptions} &nbsp;/&nbsp;{" "}
+              <span className="text-[#07377f] dark:text-[#7cc1f3]">{t.breadcrumb}</span>
             </p>
 
             <div
@@ -338,7 +374,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 className="font-semibold text-[28px] leading-[36px] text-[#07377f] dark:text-[#7cc1f3]"
                 data-node-id="609:10862"
               >
-                Incoming Prescriptions
+                {t.title}
               </h1>
               <div
                 className="bg-[#fbfeff] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] flex items-center px-[12px] py-[6px] rounded-[8px] shrink-0 shadow-2xs"
@@ -349,7 +385,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   className="font-semibold text-xs leading-[20px] text-[#07377f] dark:text-[#7cc1f3]"
                   data-node-id="609:10864"
                 >
-                  {activePool.length} prescriptions
+                  {t.count.replace("{count}", String(activePool.length))}
                 </span>
               </div>
             </div>
@@ -358,7 +394,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
               className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full -mt-2"
               data-node-id="609:10865"
             >
-              View prescriptions shared by doctors with their patients and manage medication dispensing.
+              {t.description}
             </p>
           </div>
 
@@ -372,7 +408,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
               className="font-semibold text-sm leading-[20px] text-[#07377f] dark:text-[#7cc1f3] w-full"
               data-node-id="609:11158"
             >
-              Search incoming prescriptions
+              {t.searchTitle}
             </p>
 
             {/* Search bar and submit */}
@@ -400,7 +436,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Patient name, Patient ID, Prescription ID, or Doctor name"
+                  placeholder={t.searchPlaceholder}
                   className="font-semibold text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7] placeholder-[#727272] w-full bg-transparent focus:outline-none"
                 />
               </div>
@@ -415,7 +451,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 data-node-id="609:11161"
                 data-name="Apply search"
               >
-                Search
+                {t.search}
               </button>
             </div>
 
@@ -436,7 +472,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 className="font-medium text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                 data-node-id="609:11163"
               >
-                Try a sample search
+                {t.sampleSearch}
               </p>
               <div className="flex flex-wrap gap-2 w-full">
                 <button
@@ -445,7 +481,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
                   data-name="Query 1 | Ahmed Hassan"
                 >
-                  Patient name: Ahmed Hassan
+                  {t.patientNameSample}
                 </button>
                 <button
                   type="button"
@@ -453,7 +489,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
                   data-name="Query 2 | PT-10635"
                 >
-                  Patient ID: PT-10635
+                  {t.patientIdSample}
                 </button>
                 <button
                   type="button"
@@ -461,7 +497,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
                   data-name="Query 3 | RX-2026-8827"
                 >
-                  Prescription ID: RX-2026-8827
+                  {t.prescriptionIdSample}
                 </button>
                 <button
                   type="button"
@@ -469,7 +505,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
                   data-name="Query 4 | Dr. Omar Nabil"
                 >
-                  Doctor name: Dr. Omar Nabil
+                  {t.doctorNameSample}
                 </button>
                 <button
                   type="button"
@@ -477,7 +513,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-xs leading-[20px] h-[36px] px-3.5 rounded-[8px] cursor-pointer transition-colors"
                   data-name="Query 5 | RX-2026-0000"
                 >
-                  Prescription ID: RX-2026-0000 (no match)
+                  {t.noMatchSample}
                 </button>
               </div>
             </div>
@@ -498,28 +534,28 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   data-name="Open date filters"
                 >
                   <span>
-                    Prescription date:{" "}
+                    {t.prescriptionDate}:{" "}
                     {selectedDateFilter === "all"
-                      ? "All dates"
+                      ? t.allDates
                       : selectedDateFilter === "7days"
-                      ? "Last 7 days"
+                      ? t.last7Days
                       : selectedDateFilter === "30days"
-                      ? "Last 30 days"
-                      : "Before Oct 14, 2026"}
+                      ? t.last30Days
+                      : beforeDateLabel}
                   </span>
                   <span className="ml-2">▾</span>
                 </button>
                 {showDateDropdown && (
-                  <div className="absolute left-0 top-[44px] z-20 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-[8px] shadow-lg w-[300px] overflow-hidden">
+                  <div className="absolute start-0 top-[44px] z-20 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-[8px] shadow-lg w-[300px] overflow-hidden">
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedDateFilter("all");
                         setShowDateDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
+                      className="w-full text-start px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
                     >
-                      All dates
+                      {t.allDates}
                     </button>
                     <button
                       type="button"
@@ -527,9 +563,9 @@ export default function PharmacistIncomingPrescriptionsPage() {
                         setSelectedDateFilter("7days");
                         setShowDateDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
+                      className="w-full text-start px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
                     >
-                      Last 7 days
+                      {t.last7Days}
                     </button>
                     <button
                       type="button"
@@ -537,9 +573,9 @@ export default function PharmacistIncomingPrescriptionsPage() {
                         setSelectedDateFilter("30days");
                         setShowDateDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
+                      className="w-full text-start px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
                     >
-                      Last 30 days
+                      {t.last30Days}
                     </button>
                     <button
                       type="button"
@@ -547,9 +583,9 @@ export default function PharmacistIncomingPrescriptionsPage() {
                         setSelectedDateFilter("beforeOct14");
                         setShowDateDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
+                      className="w-full text-start px-4 py-2.5 text-xs text-[#07377f] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-semibold"
                     >
-                      Before Oct 14, 2026
+                      {beforeDateLabel}
                     </button>
                   </div>
                 )}
@@ -559,7 +595,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] flex-1"
                 data-node-id="609:11171"
               >
-                Filter by the date the prescription was issued.
+                {t.dateFilterHelp}
               </p>
 
               <button
@@ -569,7 +605,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 data-node-id="609:11172"
                 data-name="Clear all filters"
               >
-                Clear filters
+                {t.clearFilters}
               </button>
             </div>
 
@@ -589,7 +625,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 }`}
                 data-name="Date option 0"
               >
-                All dates
+                {t.allDates}
               </button>
               <button
                 type="button"
@@ -601,7 +637,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 }`}
                 data-name="Date option 1"
               >
-                Last 7 days
+                {t.last7Days}
               </button>
               <button
                 type="button"
@@ -613,7 +649,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 }`}
                 data-name="Date option 2"
               >
-                Last 30 days
+                {t.last30Days}
               </button>
               <button
                 type="button"
@@ -625,7 +661,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 }`}
                 data-name="Date option 3"
               >
-                Before Oct 14, 2026
+                {beforeDateLabel}
               </button>
             </div>
           </div>
@@ -637,11 +673,11 @@ export default function PharmacistIncomingPrescriptionsPage() {
             data-name="Prescription status tabs"
           >
             {[
-              { id: "all", label: "All Prescriptions" },
-              { id: "pending", label: "Pending Dispensing" },
-              { id: "partial", label: "Partially Dispensed" },
-              { id: "completed", label: "Completed" },
-              { id: "expired", label: "Expired" },
+              { id: "all", label: t.statusTabs.all },
+              { id: "pending", label: t.statusTabs.pending },
+              { id: "partial", label: t.statusTabs.partial },
+              { id: "completed", label: t.statusTabs.completed },
+              { id: "expired", label: t.statusTabs.expired },
             ].map((tab) => {
               const isActive = activeStatusTab === tab.id;
               return (
@@ -682,7 +718,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 className="font-semibold text-[18px] leading-[26px] text-[#07377f] dark:text-[#7cc1f3] whitespace-nowrap"
                 data-node-id="609:10895"
               >
-                Prescriptions
+                {t.prescriptions}
               </p>
               <p
                 className="font-semibold text-sm text-[#07377f] dark:text-[#7cc1f3] flex-1"
@@ -694,7 +730,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] whitespace-nowrap"
                 data-node-id="609:10897"
               >
-                Newest prescription first
+                {t.newestFirst}
               </p>
             </div>
 
@@ -742,7 +778,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                           {rx.doctorName}
                         </p>
                         <p className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b] w-full">
-                          {rx.doctorSpecialty || "Prescribing doctor"}
+                          {rx.doctorSpecialty || t.prescribedDoctor}
                         </p>
                       </div>
 
@@ -750,11 +786,11 @@ export default function PharmacistIncomingPrescriptionsPage() {
                       <div className="flex flex-col gap-[4px] h-[56px] items-start sm:items-end w-full sm:w-[310px] shrink-0">
                         <div className="bg-[#fbfeff] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] flex items-center px-[12px] py-[4px] rounded-[8px]">
                           <span className={`font-semibold text-xs leading-[20px] ${rx.statusColor}`}>
-                            {rx.statusBadge}
+                            ● {statusLabel(rx.status)}
                           </span>
                         </div>
                         <p className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] whitespace-nowrap">
-                          {rx.statusSubtext}
+                          {statusSubtext(rx)}
                         </p>
                       </div>
                     </div>
@@ -765,26 +801,26 @@ export default function PharmacistIncomingPrescriptionsPage() {
                       data-name="Prescription dates and medication count"
                     >
                       <div className="flex flex-col gap-[2px] items-start">
-                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">Prescription ID</span>
+                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">{t.prescriptionId}</span>
                         <span className="font-medium text-sm text-[#41474f] dark:text-[#bacfd7]">{rx.rxNumber}</span>
                       </div>
                       <div className="flex flex-col gap-[2px] items-start">
-                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">Prescription date</span>
-                        <span className="font-medium text-sm text-[#41474f] dark:text-[#bacfd7]">{rx.issueDate}</span>
+                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">{t.prescriptionDate}</span>
+                        <span className="font-medium text-sm text-[#41474f] dark:text-[#bacfd7]">{displayDate(rx.issueDate)}</span>
                       </div>
                       <div className="flex flex-col gap-[2px] items-start">
-                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">Expiration date</span>
+                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">{t.expirationDate}</span>
                         <span
                           className={`font-medium text-sm ${
                             rx.status === "expired" ? "text-[#b81f29] dark:text-rose-300" : "text-[#41474f] dark:text-[#bacfd7]"
                           }`}
                         >
-                          {rx.expirationDate}
+                          {displayDate(rx.expirationDate)}
                         </span>
                       </div>
                       <div className="flex flex-col gap-[2px] items-start">
-                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">Prescribed medications</span>
-                        <span className="font-medium text-sm text-[#41474f] dark:text-[#bacfd7]">{rx.medCount}</span>
+                        <span className="font-normal text-xs text-[#727272] dark:text-[#8b8b8b]">{t.prescribedMedications}</span>
+                        <span className="font-medium text-sm text-[#41474f] dark:text-[#bacfd7]">{medicationCount(rx.medCount)}</span>
                       </div>
                     </div>
 
@@ -799,7 +835,9 @@ export default function PharmacistIncomingPrescriptionsPage() {
                         </p>
                         {rx.subPreviewText && (
                           <p className="font-normal text-xs leading-[20px] text-[#045385] dark:text-[#7cc1f3] w-full">
-                            {rx.subPreviewText}
+                            {rx.subPreviewText?.startsWith("30 Metformin tablets")
+                              ? t.subPreviewRemaining.replace("{count}", "30")
+                              : rx.subPreviewText}
                           </p>
                         )}
                       </div>
@@ -811,7 +849,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                           className="bg-[#008fe5] hover:bg-[#007cc7] text-white font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[180px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors shadow-xs"
                           data-name={`View prescription ${rx.rxNumber}`}
                         >
-                          {isExpanded ? "Hide Details" : "View Prescription"}
+                          {isExpanded ? t.hideDetails : t.viewPrescription}
                         </button>
 
                         {rx.canDispense ? (
@@ -821,14 +859,14 @@ export default function PharmacistIncomingPrescriptionsPage() {
                             className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[200px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors"
                             data-name={`Dispense prescription ${rx.rxNumber}`}
                           >
-                            Dispense Medication
+                            {t.dispenseMedication}
                           </button>
                         ) : (
                           <div
                             className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] text-[#07377f] dark:text-[#7cc1f3] opacity-45 font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[200px] rounded-[8px] flex items-center justify-center cursor-not-allowed"
                             data-name={`Unavailable dispense ${rx.rxNumber}`}
                           >
-                            Dispense Medication
+                            {t.dispenseMedication}
                           </div>
                         )}
                       </div>
@@ -842,14 +880,14 @@ export default function PharmacistIncomingPrescriptionsPage() {
                       >
                         <div className="flex gap-[16px] items-center w-full justify-between">
                           <p className="font-semibold text-base leading-[20px] text-[#07377f] dark:text-[#7cc1f3]">
-                            Prescribed medications
+                            {t.prescribedMedications}
                           </p>
                           <button
                             type="button"
                             onClick={() => setExpandedRxId(null)}
                             className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[36px] px-4 rounded-[8px] flex items-center justify-center cursor-pointer"
                           >
-                            Close details
+                            {t.closeDetails}
                           </button>
                         </div>
 
@@ -863,19 +901,19 @@ export default function PharmacistIncomingPrescriptionsPage() {
                             </p>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-[16px] w-full text-xs">
                               <div className="flex flex-col gap-[2px]">
-                                <span className="text-[#727272] dark:text-[#8b8b8b]">Dose</span>
+                                <span className="text-[#727272] dark:text-[#8b8b8b]">{t.dose}</span>
                                 <span className="font-normal text-sm text-[#41474f] dark:text-[#bacfd7]">{med.dose}</span>
                               </div>
                               <div className="flex flex-col gap-[2px]">
-                                <span className="text-[#727272] dark:text-[#8b8b8b]">Frequency</span>
+                                <span className="text-[#727272] dark:text-[#8b8b8b]">{t.frequency}</span>
                                 <span className="font-normal text-sm text-[#41474f] dark:text-[#bacfd7]">{med.frequency}</span>
                               </div>
                               <div className="flex flex-col gap-[2px]">
-                                <span className="text-[#727272] dark:text-[#8b8b8b]">Duration</span>
+                                <span className="text-[#727272] dark:text-[#8b8b8b]">{t.duration}</span>
                                 <span className="font-normal text-sm text-[#41474f] dark:text-[#bacfd7]">{med.duration}</span>
                               </div>
                               <div className="flex flex-col gap-[2px]">
-                                <span className="text-[#727272] dark:text-[#8b8b8b]">Quantity</span>
+                                <span className="text-[#727272] dark:text-[#8b8b8b]">{t.quantity}</span>
                                 <span className="font-normal text-sm text-[#41474f] dark:text-[#bacfd7]">{med.quantity}</span>
                               </div>
                             </div>
@@ -895,14 +933,14 @@ export default function PharmacistIncomingPrescriptionsPage() {
                             data-node-id="609:11248"
                           >
                             <p className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b]">
-                              Review allergies, interactions, and quantities in Medication Dispensing before continuing.
+                              {t.reviewBeforeContinue}
                             </p>
                             <Link
                               href={`/pharmacist/dispense?id=${rx.rxNumber}&step=0`}
                               className="bg-[#008fe5] hover:bg-[#007cc7] text-white font-semibold text-xs leading-[20px] h-[36px] px-4 rounded-[8px] flex items-center justify-center transition-colors shadow-xs cursor-pointer shrink-0"
                               data-node-id="609:11249"
                             >
-                              Start dispensing
+                              {t.startDispensing}
                             </Link>
                           </div>
                         )}
@@ -913,16 +951,16 @@ export default function PharmacistIncomingPrescriptionsPage() {
               })
             ) : (
               <div className="bg-slate-50 dark:bg-[#2b2b2b] border border-dashed border-slate-300 dark:border-[#292b2f] rounded-[16px] p-8 text-center w-full">
-                <p className="text-sm font-semibold text-slate-700 dark:text-[#bacfd7]">No prescriptions found</p>
+                <p className="text-sm font-semibold text-slate-700 dark:text-[#bacfd7]">{t.empty}</p>
                 <p className="text-xs text-slate-500 dark:text-[#8b8b8b] mt-1">
-                  Try adjusting your search criteria or clearing active filters.
+                  {t.emptyHelp}
                 </p>
                 <button
                   type="button"
                   onClick={handleClearFilters}
                   className="mt-3 text-xs font-semibold text-[#008fe5] hover:underline cursor-pointer"
                 >
-                  Clear all filters
+                  {t.clearAllFilters}
                 </button>
               </div>
             )}
@@ -938,9 +976,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
               className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
               data-node-id="609:11156"
             >
-              {isDemo
-                ? "Pulse ID • Al Shifa Pharmacy • Illustrative patient data"
-                : "Pulse ID • Pharmacy Workspace • Live Backend View"}
+              {isDemo ? t.demoWorkspace : t.liveWorkspace}
             </p>
           </div>
         </div>

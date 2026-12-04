@@ -20,6 +20,7 @@ import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AuthCardShell } from "./AuthCardShell";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function RegisterForm() {
   const {
@@ -27,9 +28,9 @@ export function RegisterForm() {
     countryCode,
     phoneNumber,
     startRegister,
-    language,
-    t,
   } = useAuth();
+  const { language, dict } = useLanguage();
+  const t = dict.auth;
 
   const [selectedCountry, setSelectedCountry] = useState<CountryItem>(() =>
     getCountryByCode(countryCode)
@@ -62,20 +63,20 @@ export function RegisterForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const roleName = t.roleSelection.roles[role].title;
+  const roleName = t.roles[role];
 
   const doctorSpecialties = [
-    { value: "", label: t.register.doctorFields.specializationSelectPrompt },
-    { value: "cardiology", label: language === "ar" ? "أمراض القلب والأوعية الدموية" : "Cardiology" },
-    { value: "general_practice", label: language === "ar" ? "طب عام وطوارئ" : "General Practice" },
-    { value: "internal_medicine", label: language === "ar" ? "أمراض باطنة" : "Internal Medicine" },
-    { value: "pediatrics", label: language === "ar" ? "طب الأطفال وحديثي الولادة" : "Pediatrics" },
-    { value: "orthopedics", label: language === "ar" ? "جراحة العظام والمفاصل" : "Orthopedics" },
-    { value: "neurology", label: language === "ar" ? "المخ والأعصاب" : "Neurology" },
-    { value: "dermatology", label: language === "ar" ? "الأمراض الجلدية" : "Dermatology" },
-    { value: "ophthalmology", label: language === "ar" ? "طب وجراحة العيون" : "Ophthalmology" },
-    { value: "surgery", label: language === "ar" ? "الجراحة العامة" : "General Surgery" },
-    { value: "other", label: language === "ar" ? "تخصص آخر" : "Other Specialization" },
+    { value: "", label: t.registration.selectSpecialty },
+    { value: "cardiology", label: t.specialties.cardiology },
+    { value: "general_practice", label: t.specialties.generalPractice },
+    { value: "internal_medicine", label: t.specialties.internalMedicine },
+    { value: "pediatrics", label: t.specialties.pediatrics },
+    { value: "orthopedics", label: t.specialties.orthopedics },
+    { value: "neurology", label: t.specialties.neurology },
+    { value: "dermatology", label: t.specialties.dermatology },
+    { value: "ophthalmology", label: t.specialties.ophthalmology },
+    { value: "surgery", label: t.specialties.surgery },
+    { value: "other", label: t.specialties.other },
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -84,19 +85,21 @@ export function RegisterForm() {
 
     const nameVal = validateFullName(fullName, language);
     if (!nameVal.isValid) {
-      newErrors.fullName = nameVal.error || t.errors.required;
+      newErrors.fullName = nameVal.error || t.validation.required;
     }
 
     const phoneVal = validatePhoneNumber(phone, selectedCountry, language);
     if (!phoneVal.isValid) {
-      newErrors.phone = phoneVal.error || t.errors.required;
+      newErrors.phone = phoneVal.error || t.validation.required;
     }
 
     if (!agreedToTerms) {
       newErrors.terms =
-        language === "ar"
-          ? "يجب الموافقة على الشروط وسياسة الخصوصية للمتابعة."
-          : "You must agree to the Terms & Conditions and Privacy Policy.";
+        role === "doctor"
+          ? t.registration.termsDoctor
+          : role === "pharmacist"
+            ? t.registration.termsPharmacist
+            : t.registration.termsPatient;
     }
 
     let roleFields: RoleSpecificFields;
@@ -111,12 +114,12 @@ export function RegisterForm() {
       };
     } else if (role === "doctor") {
       if (!specialization) {
-        newErrors.specialization = t.errors.required;
+        newErrors.specialization = t.validation.required;
       }
       if (!docLicense.trim()) {
-        newErrors.docLicense = t.errors.required;
+        newErrors.docLicense = t.validation.required;
       } else if (docLicense.trim().length < 4) {
-        newErrors.docLicense = t.errors.invalidLicense;
+        newErrors.docLicense = t.validation.invalidLicense;
       }
       roleFields = {
         specialization,
@@ -126,12 +129,12 @@ export function RegisterForm() {
       };
     } else {
       if (!pharmLicense.trim()) {
-        newErrors.pharmLicense = t.errors.required;
+        newErrors.pharmLicense = t.validation.required;
       } else if (pharmLicense.trim().length < 4) {
-        newErrors.pharmLicense = t.errors.invalidLicense;
+        newErrors.pharmLicense = t.validation.invalidLicense;
       }
       if (!pharmacyName.trim()) {
-        newErrors.pharmacyName = t.errors.required;
+        newErrors.pharmacyName = t.validation.required;
       }
       roleFields = {
         licenseNumber: pharmLicense.trim(),
@@ -160,7 +163,7 @@ export function RegisterForm() {
       await startRegister(regData);
     } catch {
       setErrors({
-        form: language === "ar" ? "حدث خطأ غير متوقع" : "An unexpected error occurred.",
+        form: t.validation.unexpectedError,
       });
     } finally {
       setIsSubmitting(false);
@@ -168,7 +171,7 @@ export function RegisterForm() {
   };
 
   return (
-    <AuthCardShell heroImage="/auth/hero-info.jpg" heroAlt="Personal Information">
+    <AuthCardShell heroImage="/auth/hero-info.jpg" heroAlt={t.imageAlt}>
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -178,7 +181,7 @@ export function RegisterForm() {
         {/* Active Role Indicator */}
         <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#292b2f]">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-[#bacfd7]">
-            <span>{t.register.selectedRoleLabel}</span>
+            <span>{t.legacyRegister.selectedRole}</span>
             <Badge variant="blue" size="sm">
               {roleName}
             </Badge>
@@ -187,7 +190,7 @@ export function RegisterForm() {
             href={`/auth/role?lang=${language}`}
             className="text-xs text-[#0080DF] dark:text-[#7cc1f3] hover:underline font-semibold flex items-center gap-1"
           >
-            <span>{t.register.changeRole}</span>
+            <span>{t.legacyRegister.changeRole}</span>
             <span aria-hidden="true" className={language === "ar" ? "rotate-180" : ""}>
               →
             </span>
@@ -197,12 +200,10 @@ export function RegisterForm() {
         {/* Header (Matching 3-info.jpg) */}
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#002D62] dark:text-[#fbfeff] tracking-tight">
-            {language === "ar" ? "البيانات الشخصية" : "Personal Information"}
+            {t.info.title[role]}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-[#bacfd7] leading-relaxed">
-            {language === "ar"
-              ? "سجل الدخول للوصول إلى هويتك الصحية الرقمية والبقاء على اتصال."
-              : "Sign in to access your healthcare identity and stay connected."}
+            {t.info.subtitle[role]}
           </p>
         </div>
 
@@ -217,8 +218,8 @@ export function RegisterForm() {
           {/* Full Name */}
           <Input
             id="register-fullname"
-            label={language === "ar" ? "الاسم بالكامل" : "Full Name"}
-            placeholder="Ahmed Hassan"
+            label={t.fields.fullName}
+            placeholder={t.placeholders.patientNameExample}
             value={fullName}
             onChange={(e) => {
               setFullName(e.target.value);
@@ -247,7 +248,7 @@ export function RegisterForm() {
           {/* Mobile Phone Input */}
           <PhoneInput
             id="register-phone"
-            label={language === "ar" ? "رقم الهاتف المحمول" : "Phone Number"}
+            label={t.fields.phone}
             value={phone}
             selectedCountry={selectedCountry}
             onChangePhone={(newVal) => {
@@ -267,8 +268,8 @@ export function RegisterForm() {
           <Input
             id="register-email"
             type="email"
-            label={language === "ar" ? "البريد الإلكتروني" : "Email Address"}
-            placeholder="Ahmed@gmail"
+            label={t.fields.email}
+            placeholder={t.placeholders.email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={isSubmitting}
@@ -295,12 +296,8 @@ export function RegisterForm() {
               {/* National ID */}
               <Input
                 id="patient-national-id"
-                label={
-                  language === "ar"
-                    ? "الرقم القومي (اختياري)"
-                    : "National ID Number"
-                }
-                placeholder="20222210000000"
+                label={t.fields.optionalNationalId}
+                placeholder={t.placeholders.nationalId}
                 value={nationalId}
                 onChange={(e) => setNationalId(e.target.value)}
                 disabled={isSubmitting}
@@ -329,7 +326,7 @@ export function RegisterForm() {
               {/* Gender Selector (Matching 3-info.jpg) */}
               <div className="w-full text-start">
                 <label className="block text-xs font-semibold text-slate-700 dark:text-[#bacfd7] mb-1.5">
-                  {language === "ar" ? "الجنس" : "Gender"}
+                  {t.fields.gender}
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
@@ -342,7 +339,7 @@ export function RegisterForm() {
                     }`}
                   >
                     <span className="text-sm">♀</span>
-                    <span>{language === "ar" ? "أنثى" : "Female"}</span>
+                    <span>{t.fields.female}</span>
                   </button>
 
                   <button
@@ -355,7 +352,7 @@ export function RegisterForm() {
                     }`}
                   >
                     <span className="text-sm">♂</span>
-                    <span>{language === "ar" ? "ذكر" : "Male"}</span>
+                    <span>{t.fields.male}</span>
                   </button>
                 </div>
               </div>
@@ -363,10 +360,10 @@ export function RegisterForm() {
               {/* Country (Matching 3-info.jpg) */}
               <Select
                 id="patient-country"
-                label={language === "ar" ? "الدولة" : "Country"}
+                label={t.legacyRegister.country}
                 value="Egypt"
                 onChange={() => {}}
-                options={[{ value: "Egypt", label: language === "ar" ? "مصر" : "Egypt" }]}
+                options={[{ value: "Egypt", label: t.legacyRegister.egypt }]}
                 disabled={isSubmitting}
               />
 
@@ -374,28 +371,28 @@ export function RegisterForm() {
               <div className="grid grid-cols-2 gap-3">
                 <Select
                   id="patient-state"
-                  label={language === "ar" ? "المحافظة" : "State"}
+                  label={t.legacyRegister.state}
                   value={state}
                   onChange={(e) => setState(e.target.value)}
                   options={[
-                    { value: "Qalyubia", label: language === "ar" ? "القليوبية" : "Qalyubia" },
-                    { value: "Cairo", label: language === "ar" ? "القاهرة" : "Cairo" },
-                    { value: "Giza", label: language === "ar" ? "الجيزة" : "Giza" },
-                    { value: "Alexandria", label: language === "ar" ? "الإسكندرية" : "Alexandria" },
+                    { value: "Qalyubia", label: t.locations.qalyubia },
+                    { value: "Cairo", label: t.locations.cairo },
+                    { value: "Giza", label: t.locations.giza },
+                    { value: "Alexandria", label: t.locations.alexandria },
                   ]}
                   disabled={isSubmitting}
                 />
 
                 <Select
                   id="patient-city"
-                  label={language === "ar" ? "المدينة" : "City"}
+                  label={t.legacyRegister.city}
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   options={[
-                    { value: "Benha", label: language === "ar" ? "بنها" : "Benha" },
-                    { value: "Nasr City", label: language === "ar" ? "مدينة نصر" : "Nasr City" },
-                    { value: "Dokki", label: language === "ar" ? "الدقي" : "Dokki" },
-                    { value: "Smouha", label: language === "ar" ? "سموحة" : "Smouha" },
+                    { value: "Benha", label: t.locations.benha },
+                    { value: "Nasr City", label: t.locations.nasrCity },
+                    { value: "Dokki", label: t.locations.dokki },
+                    { value: "Smouha", label: t.locations.smouha },
                   ]}
                   disabled={isSubmitting}
                 />
@@ -408,7 +405,7 @@ export function RegisterForm() {
             <>
               <Select
                 id="doctor-specialization"
-                label={t.register.doctorFields.specialization}
+                label={t.fields.specialty}
                 value={specialization}
                 onChange={(e) => {
                   setSpecialization(e.target.value);
@@ -424,8 +421,8 @@ export function RegisterForm() {
 
               <Input
                 id="doctor-license"
-                label={t.register.doctorFields.licenseNumber}
-                placeholder="MED-123456"
+                label={t.fields.license}
+                placeholder={t.placeholders.doctorLicenseExample}
                 value={docLicense}
                 onChange={(e) => {
                   setDocLicense(e.target.value);
@@ -441,8 +438,8 @@ export function RegisterForm() {
               <div className="grid grid-cols-2 gap-3">
                 <Input
                   id="doctor-affiliation"
-                  label={t.register.doctorFields.hospitalAffiliation}
-                  placeholder="Cairo University Hospitals"
+                  label={t.fields.hospital}
+                  placeholder={t.placeholders.doctorHospital}
                   value={hospitalAffiliation}
                   onChange={(e) => setHospitalAffiliation(e.target.value)}
                   disabled={isSubmitting}
@@ -453,8 +450,8 @@ export function RegisterForm() {
                   type="number"
                   min="0"
                   max="60"
-                  label={t.register.doctorFields.yearsExperience}
-                  placeholder="8"
+                  label={t.fields.yearsExperience}
+                  placeholder={t.placeholders.experience}
                   value={yearsExperience}
                   onChange={(e) => setYearsExperience(e.target.value)}
                   disabled={isSubmitting}
@@ -469,8 +466,8 @@ export function RegisterForm() {
               <div className="grid grid-cols-2 gap-3">
                 <Input
                   id="pharmacist-license"
-                  label={t.register.pharmacistFields.licenseNumber}
-                  placeholder="PHARM-987654"
+                  label={t.fields.pharmacistLicense}
+                  placeholder={t.placeholders.pharmacistLicenseExample}
                   value={pharmLicense}
                   onChange={(e) => {
                     setPharmLicense(e.target.value);
@@ -485,8 +482,8 @@ export function RegisterForm() {
 
                 <Input
                   id="pharmacist-syndicate"
-                  label={t.register.pharmacistFields.syndicateId}
-                  placeholder="SYN-44321"
+                  label={t.fields.syndicateId}
+                  placeholder={t.placeholders.syndicateExample}
                   value={syndicateId}
                   onChange={(e) => setSyndicateId(e.target.value)}
                   disabled={isSubmitting}
@@ -495,8 +492,8 @@ export function RegisterForm() {
 
               <Input
                 id="pharmacist-pharmacy-name"
-                label={t.register.pharmacistFields.pharmacyName}
-                placeholder="El Ezaby Pharmacy - Maadi Branch"
+                label={t.fields.pharmacyName}
+                placeholder={t.placeholders.pharmacyName}
                 value={pharmacyName}
                 onChange={(e) => {
                   setPharmacyName(e.target.value);
@@ -511,8 +508,8 @@ export function RegisterForm() {
 
               <Input
                 id="pharmacist-branch"
-                label={t.register.pharmacistFields.pharmacyBranch}
-                placeholder="Road 9, Maadi, Cairo"
+                label={t.fields.pharmacistAddress}
+                placeholder={t.placeholders.pharmacyBranch}
                 value={pharmacyBranch}
                 onChange={(e) => setPharmacyBranch(e.target.value)}
                 disabled={isSubmitting}
@@ -533,29 +530,14 @@ export function RegisterForm() {
                 className="mt-0.5 rounded dark:bg-[#2b2b2b] dark:border-[#292b2f] text-[#0080DF] focus:ring-[#0080DF]"
               />
               <span className="text-xs text-slate-600 dark:text-[#bacfd7] leading-snug">
-                {language === "ar" ? (
-                  <>
-                    أوافق على{" "}
-                    <span className="text-[#0080DF] dark:text-[#7cc1f3] font-semibold hover:underline">
-                      الشروط والأحكام
-                    </span>{" "}
-                    و{" "}
-                    <span className="text-[#0080DF] dark:text-[#7cc1f3] font-semibold hover:underline">
-                      سياسة الخصوصية
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    I agree to the{" "}
-                    <span className="text-[#0080DF] dark:text-[#7cc1f3] font-semibold hover:underline">
-                      Terms & Conditions
-                    </span>{" "}
-                    and{" "}
-                    <span className="text-[#0080DF] dark:text-[#7cc1f3] font-semibold hover:underline">
-                      Privacy Policy
-                    </span>
-                  </>
-                )}
+                {t.fields.termsLead}{" "}
+                <span className="text-[#0080DF] dark:text-[#7cc1f3] font-semibold hover:underline">
+                  {t.fields.terms}
+                </span>{" "}
+                {t.fields.and}{" "}
+                <span className="text-[#0080DF] dark:text-[#7cc1f3] font-semibold hover:underline">
+                  {t.fields.privacy}
+                </span>
               </span>
             </label>
             {errors.terms && (
@@ -576,18 +558,18 @@ export function RegisterForm() {
               <span className={language === "ar" ? "rotate-180" : ""}>→</span>
             }
           >
-            {language === "ar" ? "التالي" : "Next"}
+            {t.registerEntry.submit}
           </Button>
         </form>
 
         {/* Switch to Login */}
         <div className="text-center pt-1 text-xs text-slate-500 dark:text-[#bacfd7]">
-          <span>{t.register.alreadyRegistered} </span>
+          <span>{t.info.alreadyHaveAccount} </span>
           <Link
             href={`/auth/login?role=${role}&lang=${language}`}
             className="text-[#0080DF] dark:text-[#7cc1f3] hover:underline font-semibold"
           >
-            {language === "ar" ? "تسجيل الدخول" : "Sign In"}
+            {t.info.signIn}
           </Link>
         </div>
       </motion.div>

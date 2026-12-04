@@ -2,12 +2,13 @@ import React, { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { LanguageToggle } from "@/components/ui/language-toggle";
 import { PulseLogo } from "@/components/ui/logo";
+import { authAr, authEn } from "@/lib/i18n/dictionaries/auth";
 
 export const metadata: Metadata = {
-  title: "PulseID — Authentication & Registration",
-  description:
-    "Secure role-based healthcare authentication for Patients, Doctors, and Pharmacists.",
+  title: `${authEn.metadata.layout.title} | ${authAr.metadata.layout.title}`,
+  description: `${authEn.metadata.layout.description} ${authAr.metadata.layout.description}`,
 };
 
 export default function AuthLayout({
@@ -31,7 +32,10 @@ export default function AuthLayout({
           >
             <PulseLogo size="sm" theme="dark" />
           </Link>
-          <ThemeToggle variant="surface" showLabel />
+          <div className="flex items-center gap-2">
+            <LanguageToggle variant="surface" />
+            <ThemeToggle variant="surface" showLabel />
+          </div>
         </div>
         {children}
       </div>

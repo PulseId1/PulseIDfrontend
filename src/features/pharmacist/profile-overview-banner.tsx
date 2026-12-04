@@ -1,4 +1,5 @@
 import React from "react";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export interface ProfileOverviewBannerProps {
   readonly fullName?: string;
@@ -8,13 +9,16 @@ export interface ProfileOverviewBannerProps {
 }
 
 export function ProfileOverviewBanner({
-  fullName = "Signed-in Pharmacist",
-  roleLabel = "Registered Pharmacist",
+  fullName,
+  roleLabel,
   pulseId = "—",
-  facilityName = "PulseID Pharmacy Network",
+  facilityName,
 }: ProfileOverviewBannerProps = {}) {
+  const { dict, dir } = useLanguage();
+  const t = dict.pharmacist.profile;
   return (
     <div
+      dir={dir}
       className="border border-[rgba(0,121,195,0.4)] flex flex-col md:flex-row items-start md:items-center justify-between overflow-hidden p-[32px] relative rounded-[16px] shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.1),0px_4px_6px_-4px_rgba(0,0,0,0.1)] w-full gap-6"
       style={{
         backgroundImage:
@@ -34,7 +38,7 @@ export function ProfileOverviewBanner({
           data-name="Doctor photo"
         >
           <img
-            alt={fullName}
+            alt={fullName || t.signedInPharmacist}
             className="absolute inset-0 object-cover rounded-[50px] size-full pointer-events-none"
             src="/assets/pharmacist/1af2086220affecd5f498aeca93f64918a91bf86.png"
           />
@@ -53,7 +57,7 @@ export function ProfileOverviewBanner({
               className="font-bold leading-[29px] text-[24px] text-white whitespace-nowrap"
               data-node-id="609:12299"
             >
-              {fullName}
+              {fullName || t.signedInPharmacist}
             </p>
             <div
               className="backdrop-blur-[4px] bg-[rgba(255,255,255,0.2)] border border-[rgba(255,255,255,0.2)] flex items-center px-[13px] py-[3px] rounded-full shrink-0"
@@ -64,7 +68,7 @@ export function ProfileOverviewBanner({
                 className="font-medium text-[12px] leading-[16px] text-white whitespace-nowrap"
                 data-node-id="609:12301"
               >
-                {roleLabel}
+                {roleLabel || t.registeredPharmacist}
               </p>
             </div>
           </div>
@@ -80,7 +84,7 @@ export function ProfileOverviewBanner({
                 className="font-bold text-[#bacfd7]"
                 data-node-id="609:12304"
               >
-                PulseID:
+                {t.pulseId}
               </span>
               <span
                 className="font-normal text-white"
@@ -103,7 +107,7 @@ export function ProfileOverviewBanner({
                 className="font-normal text-[#e0f2fe] text-[14px] leading-[20px]"
                 data-node-id="609:12308"
               >
-                {facilityName}
+                {facilityName || t.pharmacyNetworkName}
               </span>
             </div>
           </div>
@@ -121,7 +125,7 @@ export function ProfileOverviewBanner({
           data-name="Container"
         >
           <img
-            alt="Verified shield"
+            alt={t.verifiedShield}
             className="absolute inset-0 size-full block max-w-none"
             src="/assets/pharmacist/b446cd9d954d4c6c893e8178e7ae31681d0b19c4.svg"
           />
@@ -130,7 +134,7 @@ export function ProfileOverviewBanner({
           className="font-medium text-[14px] leading-[20px] text-white whitespace-nowrap"
           data-node-id="609:12313"
         >
-          Active & Verified Facility
+          {t.activeVerifiedFacility}
         </p>
       </div>
     </div>

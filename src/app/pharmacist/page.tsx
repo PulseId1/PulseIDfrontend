@@ -16,9 +16,12 @@ import { Footer, HeroBackgroundSlider, DEFAULT_PHARMACIST_HERO_SLIDES } from "@/
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
 import { PrescriptionService, OTCService } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export default function PharmacistHomePage() {
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
+  const { dict, dir } = useLanguage();
+  const t = dict.pharmacist.dashboard;
   const { userId, userName, isDemo } = useAuth();
   const [liveRxItems, setLiveRxItems] = useState<LivePendingRxSummary[]>([]);
   const [todayOpsCount, setTodayOpsCount] = useState<number>(0);
@@ -40,11 +43,7 @@ export default function PharmacistHomePage() {
       ([rxRes, otcRes]) => {
         if (!active) return;
         if (rxRes.status === "rejected" && otcRes.status === "rejected") {
-          setLiveError(
-            rxRes.reason instanceof Error
-              ? rxRes.reason.message
-              : "Failed to load pharmacy operations from backend."
-          );
+          setLiveError(t.liveDataError);
           return;
         }
         const rxs = rxRes.status === "fulfilled" ? rxRes.value.result || [] : [];
@@ -56,12 +55,14 @@ export default function PharmacistHomePage() {
         setLiveRxItems(
           rxs.slice(0, 8).map((r, idx) => ({
             id: String(r.id ?? `RX-${idx + 1}`),
-            patientName: r.patientId ? `Patient ${r.patientId}` : "Patient",
+            patientName: r.patientId
+              ? dict.pharmacist.patient.patientNameWithId.replace("{id}", String(r.patientId))
+              : dict.common.nav.fallbackUser.patient,
             status: r.results ? "Completed" : "Pending",
             photo: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
             permission: "Rx",
-            medication: r.name || "Prescription",
-            date: r.date ? String(r.date).slice(0, 10) : "Recent",
+            medication: r.name || dict.pharmacist.dispense.prescriptionLabel,
+            date: r.date ? String(r.date).slice(0, 10) : dict.pharmacist.dispense.recent,
           }))
         );
       }
@@ -69,7 +70,15 @@ export default function PharmacistHomePage() {
     return () => {
       active = false;
     };
-  }, [isDemo, userId]);
+  }, [
+    isDemo,
+    userId,
+    t.liveDataError,
+    dict.common.nav.fallbackUser.patient,
+    dict.pharmacist.patient.patientNameWithId,
+    dict.pharmacist.dispense.prescriptionLabel,
+    dict.pharmacist.dispense.recent,
+  ]);
 
   // Dynamic pharmacist identification matching Doctor / Patient pattern
   const activeAccount = isDemo && typeof window !== "undefined" ? DemoService.getActiveAccount() : null;
@@ -78,8 +87,8 @@ export default function PharmacistHomePage() {
     isDemo && isPharmacistRole && activeAccount?.fullName
       ? activeAccount.fullName
       : isDemo
-      ? "Pharmacist Mohamed."
-      : userName || (userId ? "Pharmacist" : "Pharmacist");
+      ? dict.common.nav.fallbackUser.pharmacist
+      : userName || dict.common.nav.fallbackUser.pharmacist;
 
   const greetingPharmacistName = pharmacistDisplayName.endsWith(".")
     ? pharmacistDisplayName
@@ -87,6 +96,7 @@ export default function PharmacistHomePage() {
 
   return (
     <div
+      dir={dir}
       className="min-h-screen bg-[#FBFEFF] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] flex flex-col font-sans selection:bg-[#078BDE]/30 selection:text-[#078BDE]"
       data-node-id="609:11802"
       data-name="Home  pharmacist"
@@ -122,14 +132,14 @@ export default function PharmacistHomePage() {
                   data-name="Heading 1"
                 >
                   <div className="text-white">
-                    <p className="leading-normal">Welcome back</p>
+                    <p className="leading-normal">{t.welcomeBack}</p>
                   </div>
                   <div className="text-[#078bde] flex items-center gap-3">
                     <p className="leading-normal">{greetingPharmacistName}</p>
                     <div className="size-[28px] sm:size-[36px] relative shrink-0">
                       <Image
                         src="/assets/check-verified-filled.svg"
-                        alt="Verified"
+                        alt={t.verified}
                         width={36}
                         height={36}
                         className="w-full h-full object-contain"
@@ -142,8 +152,8 @@ export default function PharmacistHomePage() {
               {/* Subtitle */}
               <div className="max-w-[672px] pb-[24px] pr-[1.97px]">
                 <div className="font-['Inter'] font-normal text-[16px] sm:text-[18px] text-[#eaedf6] max-w-[662px] leading-normal">
-                  <p className="leading-normal mb-0">Manage prescriptions, review patient medications, and</p>
-                  <p className="leading-normal">provide safe dispensing services in one secure place.</p>
+                  <p className="leading-normal mb-0">{t.introLine1}</p>
+                  <p className="leading-normal">{t.introLine2}</p>
                 </div>
               </div>
 
@@ -157,11 +167,11 @@ export default function PharmacistHomePage() {
                     data-node-id="609:11818"
                     data-name="Link"
                   >
-                    <span className="text-[#eaedf6] group-hover:text-white">Search Patient</span>
+                    <span className="text-[#eaedf6] group-hover:text-white">{t.searchPatient}</span>
                     <div className="size-[12px] relative shrink-0">
                       <Image
                         src="/assets/doctor/imgContainer.svg"
-                        alt="Arrow"
+                        alt=""
                         width={12}
                         height={12}
                         className="w-full h-full object-contain"
@@ -176,11 +186,11 @@ export default function PharmacistHomePage() {
                     data-node-id="609:11819"
                     data-name="Link"
                   >
-                    <span>View Prescriptions</span>
+                    <span>{t.viewPrescriptions}</span>
                     <div className="size-[12px] relative shrink-0">
                       <Image
                         src="/assets/doctor/imgContainer.svg"
-                        alt="Arrow"
+                        alt=""
                         width={12}
                         height={12}
                         className="w-full h-full object-contain"
@@ -198,7 +208,7 @@ export default function PharmacistHomePage() {
                 >
                   <div className="pr-[8px]">
                     <p className="font-['Inter'] font-semibold text-[12px] text-[rgba(255,255,255,0.7)] tracking-[1.2px] uppercase leading-[16px]">
-                      FOLLOW PULSEID:
+                      {t.followPulseId}
                     </p>
                   </div>
 
@@ -208,12 +218,12 @@ export default function PharmacistHomePage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#dde7ff] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[#078bde] transition-colors"
-                      title="Facebook"
+                      title={dict.common.footer.socialAria.facebook}
                     >
                       <div className="size-[16px] relative">
                         <Image
                           src="/assets/doctor/imgSvg.svg"
-                          alt="Facebook"
+                          alt=""
                           width={16}
                           height={16}
                           className="w-full h-full object-contain"
@@ -226,12 +236,12 @@ export default function PharmacistHomePage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#dde7ff] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[#078bde] transition-colors"
-                      title="LinkedIn"
+                      title={dict.common.footer.socialAria.linkedin}
                     >
                       <div className="size-[16px] relative">
                         <Image
                           src="/assets/doctor/imgSvg1.svg"
-                          alt="LinkedIn"
+                          alt=""
                           width={16}
                           height={16}
                           className="w-full h-full object-contain"
@@ -244,12 +254,12 @@ export default function PharmacistHomePage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#dde7ff] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[#078bde] transition-colors"
-                      title="Instagram"
+                      title={dict.common.footer.socialAria.instagram}
                     >
                       <div className="size-[16px] relative">
                         <Image
                           src="/assets/doctor/imgSvg2.svg"
-                          alt="Instagram"
+                          alt=""
                           width={16}
                           height={16}
                           className="w-full h-full object-contain"
@@ -272,7 +282,7 @@ export default function PharmacistHomePage() {
           data-name="MainContent"
         >
           {liveError && !isDemo && (
-            <div className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-rose-700 dark:text-rose-300 font-medium">
+            <div role="alert" aria-live="assertive" className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-rose-700 dark:text-rose-300 font-medium">
               {liveError}
             </div>
           )}
@@ -298,8 +308,8 @@ export default function PharmacistHomePage() {
       <AiMedicalAssistantDrawer
         isOpen={aiAssistantOpen}
         onClose={() => setAiAssistantOpen(false)}
-        patientName={isDemo ? "Ahmed Hassan" : userName || "Selected Patient"}
-        patientId={isDemo ? "PT-10482" : "Live"}
+        patientName={isDemo ? "Ahmed Hassan" : userName || dict.pharmacist.dispense.selectedPatient}
+        patientId={isDemo ? "PT-10482" : dict.pharmacist.dispense.livePatientId}
       />
 
       {/* Authentic PulseID Footer matching Figma Node 652:4887 */}

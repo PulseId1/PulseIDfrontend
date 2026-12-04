@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export interface HeroOverviewSectionProps {
   readonly todayOpsCount?: number;
@@ -17,12 +18,14 @@ export function HeroOverviewSection({
   patientsCount,
 }: HeroOverviewSectionProps = {}) {
   const { isDemo } = useAuth();
+  const { dict } = useLanguage();
+  const t = dict.pharmacist.overview;
   const opsDisplay = isDemo ? (todayOpsCount ?? 24) : (todayOpsCount ?? 0);
   const pendingDisplay = isDemo ? (pendingCount ?? 8) : (pendingCount ?? 0);
   const patientsDisplay = isDemo ? (patientsCount ?? 148) : (patientsCount ?? 0);
   return (
     <section
-      aria-label="3 Overview Statistics Cards"
+      aria-label={t.ariaLabel}
       className="content-stretch flex flex-col md:flex-row gap-[20px] items-start justify-center relative w-full"
       data-node-id="609:11947"
       data-name="HeroOverviewSection → 3 Overview Statistics Cards"
@@ -37,7 +40,7 @@ export function HeroOverviewSection({
         <div className="relative shrink-0 w-full" data-node-id="609:11949">
           <div className="flex items-center justify-between relative size-full">
             <div className="font-['Inter'] font-semibold text-[14px] text-[#41474f] dark:text-[#bacfd7] leading-[20px] whitespace-nowrap" data-node-id="609:11951">
-              Today’s Dispensing
+              {t.todaysDispensing}
             </div>
             <div
               className="bg-[rgba(139,139,139,0.2)] dark:bg-[#2b2b2b] flex items-center justify-center relative rounded-[12px] shrink-0 size-[40px]"
@@ -47,7 +50,7 @@ export function HeroOverviewSection({
               <div className="relative shrink-0 size-[24px] flex items-center justify-center" data-node-id="609:11953">
                 <Image
                   src="/assets/pharmacist/785ab656800f6d688da57dfbae9bff3f284db3bc.svg"
-                  alt="Today's Dispensing"
+                  alt={t.todaysDispensing}
                   width={24}
                   height={24}
                   className="size-full object-contain dark:invert"
@@ -63,14 +66,14 @@ export function HeroOverviewSection({
               className="font-['Inter'] font-bold text-[30px] text-[#078bde] leading-[36px] whitespace-nowrap"
               data-node-id="609:11961"
             >
-              {opsDisplay} Operations
+              {opsDisplay} {t.operations}
             </div>
             <div
               className="bg-[rgba(139,139,139,0.2)] dark:bg-[#2b2b2b] flex items-center px-[10px] py-[2px] rounded-[9999px]"
               data-node-id="609:11962"
             >
               <div className="font-['Inter'] font-semibold text-[12px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-[16px]" data-node-id="609:11963">
-                Completed today
+                {t.completedToday}
               </div>
             </div>
           </div>
@@ -78,7 +81,7 @@ export function HeroOverviewSection({
 
         <div className="relative shrink-0 w-full" data-node-id="609:11964">
           <div className="font-['Inter'] font-normal text-[12px] text-[#727272] dark:text-[#8b8b8b] leading-[16px] w-full" data-node-id="609:11965">
-            Prescription and OTC dispensing today
+            {t.dispensingToday}
           </div>
         </div>
       </Link>
@@ -93,7 +96,7 @@ export function HeroOverviewSection({
         <div className="relative shrink-0 w-full" data-node-id="609:11967">
           <div className="flex items-center justify-between relative size-full">
             <div className="font-['Inter'] font-semibold text-[14px] text-[#41474f] dark:text-[#bacfd7] leading-[20px] whitespace-nowrap" data-node-id="609:11969">
-              Pending Prescriptions
+              {t.pendingPrescriptions}
             </div>
             <div
               className="bg-[rgba(142,191,222,0.2)] dark:bg-[#078bde]/15 flex items-center justify-center relative rounded-[12px] shrink-0 size-[40px]"
@@ -103,7 +106,7 @@ export function HeroOverviewSection({
               <div className="relative shrink-0 size-[24px] flex items-center justify-center" data-node-id="609:11971">
                 <Image
                   src="/assets/pharmacist/70c2f7cf5151623538049124cb0e9e9f77c97436.svg"
-                  alt="Pending Prescriptions"
+                  alt={t.pendingPrescriptions}
                   width={24}
                   height={24}
                   className="size-full object-contain dark:brightness-150"
@@ -119,14 +122,14 @@ export function HeroOverviewSection({
               className="font-['Inter'] font-bold text-[30px] text-[#078bde] leading-[36px] whitespace-nowrap"
               data-node-id="609:11974"
             >
-              {pendingDisplay} Pending
+              {pendingDisplay} {t.pending}
             </div>
             <div
               className="bg-[rgba(142,191,222,0.2)] dark:bg-[#078bde]/15 flex items-center px-[10px] py-[2px] rounded-[9999px]"
               data-node-id="609:11975"
             >
               <div className="font-['Inter'] font-semibold text-[12px] text-[#045385] dark:text-[#7cc1f3] whitespace-nowrap leading-[16px]" data-node-id="609:11976">
-                Awaiting dispensing
+                {t.awaitingDispensing}
               </div>
             </div>
           </div>
@@ -134,7 +137,7 @@ export function HeroOverviewSection({
 
         <div className="relative shrink-0 w-full" data-node-id="609:11977">
           <div className="font-['Inter'] font-normal text-[12px] text-[#727272] dark:text-[#8b8b8b] leading-[16px] w-full" data-node-id="609:11978">
-            Prescriptions awaiting medication dispensing
+            {t.awaitingMedicationDispensing}
           </div>
         </div>
       </Link>
@@ -149,7 +152,7 @@ export function HeroOverviewSection({
         <div className="relative shrink-0 w-full" data-node-id="609:11980">
           <div className="flex items-center justify-between relative size-full">
             <div className="font-['Inter'] font-semibold text-[14px] text-[#41474f] dark:text-[#bacfd7] leading-[20px] whitespace-nowrap" data-node-id="609:11982">
-              Patients Served
+              {t.patientsServed}
             </div>
             <div
               className="bg-[rgba(68,239,99,0.1)] dark:bg-emerald-950/60 flex items-center justify-center relative rounded-[12px] shrink-0 size-[40px]"
@@ -159,7 +162,7 @@ export function HeroOverviewSection({
               <div className="relative shrink-0 size-[24px] flex items-center justify-center" data-node-id="609:11984">
                 <Image
                   src="/assets/pharmacist/279a23da6922f36a34e0e6960824d0797e103a2f.svg"
-                  alt="Patients Served"
+                  alt={t.patientsServed}
                   width={24}
                   height={24}
                   className="size-full object-contain"
@@ -175,14 +178,14 @@ export function HeroOverviewSection({
               className="font-['Inter'] font-bold text-[30px] text-[#078bde] leading-[36px] whitespace-nowrap"
               data-node-id="609:11988"
             >
-              {patientsDisplay} Patients
+              {patientsDisplay} {t.patients}
             </div>
             <div
               className="bg-[rgba(68,239,99,0.1)] dark:bg-emerald-950/60 flex items-center px-[10px] py-[2px] rounded-[9999px]"
               data-node-id="609:11989"
             >
               <div className="font-['Inter'] font-semibold text-[12px] text-[#047857] dark:text-emerald-300 whitespace-nowrap leading-[16px]" data-node-id="609:11990">
-                Updated today
+                {t.updatedToday}
               </div>
             </div>
           </div>
@@ -190,7 +193,7 @@ export function HeroOverviewSection({
 
         <div className="relative shrink-0 w-full" data-node-id="609:11991">
           <div className="font-['Inter'] font-normal text-[12px] text-[#727272] dark:text-[#8b8b8b] leading-[16px] w-full" data-node-id="609:11992">
-            Patients served through prescription and OTC care
+            {t.patientsServedSummary}
           </div>
         </div>
       </Link>

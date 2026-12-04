@@ -3,6 +3,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import { X, Bot, Send, User } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { interpolate } from "@/lib/i18n/formatters";
 
 interface AIAssistantModalProps {
   readonly isOpen: boolean;
@@ -18,15 +20,23 @@ interface ChatMessage {
 
 export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
   const { isDemo, userName, userId } = useAuth();
+  const { dict } = useLanguage();
+  const messagesDictionary = dict.patient.messages;
   const initialGreeting = isDemo
-    ? "Hello Sara! I am your PulseID AI Health Assistant. I have indexed your verified medical records, including your latest Fasting Blood Glucose (94 mg/dL), Lisinopril 10mg prescription, and allergy history (Penicillin). How can I assist your health journey today?"
-    : `Hello ${userName || "there"}! Live AI clinical synthesis is not connected to a backend LLM service yet, so I cannot inspect your live backend records or generate clinical advice.`;
+    ? interpolate(
+        messagesDictionary["Hello {name}! I am your PulseID AI Health Assistant. I have indexed your verified medical records, including your latest Fasting Blood Glucose (94 mg/dL), Lisinopril 10mg prescription, and allergy history (Penicillin). How can I assist your health journey today?"],
+        { name: "Sara" },
+      )
+    : interpolate(
+        messagesDictionary["Hello {name}! Live AI clinical synthesis is not connected to a backend LLM service yet, so I cannot inspect your live backend records or generate clinical advice."],
+        { name: userName || messagesDictionary.there },
+      );
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "msg-1",
       sender: "assistant",
       text: initialGreeting,
-      time: "Just now",
+      time: messagesDictionary["Just now"],
     },
   ]);
 
@@ -39,9 +49,15 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
         id: "msg-1",
         sender: "assistant",
         text: isDemo
-          ? "Hello Sara! I am your PulseID AI Health Assistant. I have indexed your verified medical records, including your latest Fasting Blood Glucose (94 mg/dL), Lisinopril 10mg prescription, and allergy history (Penicillin). How can I assist your health journey today?"
-          : `Hello ${userName || "there"}! Live AI clinical synthesis is not connected to a backend LLM service yet, so I cannot inspect your live backend records or generate clinical advice.`,
-        time: "Just now",
+          ? interpolate(
+              messagesDictionary["Hello {name}! I am your PulseID AI Health Assistant. I have indexed your verified medical records, including your latest Fasting Blood Glucose (94 mg/dL), Lisinopril 10mg prescription, and allergy history (Penicillin). How can I assist your health journey today?"],
+              { name: "Sara" },
+            )
+          : interpolate(
+              messagesDictionary["Hello {name}! Live AI clinical synthesis is not connected to a backend LLM service yet, so I cannot inspect your live backend records or generate clinical advice."],
+              { name: userName || messagesDictionary.there },
+            ),
+        time: messagesDictionary["Just now"],
       },
     ]);
   }
@@ -54,9 +70,9 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
 
   const quickPrompts = isDemo
     ? [
-        "Are there any drug interactions between my medications?",
-        "Explain my latest Fasting Glucose reading",
-        "What precautions should I take with my Penicillin allergy?",
+        messagesDictionary["Are there any drug interactions between my medications?"],
+        messagesDictionary["Explain my latest Fasting Glucose reading"],
+        messagesDictionary["What precautions should I take with my Penicillin allergy?"],
       ]
     : [];
 
@@ -70,7 +86,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
       id: userMsgId,
       sender: "user",
       text: q,
-      time: "Just now",
+      time: messagesDictionary["Just now"],
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -79,17 +95,34 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
 
     setTimeout(() => {
       let reply = isDemo
-        ? "Based on your clinical records, your health telemetry is well-controlled."
-        : "AI clinical synthesis is disabled in live backend mode until an authenticated backend AI endpoint is available.";
+        ? messagesDictionary["Based on your clinical records, your health telemetry is well-controlled."]
+        : messagesDictionary["AI clinical synthesis is disabled in live backend mode until an authenticated backend AI endpoint is available."];
       if (isDemo) {
-        if (q.toLowerCase().includes("interaction") || q.toLowerCase().includes("medication")) {
-          reply = "Zero contraindications detected! Lisinopril (ACE inhibitor) and Ventolin Inhaler (albuterol) have no significant pharmacokinetic conflict. Continue taking Lisinopril in the morning as prescribed.";
-        } else if (q.toLowerCase().includes("glucose") || q.toLowerCase().includes("fasting")) {
-          reply = "Your Fasting Blood Glucose of 94 mg/dL recorded on Aug 14 at Al Borg Diagnostics is within the optimal reference interval (70–99 mg/dL). No pre-diabetic elevation noted.";
-        } else if (q.toLowerCase().includes("allergy") || q.toLowerCase().includes("penicillin")) {
-          reply = "You have a documented Moderate allergy to Penicillin. Always alert physicians prior to receiving beta-lactam antibiotics (e.g. Amoxicillin, Ampicillin). Cephalosporins should also be evaluated with caution.";
+        if (
+          q === quickPrompts[0] ||
+          q.toLowerCase().includes("interaction") ||
+          q.toLowerCase().includes("medication") ||
+          q.includes("تفاعلات") ||
+          q.includes("أدويتي")
+        ) {
+          reply = messagesDictionary["Zero contraindications detected! Lisinopril (ACE inhibitor) and Ventolin Inhaler (albuterol) have no significant pharmacokinetic conflict. Continue taking Lisinopril in the morning as prescribed."];
+        } else if (
+          q === quickPrompts[1] ||
+          q.toLowerCase().includes("glucose") ||
+          q.toLowerCase().includes("fasting") ||
+          q.includes("سكر الدم")
+        ) {
+          reply = messagesDictionary["Your Fasting Blood Glucose of 94 mg/dL recorded on Aug 14 at Al Borg Diagnostics is within the optimal reference interval (70–99 mg/dL). No pre-diabetic elevation noted."];
+        } else if (
+          q === quickPrompts[2] ||
+          q.toLowerCase().includes("allergy") ||
+          q.toLowerCase().includes("penicillin") ||
+          q.includes("حساسيتي") ||
+          q.includes("البنسلين")
+        ) {
+          reply = messagesDictionary["You have a documented Moderate allergy to Penicillin. Always alert physicians prior to receiving beta-lactam antibiotics (e.g. Amoxicillin, Ampicillin). Cephalosporins should also be evaluated with caution."];
         } else {
-          reply = `I have cross-checked your question with your PulseID EHR passport (PID-8924-EGY). Your vitals, prescriptions, and lab panels remain safely coordinated with your primary care team.`;
+          reply = messagesDictionary["I have cross-checked your question with your PulseID EHR passport (PID-8924-EGY). Your vitals, prescriptions, and lab panels remain safely coordinated with your primary care team."];
         }
       }
 
@@ -101,7 +134,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
           id: botMsgId,
           sender: "assistant",
           text: reply,
-          time: "Just now",
+          time: messagesDictionary["Just now"],
         },
       ]);
       setIsTyping(false);
@@ -123,14 +156,14 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold text-[#01091E] dark:text-[#fbfeff] font-heading">
-                  AI Health Assistant
+                  {messagesDictionary["AI Health Assistant"]}
                 </h2>
                 <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
-                  Verified EHR Sync
+                  {messagesDictionary["Verified EHR Sync"]}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-[#bacfd7] font-sans">
-                Clinical guidance grounded strictly in your personal health passport.
+                {messagesDictionary["Clinical guidance grounded strictly in your personal health passport."]}
               </p>
             </div>
           </div>
@@ -138,19 +171,19 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
             type="button"
             onClick={onClose}
             className="text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#fbfeff] p-1 rounded-lg transition-colors cursor-pointer"
-            aria-label="Close"
+            aria-label={messagesDictionary.Close}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Message Thread */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4 text-left">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4 text-start">
           {messages.map((m) => (
             <div
               key={m.id}
               className={`flex gap-3 max-w-[85%] ${
-                m.sender === "user" ? "ml-auto flex-row-reverse" : "mr-auto"
+                m.sender === "user" ? "ms-auto flex-row-reverse" : "me-auto"
               }`}
             >
               <div
@@ -173,7 +206,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
                 <p>{m.text}</p>
                 <span
                   className={`block text-[10px] mt-1 ${
-                    m.sender === "user" ? "text-sky-100 text-right" : "text-slate-400 dark:text-[#8b8b8b]"
+                    m.sender === "user" ? "text-sky-100 text-end" : "text-slate-400 dark:text-[#8b8b8b]"
                   }`}
                 >
                   {m.time}
@@ -203,7 +236,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
               key={i}
               type="button"
               onClick={() => handleSend(p)}
-              className="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#2b2b2b] hover:bg-sky-50 dark:hover:bg-[#078bde]/20 hover:text-[#078BDE] dark:hover:text-[#7cc1f3] text-slate-600 dark:text-[#bacfd7] text-[11px] font-medium shrink-0 transition-colors cursor-pointer text-left"
+              className="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#2b2b2b] hover:bg-sky-50 dark:hover:bg-[#078bde]/20 hover:text-[#078BDE] dark:hover:text-[#7cc1f3] text-slate-600 dark:text-[#bacfd7] text-[11px] font-medium shrink-0 transition-colors cursor-pointer text-start"
             >
               {p}
             </button>
@@ -214,7 +247,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
         <div className="p-4 border-t border-slate-100 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] flex gap-2">
           <input
             type="text"
-            placeholder="Ask a question about your medical history, labs, or prescriptions..."
+            placeholder={messagesDictionary["Ask a question about your medical history, labs, or prescriptions..."]}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -230,7 +263,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
             onClick={() => handleSend()}
             disabled={!input.trim()}
             className="px-4 py-2.5 rounded-xl bg-[#078BDE] hover:bg-[#0072C6] text-white disabled:opacity-50 transition-all flex items-center justify-center cursor-pointer shrink-0"
-            aria-label="Send"
+            aria-label={messagesDictionary.Send}
           >
             <Send className="w-4 h-4" />
           </button>

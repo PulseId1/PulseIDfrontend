@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { X, ChevronDown, Plus } from "lucide-react";
 import { UIPatientProfile } from "@/lib/api/patient-types";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { interpolate } from "@/lib/i18n/formatters";
 
 interface PatientHealthInfoModalProps {
   readonly isOpen: boolean;
@@ -24,6 +26,8 @@ export function PatientHealthInfoModal({
   onSave,
   initialData,
 }: PatientHealthInfoModalProps) {
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
   const [dob, setDob] = useState(initialData?.dateOfBirth || "1988-09-14");
   const [bloodType, setBloodType] = useState(initialData?.bloodType || "O+ (Positive)");
   
@@ -90,17 +94,17 @@ export function PatientHealthInfoModal({
   const handleSave = () => {
     // 1. Ordinary field validation
     if (!dob) {
-      setValidationError("Date of birth is required.");
+      setValidationError(messages["Date of birth is required."]);
       return;
     }
     const birthDateObj = new Date(dob);
     const today = new Date();
     if (isNaN(birthDateObj.getTime()) || birthDateObj >= today) {
-      setValidationError("Please select a valid date of birth in the past.");
+      setValidationError(messages["Please select a valid date of birth in the past."]);
       return;
     }
     if (!bloodType) {
-      setValidationError("Please select your blood type.");
+      setValidationError(messages["Please select your blood type."]);
       return;
     }
 
@@ -151,25 +155,25 @@ export function PatientHealthInfoModal({
           <div>
             <div className="flex items-center gap-2 mb-1">
               <h2 className="text-xl sm:text-2xl font-bold text-[#01091E] dark:text-[#fbfeff] font-heading">
-                Patient Health Information
+                {messages["Patient Health Information"]}
               </h2>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                 submissionStatus === "submitted"
                   ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
                   : "bg-slate-100 dark:bg-[#2b2b2b] text-slate-700 dark:text-[#bacfd7]"
               }`}>
-                {submissionStatus === "submitted" ? "Submitted" : "Pending Submission"}
+                {submissionStatus === "submitted" ? messages.Submitted : messages["Pending Submission"]}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-[#41474F] dark:text-[#bacfd7] mt-1 font-sans">
-              Update and manage your medical details easily.
+              {messages["Update and manage your medical details easily."]}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#fbfeff] p-1 rounded-lg transition-colors cursor-pointer"
-            aria-label="Close"
+            aria-label={messages.Close}
           >
             <X className="w-5 h-5" />
           </button>
@@ -188,10 +192,10 @@ export function PatientHealthInfoModal({
           <span className="font-bold text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">ℹ</span>
           <div className="space-y-0.5">
             <p className="font-semibold text-amber-950 dark:text-amber-100">
-              AI Clinical Validation: Pending (Backend AI Validation Service Contract Required)
+              {messages["AI Clinical Validation: Pending (Backend AI Validation Service Contract Required)"]}
             </p>
             <p className="text-amber-800/90 dark:text-amber-200/90 leading-relaxed">
-              Standard demographic and clinical fields are validated locally before profile synchronization. Automated AI contraindication extraction and verification are classified as <code className="font-mono bg-amber-100/80 dark:bg-amber-900/60 px-1 rounded text-[10px]">BACKEND_UNSUPPORTED</code> in API v1 and await a backend service contract.
+              {messages["Standard demographic and clinical fields are validated locally before profile synchronization. Automated AI contraindication extraction and verification are classified as BACKEND_UNSUPPORTED in API v1 and await a backend service contract."]}
             </p>
           </div>
         </div>
@@ -202,7 +206,7 @@ export function PatientHealthInfoModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
-                Date of Birth
+                {messages["Date of Birth"]}
               </label>
               <div className="relative">
                 <input
@@ -216,7 +220,7 @@ export function PatientHealthInfoModal({
 
             <div>
               <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
-                Blood Type
+                {messages["Blood Type"]}
               </label>
               <div className="relative">
                 <select
@@ -241,12 +245,12 @@ export function PatientHealthInfoModal({
           {/* Section: Chronic Conditions */}
           <div>
             <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
-              Chronic Conditions
+              {messages["Chronic Conditions"]}
             </label>
             <div className="flex gap-2 mb-2.5">
               <input
                 type="text"
-                placeholder="Enter a condition"
+                placeholder={messages["Enter a condition"]}
                 value={conditionInput}
                 onChange={(e) => setConditionInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -263,7 +267,7 @@ export function PatientHealthInfoModal({
                 className="px-4 py-2.5 bg-[#EAEDF6] dark:bg-[#078bde]/20 hover:bg-[#DCE3F3] dark:hover:bg-[#078bde]/30 text-[#02307D] dark:text-[#7cc1f3] font-bold text-sm rounded-xl transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                Add
+                {messages.Add}
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -277,6 +281,7 @@ export function PatientHealthInfoModal({
                     type="button"
                     onClick={() => handleRemoveCondition(item)}
                     className="hover:text-red-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                    aria-label={interpolate(messages["Remove {item}"], { item })}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -288,12 +293,12 @@ export function PatientHealthInfoModal({
           {/* Section: Allergies */}
           <div>
             <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
-              Allergies
+              {messages.Allergies}
             </label>
             <div className="flex gap-2 mb-2.5">
               <input
                 type="text"
-                placeholder="Enter an allergy"
+                placeholder={messages["Enter an allergy"]}
                 value={allergyInput}
                 onChange={(e) => setAllergyInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -310,7 +315,7 @@ export function PatientHealthInfoModal({
                 className="px-4 py-2.5 bg-[#EAEDF6] dark:bg-[#078bde]/20 hover:bg-[#DCE3F3] dark:hover:bg-[#078bde]/30 text-[#02307D] dark:text-[#7cc1f3] font-bold text-sm rounded-xl transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                Add
+                {messages.Add}
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -324,6 +329,7 @@ export function PatientHealthInfoModal({
                     type="button"
                     onClick={() => handleRemoveAllergy(item)}
                     className="hover:text-red-700 dark:hover:text-rose-200 transition-colors cursor-pointer"
+                    aria-label={interpolate(messages["Remove {item}"], { item })}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -335,12 +341,12 @@ export function PatientHealthInfoModal({
           {/* Section: Current Medications */}
           <div>
             <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
-              Current Medications
+              {messages["Current Medications"]}
             </label>
             <div className="flex gap-2 mb-2.5">
               <input
                 type="text"
-                placeholder="Enter a medication"
+                placeholder={messages["Enter a medication"]}
                 value={medicationInput}
                 onChange={(e) => setMedicationInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -357,7 +363,7 @@ export function PatientHealthInfoModal({
                 className="px-4 py-2.5 bg-[#EAEDF6] dark:bg-[#078bde]/20 hover:bg-[#DCE3F3] dark:hover:bg-[#078bde]/30 text-[#02307D] dark:text-[#7cc1f3] font-bold text-sm rounded-xl transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                Add
+                {messages.Add}
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -371,6 +377,7 @@ export function PatientHealthInfoModal({
                     type="button"
                     onClick={() => handleRemoveMedication(item)}
                     className="hover:text-red-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                    aria-label={interpolate(messages["Remove {item}"], { item })}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -382,11 +389,11 @@ export function PatientHealthInfoModal({
           {/* Section: Previous Medical History */}
           <div>
             <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
-              Previous Medical History
+              {messages["Previous Medical History"]}
             </label>
             <textarea
               rows={3}
-              placeholder="Enter previous medical conditions or relevant history."
+              placeholder={messages["Enter previous medical conditions or relevant history."]}
               value={medicalHistory}
               onChange={(e) => setMedicalHistory(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-800 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
@@ -401,14 +408,14 @@ export function PatientHealthInfoModal({
             onClick={onClose}
             className="px-6 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] text-slate-700 dark:text-[#bacfd7] font-semibold text-sm hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
           >
-            Cancel
+            {messages.Cancel}
           </button>
           <button
             type="button"
             onClick={handleSave}
             className="px-6 py-2.5 rounded-xl bg-[#078BDE] hover:bg-[#0072C6] text-white font-semibold text-sm shadow-[0px_4px_10px_rgba(7,139,222,0.3)] transition-all cursor-pointer"
           >
-            Save Information
+            {messages["Save Health Information"]}
           </button>
         </div>
       </div>

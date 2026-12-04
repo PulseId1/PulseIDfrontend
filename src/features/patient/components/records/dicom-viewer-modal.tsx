@@ -2,6 +2,7 @@
 
 import React from "react";
 import { MedicalRecordItem } from "@/lib/api/patient-types";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface DicomViewerModalProps {
   readonly item: MedicalRecordItem | null;
@@ -9,6 +10,8 @@ interface DicomViewerModalProps {
 }
 
 export function DicomViewerModal({ item, onClose }: DicomViewerModalProps) {
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
   if (!item) return null;
 
   return (
@@ -17,7 +20,7 @@ export function DicomViewerModal({ item, onClose }: DicomViewerModalProps) {
         <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div className="flex items-center gap-3">
             <span className="px-2 py-0.5 rounded bg-cyan-900/60 text-cyan-300 text-xs font-mono font-bold border border-cyan-700">
-              DICOM READY
+              {messages["DICOM READY"]}
             </span>
             <h3 className="text-lg font-bold text-white font-heading">{item.title}</h3>
             <span className="text-xs text-slate-400 font-mono">PulseID Diagnostic Imaging</span>
@@ -26,7 +29,7 @@ export function DicomViewerModal({ item, onClose }: DicomViewerModalProps) {
             type="button"
             onClick={onClose}
             className="text-slate-400 hover:text-white text-xl cursor-pointer"
-            aria-label="Close DICOM Viewer"
+            aria-label={messages["Close DICOM Viewer"]}
           >
             ✕
           </button>
@@ -42,8 +45,8 @@ export function DicomViewerModal({ item, onClose }: DicomViewerModalProps) {
               </svg>
             </div>
             <div>
-              <p className="text-base font-bold text-cyan-200">High-Fidelity PACS Radiographic Viewer</p>
-              <p className="text-xs text-slate-400 mt-1">Multi-planar DICOM reconstructed slice: Axial / Coronal / Sagittal</p>
+              <p className="text-base font-bold text-cyan-200">{messages["High-Fidelity PACS Radiographic Viewer"]}</p>
+              <p className="text-xs text-slate-400 mt-1">{messages["Multi-planar DICOM reconstructed slice: Axial / Coronal / Sagittal"]}</p>
             </div>
           </div>
 
@@ -60,13 +63,13 @@ export function DicomViewerModal({ item, onClose }: DicomViewerModalProps) {
         </div>
 
         <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800">
-          <span>Patient consent verified • Audit logging active</span>
+          <span>{messages["Patient consent verified • Audit logging active"]}</span>
           <button
             type="button"
             onClick={onClose}
             className="px-5 py-2 rounded-xl bg-[#0080DF] hover:bg-[#0070C5] text-white font-semibold cursor-pointer"
           >
-            Close Viewer
+            {messages["Close Viewer"]}
           </button>
         </div>
       </div>

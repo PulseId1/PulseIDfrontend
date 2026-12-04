@@ -1,15 +1,16 @@
 "use client";
 
 import React from "react";
-import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function SimulationNotice() {
-  const { t } = useAuth();
+  const { dict } = useLanguage();
+  const t = dict.auth.simulation;
 
   return (
     <div
       role="region"
-      aria-label="Simulation Notice"
+      aria-label={t.ariaLabel}
       className="w-full bg-[#F0F9FF] dark:bg-[#078bde]/15 border border-[#BAE6FD] dark:border-[#078bde]/30 rounded-xl p-3 text-xs flex items-start gap-2.5 text-slate-700 dark:text-[#bacfd7]"
     >
       <div className="shrink-0 mt-0.5 text-[#0080DF] dark:text-[#34d8e1]">
@@ -29,9 +30,9 @@ export function SimulationNotice() {
       </div>
       <div className="flex-1 text-slate-600 dark:text-[#bacfd7] leading-relaxed text-start">
         <strong className="text-[#002D62] dark:text-[#fbfeff] font-semibold me-1">
-          {t.simulation.bannerTitle}:
+          {t.bannerTitle}:
         </strong>
-        {t.simulation.bannerText}
+        {t.bannerText}
       </div>
     </div>
   );

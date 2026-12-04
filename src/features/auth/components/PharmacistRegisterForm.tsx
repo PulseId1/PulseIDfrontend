@@ -20,6 +20,8 @@ import {
   LogIn,
   Pill,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { presentAuthError } from "../utils/present-auth-error";
 
 interface PharmacistRegisterFormProps {
   initialPhone?: string;
@@ -28,6 +30,10 @@ interface PharmacistRegisterFormProps {
 export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegisterFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { dict, language } = useLanguage();
+  const t = dict.auth;
+  const registration = t.registration;
+  const pharmacist = registration.pharmacist;
   const { loginDemo, enterBackendMode } = useAuth();
 
   const [authTarget, setAuthTarget] = useState<"demo" | "live">(() =>
@@ -86,14 +92,14 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
     if (!allowed.includes(file.type)) {
       setErrors((prev) => ({
         ...prev,
-        [field]: "Allowed file types: PDF, PNG, JPG.",
+        [field]: registration.allowedFiles,
       }));
       return false;
     }
     if (file.size > 10 * 1024 * 1024) {
       setErrors((prev) => ({
         ...prev,
-        [field]: "File size exceeds 10MB limit.",
+        [field]: registration.fileTooLarge,
       }));
       return false;
     }
@@ -111,29 +117,29 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
 
     const newErrors: Record<string, string> = {};
 
-    if (!fullName.trim()) newErrors.fullName = "Please enter your full legal name.";
-    if (!email.trim() || !email.includes("@")) newErrors.email = "Please enter a valid email address.";
+    if (!fullName.trim()) newErrors.fullName = registration.patient.requiredName;
+    if (!email.trim() || !email.includes("@")) newErrors.email = registration.patient.invalidEmail;
     if (!phone.trim() || !isEgyptianMobile(phone.trim())) {
-      newErrors.phone = "Please enter a valid 11-digit Egyptian mobile number (010, 011, 012, or 015).";
+      newErrors.phone = t.validation.invalidPhone;
     }
     if (!password.trim() || password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters.";
+      newErrors.password = t.validation.shortPassword;
     }
     if (!nationalId.trim() || nationalId.trim().length !== 14) {
-      newErrors.nationalId = "National ID must be exactly 14 digits.";
+      newErrors.nationalId = t.validation.invalidNationalId;
     }
     if (!license.trim()) {
-      newErrors.license = "Please enter your Egyptian Pharmacists Syndicate License Number.";
+      newErrors.license = pharmacist.requiredLicense;
     }
     if (stateId !== null && lookupMeta.isLoadingCities) {
-      newErrors.city = "Please wait for cities to finish loading before submitting.";
+      newErrors.city = registration.waitForCities;
     } else if (
       cityId !== null &&
       (stateId === null ||
         lookupMeta.stateId !== stateId ||
         !lookupMeta.availableCityIds.includes(cityId))
     ) {
-      newErrors.city = "Selected city does not belong to the selected state. Please re-select.";
+      newErrors.city = registration.cityStateMismatch;
     } else if (
       stateId !== null &&
       !lookupMeta.isLoadingCities &&
@@ -141,10 +147,10 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
       lookupMeta.availableCityIds.length > 0 &&
       cityId === null
     ) {
-      newErrors.city = "Please select a city for the selected state.";
+      newErrors.city = registration.selectCity;
     }
     if (!agreedToTerms) {
-      newErrors.terms = "You must agree to the Terms & Conditions and Compliance Guidelines.";
+      newErrors.terms = registration.termsPharmacist;
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -204,7 +210,7 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
           setIsSuccess(true);
         } else {
           setErrors({
-            form: result.error || "Pharmacist registration failed in demo storage.",
+            form: result.error || pharmacist.registrationFailedDemo,
           });
         }
       }, 250);
@@ -240,16 +246,15 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
         setIsSuccess(true);
       } else {
         setErrors({
-          form: result.error || "Pharmacist registration failed on live backend.",
+          form: result.error
+            ? presentAuthError(result.error, language, t.errorHandling)
+            : pharmacist.registrationFailedLive,
         });
       }
     } catch (err) {
       if (!isMountedRef.current) return;
       setErrors({
-        form:
-          err instanceof Error
-            ? err.message
-            : "An unexpected error occurred during pharmacist registration.",
+        form: presentAuthError(err, language, t.errorHandling),
       });
     } finally {
       submitInFlightRef.current = false;
@@ -265,7 +270,7 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
       <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] mb-5">
         <span className="text-[11px] font-bold text-slate-600 dark:text-[#bacfd7] uppercase tracking-wider flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-          Environment:
+          {registration.environment}
         </span>
         <div className="flex items-center gap-1 bg-white dark:bg-[#3f4042] p-0.5 rounded-lg border border-slate-200 dark:border-[#292b2f]">
           <button
@@ -277,7 +282,7 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
                 : "text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff]"
             }`}
           >
-            Demo Sandbox
+            {registration.demo}
           </button>
           <button
             type="button"
@@ -288,7 +293,7 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
                 : "text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff]"
             }`}
           >
-            Live Cloud Run API
+            {registration.live}
           </button>
         </div>
       </div>
@@ -301,10 +306,13 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
             </div>
             <div>
               <h3 className="font-heading font-bold text-[18px] text-[#02307D] dark:text-[#fbfeff]">
-                Pharmacist Registration Complete
+                pharmacist.complete
               </h3>
               <p className="text-xs text-slate-600 dark:text-[#bacfd7]">
-                Your pharmacist account ({registeredAccount ? "Demo Sandbox" : "Live API, TypeId 3"}) has been registered.
+                {pharmacist.registered.replace(
+                  "{environment}",
+                  registeredAccount ? pharmacist.demoName : pharmacist.liveName,
+                )}
               </p>
             </div>
           </div>
@@ -320,7 +328,7 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
               className="flex-1 h-[48px] rounded-xl border border-[#078BDE] text-[#078BDE] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all"
             >
               <LogIn className="w-4 h-4" />
-              <span>Sign In With Email</span>
+              <span>{pharmacist.signInEmail}</span>
             </button>
 
             {registeredAccount && (
@@ -332,7 +340,7 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
                 }}
                 className="flex-1 h-[48px] rounded-xl bg-[#078BDE] hover:bg-[#0070B8] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-all"
               >
-                <span>Launch Pharmacist Portal</span>
+                <span>{pharmacist.launchPortal}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
@@ -350,19 +358,19 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
             <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-[#078bde]/15 border border-blue-200 dark:border-[#078bde]/30 text-[11px] text-[#02307D] dark:text-[#bacfd7] flex items-center gap-2">
               <Pill className="w-4 h-4 text-[#078BDE] dark:text-[#34d8e1] shrink-0" />
               <span>
-                Registers via <code>POST /api/v1/Registration/Registration</code> (<code>TypeId=3</code>). Omit files if testing while backend cloud storage is unconfigured.
+                {pharmacist.liveNotice}
               </span>
             </div>
           )}
 
           <div className="flex flex-col gap-1.5 w-full">
             <label htmlFor="phm-fullname" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">
-              Full Legal Name
+              {t.fields.fullName}
             </label>
             <input
               id="phm-fullname"
               type="text"
-              placeholder="e.g. Full Legal Name"
+              placeholder={t.placeholders.fullName}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1]"
@@ -373,12 +381,12 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="phm-email" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">
-                Email Address (used for Login)
+                {t.fields.emailForLogin}
               </label>
               <input
                 id="phm-email"
                 type="email"
-                placeholder="pharmacist@pharmacy.eg"
+                placeholder={t.placeholders.pharmacyEmail}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1]"
@@ -388,12 +396,12 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="phm-phone" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">
-                Egyptian Mobile Number
+                {t.fields.egyptianPhone}
               </label>
               <input
                 id="phm-phone"
                 type="tel"
-                placeholder="01012345678"
+                placeholder={t.placeholders.phone}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1]"
@@ -405,13 +413,13 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="phm-nid" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">
-                National ID (14 digits)
+                {t.fields.nationalIdExample}
               </label>
               <input
                 id="phm-nid"
                 type="text"
                 maxLength={14}
-                placeholder="29001010101234"
+                placeholder={t.placeholders.nationalId}
                 value={nationalId}
                 onChange={(e) => setNationalId(e.target.value)}
                 className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] font-mono text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1]"
@@ -421,7 +429,7 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="phm-dob" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">
-                Date of Birth
+                {t.fields.birthDate}
               </label>
               <input
                 id="phm-dob"
@@ -436,12 +444,12 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="phm-license" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">
-                Pharmacists Syndicate License No.
+                {t.fields.pharmacistLicense}
               </label>
               <input
                 id="phm-license"
                 type="text"
-                placeholder="PHM-EG-20412"
+                placeholder={t.placeholders.pharmacistLicense}
                 value={license}
                 onChange={(e) => setLicense(e.target.value)}
                 className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1]"
@@ -451,12 +459,12 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="phm-pharmacy-name" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">
-                Pharmacy Name (Optional)
+                {t.fields.optionalPharmacyName}
               </label>
               <input
                 id="phm-pharmacy-name"
                 type="text"
-                placeholder="e.g. PulseID Community Pharmacy"
+                placeholder={t.placeholders.pharmacyName}
                 value={pharmacyName}
                 onChange={(e) => setPharmacyName(e.target.value)}
                 className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1]"
@@ -466,13 +474,13 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="phm-password" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">
-              Password
+              {t.fields.password}
             </label>
             <div className="relative flex items-center">
               <input
                 id="phm-password"
                 type={showPassword ? "text" : "password"}
-                placeholder="Min 6 characters"
+                placeholder={t.placeholders.password}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full h-[46px] px-3.5 pr-16 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1]"
@@ -482,19 +490,20 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 text-xs font-semibold text-[#078BDE] dark:text-[#7cc1f3] cursor-pointer"
               >
-                {showPassword ? "Hide" : "Show"}
+                {showPassword ? registration.hide : registration.show}
               </button>
             </div>
             {errors.password && <p className="text-[11px] text-red-600 dark:text-rose-400">{errors.password}</p>}
           </div>
 
           <div className="flex flex-col gap-1.5 w-full">
-            <span className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">Gender</span>
+            <span className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">{t.fields.gender}</span>
             <div className="grid grid-cols-2 gap-3 w-full">
               {(["male", "female"] as const).map((g) => (
                 <button
                   key={g}
                   type="button"
+                  aria-pressed={gender === g}
                   onClick={() => setGender(g)}
                   className={`h-[42px] rounded-xl text-[13px] font-medium flex items-center justify-center border transition-all capitalize cursor-pointer ${
                     gender === g
@@ -502,7 +511,7 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
                       : "bg-white dark:bg-[#2b2b2b] border-[#E1E6ED] dark:border-[#292b2f] text-[#41474F] dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#3f4042]"
                   }`}
                 >
-                  {g}
+                  {g === "male" ? t.fields.male : t.fields.female}
                 </button>
               ))}
             </div>
@@ -539,12 +548,12 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="phm-address" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">
-              Pharmacy Address (Optional)
+              {t.fields.pharmacistAddress}
             </label>
             <input
               id="phm-address"
               type="text"
-              placeholder="e.g. 12 Gameat El-Dewal St."
+              placeholder={t.placeholders.pharmacistAddress}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1]"
@@ -555,16 +564,17 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div>
               <label className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block mb-1">
-                Pharmacy License (Optional PDF/JPG)
+                {t.fields.pharmacyLicenseDocument}
               </label>
               <label className="flex items-center justify-between h-[44px] px-3 rounded-xl border border-dashed border-[#078BDE]/50 bg-sky-50/40 dark:bg-[#2b2b2b] text-xs text-[#02307D] dark:text-[#7cc1f3] cursor-pointer">
                 <span className="truncate flex items-center gap-1.5">
                   {pharmacyLicenseFile ? <FileCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" /> : <Upload className="w-4 h-4 text-[#078BDE] dark:text-[#34d8e1] shrink-0" />}
-                  {pharmacyLicenseFile?.name || "Upload License"}
+                  {pharmacyLicenseFile?.name || registration.uploadPharmacyLicense}
                 </span>
                 {pharmacyLicenseFile && (
                   <button
                     type="button"
+                    aria-label={t.fields.remove}
                     onClick={(e) => {
                       e.preventDefault();
                       setPharmacyLicenseFile(null);
@@ -575,6 +585,7 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
                 )}
                 <input
                   type="file"
+                  aria-label={t.fields.pharmacyLicenseDocument}
                   accept=".pdf,.png,.jpg,.jpeg"
                   className="hidden"
                   onChange={(e) => {
@@ -588,16 +599,17 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
 
             <div>
               <label className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block mb-1">
-                Syndicate Card (Optional PDF/JPG)
+                {t.fields.optionalSyndicateCard}
               </label>
               <label className="flex items-center justify-between h-[44px] px-3 rounded-xl border border-dashed border-[#078BDE]/50 bg-sky-50/40 dark:bg-[#2b2b2b] text-xs text-[#02307D] dark:text-[#7cc1f3] cursor-pointer">
                 <span className="truncate flex items-center gap-1.5">
                   {professionalIdFile ? <FileCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" /> : <Upload className="w-4 h-4 text-[#078BDE] dark:text-[#34d8e1] shrink-0" />}
-                  {professionalIdFile?.name || "Upload Syndicate ID"}
+                  {professionalIdFile?.name || registration.uploadSyndicateId}
                 </span>
                 {professionalIdFile && (
                   <button
                     type="button"
+                    aria-label={t.fields.remove}
                     onClick={(e) => {
                       e.preventDefault();
                       setProfessionalIdFile(null);
@@ -608,6 +620,7 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
                 )}
                 <input
                   type="file"
+                  aria-label={t.fields.optionalSyndicateCard}
                   accept=".pdf,.png,.jpg,.jpeg"
                   className="hidden"
                   onChange={(e) => {
@@ -629,13 +642,13 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
               className="mt-1 w-4 h-4 rounded border-[#E1E6ED] dark:border-[#292b2f] dark:bg-[#2b2b2b] text-[#078BDE]"
             />
             <label htmlFor="phm-terms" className="text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-snug cursor-pointer">
-              I agree to the{" "}
+              {t.fields.termsLead}{" "}
               <Link href="/terms" target="_blank" className="text-[#078BDE] dark:text-[#7cc1f3] underline">
-                Terms &amp; Conditions
+                {t.fields.terms}
               </Link>{" "}
-              and{" "}
+              {t.fields.and}{" "}
               <Link href="/privacy" target="_blank" className="text-[#078BDE] dark:text-[#7cc1f3] underline">
-                Privacy Policy
+                {t.fields.privacy}
               </Link>
               .
             </label>
@@ -650,10 +663,10 @@ export function PharmacistRegisterForm({ initialPhone = "" }: PharmacistRegister
             {isSubmitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Creating Pharmacist Account...</span>
+                <span>{registration.loadingPharmacist}</span>
               </>
             ) : (
-              <span>Create Pharmacist Account</span>
+              <span>{registration.submitPharmacist}</span>
             )}
           </button>
         </form>

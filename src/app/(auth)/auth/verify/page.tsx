@@ -1,9 +1,10 @@
 import { OtpVerification } from "@/features/auth";
 import type { Metadata } from "next";
+import { authAr, authEn } from "@/lib/i18n/dictionaries/auth";
 
 export const metadata: Metadata = {
-  title: "Verify Phone Number | PulseID",
-  description: "Enter your 6-digit verification code to confirm your phone number.",
+  title: `${authEn.metadata.verify.title} | ${authAr.metadata.verify.title}`,
+  description: `${authEn.metadata.verify.description} ${authAr.metadata.verify.description}`,
 };
 
 export default function VerifyPage() {

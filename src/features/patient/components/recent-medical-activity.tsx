@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/auth-context";
 import { PatientService } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, getLocalizedName } from "@/lib/i18n/formatters";
 
 interface ActivityItem {
   readonly id: string;
@@ -72,6 +74,7 @@ const RECENT_ACTIVITIES: readonly ActivityItem[] = [
 
 export function RecentMedicalActivity() {
   const { isDemo, userId } = useAuth();
+  const { language, dict } = useLanguage();
   const [liveActivities, setLiveActivities] = useState<ActivityItem[]>([]);
   const [activityError, setActivityError] = useState<string | null>(null);
 
@@ -94,10 +97,18 @@ export function RecentMedicalActivity() {
         setLiveActivities(
           rows.slice(0, 4).map((entry, idx) => ({
             id: `live-act-${idx}`,
-            title: String(entry.type || entry.title || "Clinical Record"),
-            subtitle: String(entry.name || entry.description || "Recent health update"),
-            time: entry.date ? String(entry.date).slice(0, 10) : "Recent",
-            provider: String(entry.doctorName || entry.facility || "PulseID Network"),
+            title: String(entry.type || entry.title || dict.patient.messages["Clinical Record"]),
+            subtitle: String(
+              entry.name ||
+                entry.description ||
+                dict.patient.messages["Recent health update"]
+            ),
+            time: entry.date ? formatDate(String(entry.date), language) : dict.patient.messages.Recent,
+            provider: getLocalizedName(
+              entry,
+              language,
+              String(entry.doctorName || entry.facility || "PulseID Network")
+            ),
             iconSrc: "/assets/patient-home/activity-prescription.svg",
             iconWidth: 21,
             iconHeight: 23,
@@ -116,9 +127,17 @@ export function RecentMedicalActivity() {
     return () => {
       active = false;
     };
-  }, [isDemo, userId]);
+  }, [dict.patient.messages, isDemo, language, userId]);
 
-  const activities = isDemo ? RECENT_ACTIVITIES : liveActivities;
+  const activities = isDemo
+    ? RECENT_ACTIVITIES.map((item) => ({
+        ...item,
+        title: dict.patient.messages[item.title as keyof typeof dict.patient.messages],
+        subtitle:
+          dict.patient.messages[item.subtitle as keyof typeof dict.patient.messages],
+        time: dict.patient.messages[item.time as keyof typeof dict.patient.messages],
+      }))
+    : liveActivities;
 
   return (
     <section
@@ -134,13 +153,13 @@ export function RecentMedicalActivity() {
               className="font-heading font-bold text-[30px] sm:text-[36px] text-[#02307D] dark:text-[#fbfeff] leading-normal"
               data-node-id="299:5023"
             >
-              Recent Medical Activity
+              {dict.patient.messages["Recent Medical Activity"]}
             </h2>
             <p
               className="font-sans font-normal text-[15px] sm:text-[16px] text-[#41474F] dark:text-[#bacfd7] leading-normal"
               data-node-id="299:5025"
             >
-              Seamlessly synchronizing diagnostic evaluations, digital lab releases, and clinical consults.
+              {dict.patient.messages["Seamlessly synchronizing diagnostic evaluations, digital lab releases, and clinical consults."]}
             </p>
           </div>
 
@@ -149,7 +168,7 @@ export function RecentMedicalActivity() {
             className="flex items-center gap-[6px] text-[#078BDE] dark:text-[#7cc1f3] hover:text-[#056AA8] dark:hover:text-[#34d8e1] font-bold text-[14px] leading-normal transition-colors group shrink-0"
             data-node-id="299:5026"
           >
-            <span data-node-id="299:5028">See All Activity</span>
+            <span data-node-id="299:5028">{dict.patient.messages["See All Activity"]}</span>
             <div className="size-[12px] relative shrink-0 group-hover:translate-x-1 transition-transform" data-node-id="299:5029">
               <Image
                 src="/assets/patient-home/activity-see-all-arrow.svg"
@@ -171,7 +190,7 @@ export function RecentMedicalActivity() {
         )}
         {!isDemo && activities.length === 0 ? (
           <div className="bg-[#F8FBFF] dark:bg-[#2b2b2b] border border-dashed border-[#D0DEFF] dark:border-[#292b2f] rounded-[16px] p-8 text-center text-sm text-[#41474F] dark:text-[#bacfd7]">
-            No recent medical activity recorded yet for your account.
+            {dict.patient.messages["No recent medical activity recorded yet for your account."]}
           </div>
         ) : (
         <div

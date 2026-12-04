@@ -3,15 +3,13 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { LanguageToggle } from "@/components/ui/language-toggle";
 
 export function Footer() {
+  const { dict } = useLanguage();
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
-  const [language, setLanguage] = useState<"EN" | "AR">("EN");
-
-  const toggleLanguage = () => {
-    setLanguage((prev) => (prev === "EN" ? "AR" : "EN"));
-  };
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,17 +51,17 @@ export function Footer() {
                 />
               </div>
               <h4
-                className="font-bold text-[18px] text-white whitespace-nowrap font-sans"
+                className="font-bold text-[18px] text-white font-sans"
                 data-node-id="610:16805"
               >
-                Stay Updated with Pulse ID
+                {dict.common.footer.newsletterTitle}
               </h4>
             </div>
             <p
               className="text-[13px] text-[#BACFD7] font-normal leading-normal font-sans"
               data-node-id="610:16807"
             >
-              Get the latest announcements, clinical protocol releases, and security advisories sent directly to your inbox.
+              {dict.common.footer.newsletterSubtitle}
             </p>
           </div>
 
@@ -79,12 +77,13 @@ export function Footer() {
             >
               <input
                 type="email"
+                dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email"
-                className="w-full text-[13px] text-[#41474F] dark:text-[#fbfeff] placeholder:text-[#41474F] dark:placeholder:text-[#8b8b8b] bg-transparent outline-none font-sans"
+                placeholder={dict.common.footer.emailPlaceholder}
+                className="w-full text-[13px] text-[#41474F] dark:text-[#fbfeff] placeholder:text-[#41474F] dark:placeholder:text-[#8b8b8b] text-start bg-transparent outline-none font-sans"
                 required
-                aria-label="Email address for announcements"
+                aria-label={dict.common.footer.emailAria}
                 data-node-id="610:16811"
               />
             </div>
@@ -93,7 +92,9 @@ export function Footer() {
               className="bg-[#02307D] hover:bg-[#002466] text-white font-bold text-[13px] rounded-[4px] px-[16px] py-[10px] shadow-sm transition-colors cursor-pointer shrink-0 font-sans border border-white/10"
               data-node-id="610:16812"
             >
-              <span data-node-id="610:16813">{subscribed ? "Subscribed!" : "Subscribe"}</span>
+              <span data-node-id="610:16813">
+                {subscribed ? dict.common.footer.subscribed : dict.common.footer.subscribe}
+              </span>
             </button>
           </form>
         </div>
@@ -109,27 +110,27 @@ export function Footer() {
           {/* Column 1: Product */}
           <div className="flex flex-col gap-3" data-node-id="610:16815">
             <h5 className="font-bold text-[18px] text-white font-sans" data-node-id="610:16817">
-              Product
+              {dict.common.footer.columns.product}
             </h5>
             <ul className="flex flex-col gap-2 font-sans text-[13px] text-[#BACFD7]" data-node-id="610:16818">
               <li>
                 <Link href="/#challenges" className="hover:text-white transition-colors" data-node-id="610:16820">
-                  Problems
+                  {dict.common.footer.links.problems}
                 </Link>
               </li>
               <li>
                 <Link href="/#solutions" className="hover:text-white transition-colors" data-node-id="610:16822">
-                  Solutions
+                  {dict.common.footer.links.solutions}
                 </Link>
               </li>
               <li>
                 <Link href="/#how-it-works" className="hover:text-white transition-colors" data-node-id="610:16824">
-                  How It Works
+                  {dict.common.footer.links.howItWorks}
                 </Link>
               </li>
               <li>
                 <Link href="/#our-work" className="hover:text-white transition-colors">
-                  Platform Ecosystem
+                  {dict.common.footer.links.ecosystem}
                 </Link>
               </li>
             </ul>
@@ -138,51 +139,51 @@ export function Footer() {
           {/* Column 2: Company */}
           <div className="flex flex-col gap-3" data-node-id="610:16825">
             <h5 className="font-bold text-[18px] text-white font-sans" data-node-id="610:16827">
-              Company
+              {dict.common.footer.columns.company}
             </h5>
             <ul className="flex flex-col gap-2 font-sans text-[13px] text-[#BACFD7]" data-node-id="610:16828">
               <li>
                 <Link href="/about" className="hover:text-white transition-colors" data-node-id="610:16830">
-                  About Us
+                  {dict.common.footer.links.aboutUs}
                 </Link>
               </li>
               <li>
                 <Link href="/about#team" className="hover:text-white transition-colors" data-node-id="610:16832">
-                  Leadership Team
+                  {dict.common.footer.links.leadershipTeam}
                 </Link>
               </li>
               <li>
                 <Link href="/spark" className="hover:text-white transition-colors" data-node-id="610:16834">
-                  Founders Spark
+                  {dict.common.footer.links.foundersSpark}
                 </Link>
               </li>
-              <li>
+              {/* <li>
                 <Link href="/awards" className="hover:text-white transition-colors" data-node-id="610:16836">
-                  Awards &amp; Recognition
+                  {dict.common.footer.links.awardsRecognition}
                 </Link>
-              </li>
+              </li> */}
             </ul>
           </div>
 
           {/* Column 3: Legal */}
           <div className="flex flex-col gap-3" data-node-id="610:16837">
             <h5 className="font-bold text-[18px] text-white font-sans" data-node-id="610:16839">
-              Legal
+              {dict.common.footer.columns.legal}
             </h5>
             <ul className="flex flex-col gap-2 font-sans text-[13px] text-[#BACFD7]" data-node-id="610:16840">
               <li>
                 <Link href="/privacy" className="hover:text-white transition-colors" data-node-id="610:16842">
-                  Privacy Policy
+                  {dict.common.footer.links.privacyPolicy}
                 </Link>
               </li>
               <li>
                 <Link href="/terms" className="hover:text-white transition-colors" data-node-id="610:16844">
-                  Terms &amp; Conditions
+                  {dict.common.footer.links.termsConditions}
                 </Link>
               </li>
               <li>
                 <Link href="/data-protection" className="hover:text-white transition-colors" data-node-id="610:16846">
-                  Data Protection (Law 151/2020)
+                  {dict.common.footer.links.dataProtectionLaw}
                 </Link>
               </li>
             </ul>
@@ -191,22 +192,22 @@ export function Footer() {
           {/* Column 4: Support */}
           <div className="flex flex-col gap-3" data-node-id="610:16847">
             <h5 className="font-bold text-[18px] text-white font-sans" data-node-id="610:16849">
-              Support
+              {dict.common.footer.columns.support}
             </h5>
             <ul className="flex flex-col gap-2 font-sans text-[13px] text-[#BACFD7]" data-node-id="610:16850">
               <li>
                 <Link href="/contact" className="hover:text-white transition-colors" data-node-id="610:16852">
-                  Contact Us
+                  {dict.common.footer.links.contactUs}
                 </Link>
               </li>
               <li>
                 <Link href="/#faq" className="hover:text-white transition-colors" data-node-id="610:16854">
-                  FAQ &amp; Help Center
+                  {dict.common.footer.links.faqHelp}
                 </Link>
               </li>
               <li>
                 <Link href="/auth/login" className="hover:text-white transition-colors">
-                  Account Sign In
+                  {dict.common.footer.links.accountSignIn}
                 </Link>
               </li>
             </ul>
@@ -215,11 +216,12 @@ export function Footer() {
           {/* Column 5: Official Contact */}
           <div className="flex flex-col gap-3 col-span-2 sm:col-span-1" data-node-id="610:16855">
             <h5 className="font-bold text-[18px] text-white font-sans" data-node-id="610:16857">
-              Official Contact
+              {dict.common.footer.columns.officialContact}
             </h5>
             <a
               href="mailto:Admin@pulseideg.com"
-              className="text-[13px] font-bold text-[#34D8E1] hover:underline font-sans"
+              dir="ltr"
+              className="text-[13px] font-bold text-[#34D8E1] hover:underline font-sans w-fit"
               data-node-id="610:16859"
             >
               Admin@pulseideg.com
@@ -231,7 +233,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all hover:border-cyan-400"
-                aria-label="PulseID on Facebook"
+                aria-label={dict.common.footer.socialAria.facebook}
                 data-node-id="610:16861"
               >
                 <Image src="/assets/fb.svg" alt="Facebook" width={16} height={16} unoptimized className="size-4" />
@@ -241,7 +243,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all hover:border-cyan-400"
-                aria-label="PulseID on LinkedIn"
+                aria-label={dict.common.footer.socialAria.linkedin}
                 data-node-id="610:16862"
               >
                 <Image src="/assets/in.svg" alt="LinkedIn" width={16} height={16} unoptimized className="size-4" />
@@ -251,7 +253,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all hover:border-cyan-400"
-                aria-label="PulseID on Instagram"
+                aria-label={dict.common.footer.socialAria.instagram}
                 data-node-id="610:16863"
               >
                 <Image src="/assets/ig.svg" alt="Instagram" width={16} height={16} unoptimized className="size-4" />
@@ -259,7 +261,7 @@ export function Footer() {
               <a
                 href="mailto:Admin@pulseideg.com"
                 className="size-[36px] rounded-[8px] border border-[#DDE7FF] bg-[rgba(192,202,227,0.1)] backdrop-blur-[12px] flex items-center justify-center hover:bg-white/20 transition-all hover:border-cyan-400"
-                aria-label="Email Admin"
+                aria-label={dict.common.footer.socialAria.email}
                 data-node-id="610:16864"
               >
                 <svg className="size-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -286,13 +288,14 @@ export function Footer() {
               •
             </span>
             <span className="text-[#BACFD7] font-normal" data-node-id="610:16872">
-              All rights reserved.
+              {dict.common.footer.allRightsReserved}
             </span>
             <span className="text-[#BFC7D3] tracking-[0.13px]" data-node-id="610:16874">
               •
             </span>
             <a
               href="mailto:Admin@pulseideg.com"
+              dir="ltr"
               className="text-[#34D8E1] hover:underline"
               data-node-id="610:16876"
             >
@@ -300,16 +303,10 @@ export function Footer() {
             </a>
           </div>
 
-          <button
-            type="button"
-            onClick={toggleLanguage}
-            className="border border-[rgba(112,120,131,0.3)] hover:border-cyan-400 bg-white/5 hover:bg-white/10 rounded-[8px] px-[16px] py-[8px] text-[13px] text-[#BFC7D3] hover:text-white transition-colors font-sans cursor-pointer shrink-0 flex items-center gap-2"
-            data-node-id="610:16877"
-            aria-label="Switch interface language"
-          >
-            <span className="size-2 rounded-full bg-cyan-400" />
-            <span data-node-id="610:16878">{language === "EN" ? "EN / العربية" : "العربية / EN"}</span>
-          </button>
+          <LanguageToggle
+            variant="pill"
+            className="rounded-[8px] px-[16px] py-[8px] text-[13px] border-[rgba(112,120,131,0.3)] text-[#BFC7D3] hover:text-white hover:border-cyan-400"
+          />
         </div>
       </div>
     </footer>

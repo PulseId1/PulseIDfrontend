@@ -5,7 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { UIPatientProfile } from "@/lib/api/patient-types";
 import { useAuth } from "@/lib/auth/auth-context";
-import { formatDateOfBirth } from "../../hooks/use-patient-profile";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, getLocalizedName, localizeGender } from "@/lib/i18n/formatters";
 
 interface PersonalInfoCardProps {
   readonly profile: UIPatientProfile;
@@ -13,6 +14,7 @@ interface PersonalInfoCardProps {
 
 export function PersonalInfoCard({ profile }: PersonalInfoCardProps) {
   const { isDemo } = useAuth();
+  const { language, dict } = useLanguage();
   return (
     <div
       className="bg-white dark:bg-[#3f4042] border border-[#bfc7d3]/70 dark:border-[#292b2f] rounded-[8px] p-[24px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] flex flex-col justify-between gap-[24px]"
@@ -44,7 +46,7 @@ export function PersonalInfoCard({ profile }: PersonalInfoCardProps) {
               className="font-bold text-[20px] text-[#01091e] dark:text-[#fbfeff] font-heading whitespace-nowrap"
               data-node-id="299:6606"
             >
-              Personal Information
+              {dict.patient.messages["Personal Information"]}
             </h2>
           </div>
 
@@ -62,7 +64,7 @@ export function PersonalInfoCard({ profile }: PersonalInfoCardProps) {
               className="size-[14px] dark:invert"
               data-node-id="299:6608"
             />
-            <span data-node-id="299:6610">Edit</span>
+            <span data-node-id="299:6610">{dict.patient.messages.Edit}</span>
           </Link>
         </div>
 
@@ -70,22 +72,34 @@ export function PersonalInfoCard({ profile }: PersonalInfoCardProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-[20px]" data-node-id="299:6611">
           <div className="flex flex-col gap-[6px]" data-node-id="299:6612">
             <span className="text-[13px] text-[#41474f] dark:text-[#bacfd7] font-normal" data-node-id="299:6613">
-              Full Name
+              {dict.patient.messages["Full Name"]}
             </span>
             <p className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff]" data-node-id="299:6614">
-              {profile.nameEn || profile.nameAr || (isDemo ? "Ahmed Hassan" : "Not recorded")}
+              {getLocalizedName(
+                profile,
+                language,
+                isDemo ? (language === "ar" ? "أحمد حسن" : "Ahmed Hassan") : dict.patient.messages["Not recorded"]
+              )}
             </p>
           </div>
           <div className="flex flex-col gap-[6px]" data-node-id="299:6615">
             <span className="text-[13px] text-[#41474f] dark:text-[#bacfd7] font-normal" data-node-id="299:6616">
-              Date of Birth
+              {dict.patient.messages["Date of Birth"]}
             </span>
             <p className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff]" data-node-id="299:6617">
               {profile.birthDate
-                ? formatDateOfBirth(profile.birthDate)
+                ? formatDate(profile.birthDate, language, {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })
                 : isDemo
-                ? "15 March 1992"
-                : "Not recorded"}
+                ? formatDate("1992-03-15", language, {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })
+                : dict.patient.messages["Not recorded"]}
             </p>
           </div>
         </div>
@@ -94,24 +108,22 @@ export function PersonalInfoCard({ profile }: PersonalInfoCardProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-[16px]" data-node-id="299:6618">
           <div className="flex flex-col gap-[6px]" data-node-id="299:6619">
             <span className="text-[13px] text-[#41474f] dark:text-[#bacfd7] font-normal" data-node-id="299:6620">
-              Gender
+              {dict.patient.messages.Gender}
             </span>
             <p className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff]" data-node-id="299:6621">
-              {profile.genderTypeId === 1
-                ? "Male"
-                : profile.genderTypeId === 2
-                ? "Female"
-                : isDemo
-                ? "Male"
-                : "Not recorded"}
+              {profile.genderTypeId || isDemo
+                ? localizeGender(profile.genderTypeId || 1, language)
+                : dict.patient.messages["Not recorded"]}
             </p>
           </div>
           <div className="flex flex-col gap-[6px]" data-node-id="299:6622">
             <span className="text-[13px] text-[#41474f] dark:text-[#bacfd7] font-normal" data-node-id="299:6623">
-              National ID
+              {dict.patient.messages["National ID"]}
             </span>
             <p className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff] font-mono" data-node-id="299:6624">
-              {profile.nationalId || (isDemo ? "29203150101234" : "Not recorded")}
+              <span dir="ltr">
+                {profile.nationalId || (isDemo ? "29203150101234" : dict.patient.messages["Not recorded"])}
+              </span>
             </p>
           </div>
         </div>
@@ -119,10 +131,10 @@ export function PersonalInfoCard({ profile }: PersonalInfoCardProps) {
         {/* Address Field matching Figma 299:6625 */}
         <div className="flex flex-col gap-[6px] pt-[16px]" data-node-id="299:6625">
           <span className="text-[13px] text-[#41474f] dark:text-[#bacfd7] font-normal" data-node-id="299:6626">
-            Address
+            {dict.patient.messages.Address}
           </span>
           <p className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff] leading-relaxed" data-node-id="299:6627">
-            {profile.address || (isDemo ? "24 El Nozha Street, Heliopolis, Cairo, Egypt" : "Not recorded")}
+            {profile.address || (isDemo ? "24 El Nozha Street, Heliopolis, Cairo, Egypt" : dict.patient.messages["Not recorded"])}
           </p>
         </div>
       </div>

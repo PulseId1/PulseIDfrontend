@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { X } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate } from "@/lib/i18n/formatters";
 
 export interface PersonalContactInfoCardsProps {
   readonly isDemo?: boolean;
@@ -30,6 +32,10 @@ export function PersonalContactInfoCards({
   initialContact,
   onSaveLive,
 }: PersonalContactInfoCardsProps = {}) {
+  const { dict, dir, language } = useLanguage();
+  const t = dict.pharmacist.profile;
+  const patientText = dict.pharmacist.patient;
+  const common = dict.common;
   const [personal, setPersonal] = useState({
     fullName: initialPersonal?.fullName || (isDemo ? "Dr. Ahmed Hassan" : "Signed-in Pharmacist"),
     dob: initialPersonal?.dob || (isDemo ? "15 March 1992" : "Not provided"),
@@ -48,6 +54,24 @@ export function PersonalContactInfoCards({
   const [draftContact, setDraftContact] = useState(contact);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  const displayProfileValue = (value: string) => {
+    if (value === "Not provided") return patientText.notProvided;
+    if (value === "Not assigned") return t.notAssigned;
+    if (value === "Signed-in Pharmacist") return t.signedInPharmacist;
+    if (value === "Male") return t.male;
+    if (value === "Female") return t.female;
+    return value;
+  };
+  const editableProfileValue = (value: string) =>
+    value === "Not provided" ||
+    value === patientText.notProvided ||
+    value === "Not assigned" ||
+    value === t.notAssigned ||
+    value === "Signed-in Pharmacist" ||
+    value === t.signedInPharmacist
+      ? ""
+      : value;
+
   const showSaved = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3000);
@@ -56,11 +80,12 @@ export function PersonalContactInfoCards({
   return (
     <>
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#02307D] text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium">
+        <div dir={dir} role="status" aria-live="polite" className="fixed bottom-6 end-6 z-50 bg-[#02307D] text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium">
           ✓ {toastMsg}
         </div>
       )}
       <div
+        dir={dir}
         className="flex flex-col lg:flex-row gap-[24px] items-start w-full"
         data-node-id="609:12314"
         data-name="Personal and contact information"
@@ -102,7 +127,7 @@ export function PersonalContactInfoCards({
               className="font-bold leading-[26px] text-[20px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
               data-node-id="609:12321"
             >
-              Personal Information
+              {t.personalInformation}
             </p>
           </div>
           <button
@@ -130,7 +155,7 @@ export function PersonalContactInfoCards({
               className="font-bold leading-[18px] text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
               data-node-id="609:12325"
             >
-              Edit
+              {t.edit}
             </span>
           </button>
         </div>
@@ -150,13 +175,13 @@ export function PersonalContactInfoCards({
               className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
               data-node-id="609:12328"
             >
-              Full Name
+              {t.fullName}
             </p>
             <p
               className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
               data-node-id="609:12329"
             >
-              {personal.fullName}
+              {displayProfileValue(personal.fullName)}
             </p>
           </div>
           <div
@@ -168,13 +193,15 @@ export function PersonalContactInfoCards({
               className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
               data-node-id="609:12331"
             >
-              Date of Birth
+              {t.dateOfBirth}
             </p>
             <p
               className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
               data-node-id="609:12332"
             >
-              {personal.dob}
+              {personal.dob === "Not provided" || personal.dob === patientText.notProvided
+                ? patientText.notProvided
+                : formatDate(personal.dob, language)}
             </p>
           </div>
         </div>
@@ -194,13 +221,13 @@ export function PersonalContactInfoCards({
               className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
               data-node-id="609:12335"
             >
-              Gender
+              {t.gender}
             </p>
             <p
               className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
               data-node-id="609:12336"
             >
-              {personal.gender}
+              {displayProfileValue(personal.gender)}
             </p>
           </div>
           <div
@@ -212,13 +239,13 @@ export function PersonalContactInfoCards({
               className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
               data-node-id="609:12338"
             >
-              National ID
+              {t.nationalId}
             </p>
             <p
               className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
               data-node-id="609:12339"
             >
-              {personal.nationalId}
+              {displayProfileValue(personal.nationalId)}
             </p>
           </div>
         </div>
@@ -233,13 +260,13 @@ export function PersonalContactInfoCards({
             className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12341"
           >
-            Address
+            {t.address}
           </p>
           <p
             className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
             data-node-id="609:12342"
           >
-            {personal.address}
+            {displayProfileValue(personal.address)}
           </p>
         </div>
       </div>
@@ -281,7 +308,7 @@ export function PersonalContactInfoCards({
               className="font-bold leading-[26px] text-[20px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
               data-node-id="609:12349"
             >
-              Contact Information
+              {t.contactInformation}
             </p>
           </div>
           <button
@@ -309,7 +336,7 @@ export function PersonalContactInfoCards({
               className="font-bold leading-[18px] text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap"
               data-node-id="609:12353"
             >
-              Edit
+              {t.edit}
             </span>
           </button>
         </div>
@@ -324,13 +351,13 @@ export function PersonalContactInfoCards({
             className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12355"
           >
-            Phone Number
+            {t.phoneNumber}
           </p>
           <p
             className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
             data-node-id="609:12356"
           >
-            {contact.phone}
+            {displayProfileValue(contact.phone)}
           </p>
         </div>
 
@@ -344,13 +371,13 @@ export function PersonalContactInfoCards({
             className="font-normal leading-[18px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
             data-node-id="609:12358"
           >
-            Professional Email Address
+            {t.professionalEmailAddress}
           </p>
           <p
             className="font-semibold leading-[21px] text-[15px] text-[#01091e] dark:text-[#fbfeff] w-full"
             data-node-id="609:12359"
           >
-            {contact.email}
+            {displayProfileValue(contact.email)}
           </p>
         </div>
 
@@ -375,7 +402,7 @@ export function PersonalContactInfoCards({
             className="flex-1 font-normal leading-[18px] text-[12px] text-[#41474f] dark:text-[#bacfd7]"
             data-node-id="609:12363"
           >
-            Your contact details are kept private and secure.
+            {t.contactPrivacy}
           </p>
         </div>
       </div>
@@ -384,12 +411,12 @@ export function PersonalContactInfoCards({
       {/* Edit Modal */}
       {editingModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#3f4042] rounded-xl border border-[#d0deff] dark:border-[#292b2f] shadow-2xl w-full max-w-md overflow-hidden">
+          <div dir={dir} role="dialog" aria-modal="true" aria-labelledby="pharmacist-personal-dialog-title" className="bg-white dark:bg-[#3f4042] rounded-xl border border-[#d0deff] dark:border-[#292b2f] shadow-2xl w-full max-w-md overflow-hidden">
             <div className="px-5 py-4 bg-[#02307D] text-white flex items-center justify-between">
               <h3 className="text-sm font-bold">
-                {editingModal === "personal" ? "Edit Personal Information" : "Edit Contact Information"}
+                {editingModal === "personal" ? t.editPersonal : t.editContact}
               </h3>
-              <button type="button" onClick={() => setEditingModal(null)} className="cursor-pointer">
+              <button type="button" onClick={() => setEditingModal(null)} className="cursor-pointer" aria-label={common.actions.close}>
                 <X className="size-4" />
               </button>
             </div>
@@ -405,67 +432,71 @@ export function PersonalContactInfoCards({
                         phone: contact.phone !== "Not provided" ? contact.phone : undefined,
                         email: contact.email !== "Not provided" ? contact.email : undefined,
                       });
-                    } catch (err) {
-                      showSaved(
-                        err instanceof Error
-                          ? err.message
-                          : "Failed to save pharmacist personal info to backend."
-                      );
+                    } catch {
+                      showSaved(t.personalSaveFailure);
                       return;
                     }
                   }
                   setPersonal(draftPersonal);
                   setEditingModal(null);
-                  showSaved("Pharmacist personal information updated.");
+                  showSaved(t.personalUpdated);
                 }}
                 className="p-5 space-y-3"
               >
                 <div>
-                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Full Name</label>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.fullName}</label>
                   <input
                     type="text"
                     required
-                    value={draftPersonal.fullName}
+                    value={editableProfileValue(draftPersonal.fullName)}
+                    placeholder={displayProfileValue(draftPersonal.fullName)}
                     onChange={(e) => setDraftPersonal({ ...draftPersonal, fullName: e.target.value })}
                     className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Date of Birth</label>
+                    <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.dateOfBirth}</label>
                     <input
                       type="text"
-                      value={draftPersonal.dob}
+                      value={editableProfileValue(draftPersonal.dob)}
+                      placeholder={displayProfileValue(draftPersonal.dob)}
                       onChange={(e) => setDraftPersonal({ ...draftPersonal, dob: e.target.value })}
                       className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Gender</label>
+                    <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.gender}</label>
                     <select
                       value={draftPersonal.gender}
                       onChange={(e) => setDraftPersonal({ ...draftPersonal, gender: e.target.value })}
                       className="w-full h-9 px-3 rounded-lg border border-[#d0deff] dark:border-[#292b2f] text-sm dark:text-[#fbfeff] bg-white dark:bg-[#2b2b2b]"
                     >
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
+                      {(draftPersonal.gender === "Not provided" ||
+                        draftPersonal.gender === patientText.notProvided) && (
+                        <option value={draftPersonal.gender}>{patientText.notProvided}</option>
+                      )}
+                      <option value="Male">{t.male}</option>
+                      <option value="Female">{t.female}</option>
                     </select>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">National ID</label>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.nationalId}</label>
                   <input
                     type="text"
-                    value={draftPersonal.nationalId}
+                    value={editableProfileValue(draftPersonal.nationalId)}
+                    placeholder={displayProfileValue(draftPersonal.nationalId)}
                     onChange={(e) => setDraftPersonal({ ...draftPersonal, nationalId: e.target.value })}
                     className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Address</label>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.address}</label>
                   <input
                     type="text"
-                    value={draftPersonal.address}
+                    value={editableProfileValue(draftPersonal.address)}
+                    placeholder={displayProfileValue(draftPersonal.address)}
                     onChange={(e) => setDraftPersonal({ ...draftPersonal, address: e.target.value })}
                     className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                   />
@@ -476,13 +507,13 @@ export function PersonalContactInfoCards({
                     onClick={() => setEditingModal(null)}
                     className="px-4 h-9 rounded-lg border border-[#d0deff] dark:border-[#292b2f] text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer"
                   >
-                    Cancel
+                    {common.actions.cancel}
                   </button>
                   <button
                     type="submit"
                     className="px-4 h-9 rounded-lg bg-[#078bde] text-white text-xs font-bold cursor-pointer"
                   >
-                    Save Changes
+                    {common.actions.saveChanges}
                   </button>
                 </div>
               </form>
@@ -498,37 +529,35 @@ export function PersonalContactInfoCards({
                         phone: draftContact.phone,
                         email: draftContact.email,
                       });
-                    } catch (err) {
-                      showSaved(
-                        err instanceof Error
-                          ? err.message
-                          : "Failed to save pharmacist contact info to backend."
-                      );
+                    } catch {
+                      showSaved(t.contactSaveFailure);
                       return;
                     }
                   }
                   setContact(draftContact);
                   setEditingModal(null);
-                  showSaved("Pharmacist contact details updated.");
+                  showSaved(t.contactUpdated);
                 }}
                 className="p-5 space-y-3"
               >
                 <div>
-                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Phone Number</label>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.phoneNumber}</label>
                   <input
                     type="tel"
                     required
-                    value={draftContact.phone}
+                    value={editableProfileValue(draftContact.phone)}
+                    placeholder={displayProfileValue(draftContact.phone)}
                     onChange={(e) => setDraftContact({ ...draftContact, phone: e.target.value })}
                     className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">Professional Email</label>
+                  <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.professionalEmail}</label>
                   <input
                     type="email"
                     required
-                    value={draftContact.email}
+                    value={editableProfileValue(draftContact.email)}
+                    placeholder={displayProfileValue(draftContact.email)}
                     onChange={(e) => setDraftContact({ ...draftContact, email: e.target.value })}
                     className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                   />
@@ -539,13 +568,13 @@ export function PersonalContactInfoCards({
                     onClick={() => setEditingModal(null)}
                     className="px-4 h-9 rounded-lg border border-[#d0deff] dark:border-[#292b2f] text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer"
                   >
-                    Cancel
+                    {common.actions.cancel}
                   </button>
                   <button
                     type="submit"
                     className="px-4 h-9 rounded-lg bg-[#078bde] text-white text-xs font-bold cursor-pointer"
                   >
-                    Save Changes
+                    {common.actions.saveChanges}
                   </button>
                 </div>
               </form>

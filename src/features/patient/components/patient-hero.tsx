@@ -10,10 +10,12 @@ import {
   HeroBackgroundSlider,
   DEFAULT_PATIENT_HERO_SLIDES,
 } from "@/components/common";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function PatientHero() {
   const router = useRouter();
   const { isDemo, userId } = useAuth();
+  const { dict } = useLanguage();
 
   const handleProfileClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -50,23 +52,22 @@ export function PatientHero() {
           {/* Main Title & Copy Block */}
           <div className="flex flex-col items-start pb-4 lg:pb-[24px]" data-node-id="299:4936">
             <h1
-              className="font-heading font-bold text-[32px] sm:text-[48px] lg:text-[64px] leading-tight flex flex-col gap-1 not-italic text-left"
+              className="font-heading font-bold text-[32px] sm:text-[48px] lg:text-[64px] leading-tight flex flex-col gap-1 not-italic text-start"
               data-node-id="299:4938"
             >
               <span className="text-white drop-shadow-sm" data-node-id="299:4939">
-                Your Health Journey.
+                {dict.patient.messages["Your Health Journey."]}
               </span>
               <span className="text-[#078BDE]" data-node-id="299:4940">
-                All in One Place.
+                {dict.patient.messages["All in One Place."]}
               </span>
             </h1>
 
             <p
-              className="mt-3 lg:mt-[20px] pb-2 font-sans font-normal text-[14px] sm:text-[16px] lg:text-[18px] text-[#EAEDF6] leading-relaxed max-w-[662px] text-left"
+              className="mt-3 lg:mt-[20px] pb-2 font-sans font-normal text-[14px] sm:text-[16px] lg:text-[18px] text-[#EAEDF6] leading-relaxed max-w-[662px] text-start"
               data-node-id="299:4942"
             >
-              Access your medical records and health information securely, all in one place.
-              Stay informed and in control of your healthcare journey.
+              {dict.patient.messages["Access your medical records and health information securely, all in one place. Stay informed and in control of your healthcare journey."]}
             </p>
 
             {/* Action Buttons: Stacked on Mobile (364:4478), Row on Desktop (299:4943) */}
@@ -80,7 +81,7 @@ export function PatientHero() {
                 className="w-full sm:w-auto bg-[#078BDE] hover:bg-[#0677BE] text-[#EAEDF6] font-semibold text-[15px] sm:text-[16px] h-[48px] sm:h-auto px-6 lg:px-[28px] py-3 lg:py-[14px] rounded-[10px] flex items-center justify-center gap-2 transition-all transform hover:-translate-y-0.5 shadow-md shadow-[#078BDE]/30"
                 data-node-id="288:602"
               >
-                <span>Medical Information</span>
+                <span>{dict.patient.messages["Medical Information"]}</span>
                 <div className="size-[12px] relative shrink-0">
                   <Image
                     src="/assets/patient-home/btn-arrow-right.svg"
@@ -88,7 +89,7 @@ export function PatientHero() {
                     width={12}
                     height={12}
                     unoptimized
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-contain rtl:rotate-180"
                   />
                 </div>
               </Link>
@@ -100,7 +101,7 @@ export function PatientHero() {
                 className="w-full sm:w-auto bg-[rgba(2,48,125,0.55)] hover:bg-[rgba(2,48,125,0.8)] border border-[#02307D] text-[#EAEDF6] font-semibold text-[15px] sm:text-[16px] h-[48px] sm:h-auto px-6 lg:px-[28px] py-3 lg:py-[14px] rounded-[10px] flex items-center justify-center gap-2 transition-all transform hover:-translate-y-0.5 cursor-pointer"
                 data-node-id="288:616"
               >
-                <span>View my profile</span>
+                <span>{dict.patient.messages["View my profile"]}</span>
                 <div className="size-[12px] relative shrink-0">
                   <Image
                     src="/assets/patient-home/btn-arrow-right.svg"
@@ -108,7 +109,7 @@ export function PatientHero() {
                     width={12}
                     height={12}
                     unoptimized
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-contain rtl:rotate-180"
                   />
                 </div>
               </button>
@@ -126,7 +127,7 @@ export function PatientHero() {
                   className="font-semibold text-[11px] sm:text-[12px] text-[rgba(255,255,255,0.7)] tracking-[1.2px] uppercase whitespace-nowrap leading-[16px]"
                   data-node-id="299:4951"
                 >
-                  FOLLOW THE SUMMIT:
+                  {dict.patient.messages["FOLLOW THE SUMMIT:"]}
                 </span>
               </div>
 
@@ -138,13 +139,13 @@ export function PatientHero() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#DDE7FF] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[rgba(192,202,227,0.25)] transition-colors"
-                  aria-label="Facebook"
+                  aria-label={dict.patient.messages.Facebook}
                   data-node-id="146:429"
                 >
                   <div className="size-[16px] relative shrink-0">
                     <Image
                       src="/assets/patient-home/social-fb.svg"
-                      alt="Facebook"
+                      alt=""
                       width={16}
                       height={16}
                       unoptimized
@@ -159,13 +160,13 @@ export function PatientHero() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#DDE7FF] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[rgba(192,202,227,0.25)] transition-colors"
-                  aria-label="LinkedIn"
+                  aria-label={dict.patient.messages.LinkedIn}
                   data-node-id="146:441"
                 >
                   <div className="size-[16px] relative shrink-0">
                     <Image
                       src="/assets/patient-home/social-linkedin.svg"
-                      alt="LinkedIn"
+                      alt=""
                       width={16}
                       height={16}
                       unoptimized
@@ -180,13 +181,13 @@ export function PatientHero() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#DDE7FF] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[rgba(192,202,227,0.25)] transition-colors"
-                  aria-label="Instagram"
+                  aria-label={dict.patient.messages.Instagram}
                   data-node-id="146:447"
                 >
                   <div className="size-[16px] relative shrink-0">
                     <Image
                       src="/assets/patient-home/social-insta.svg"
-                      alt="Instagram"
+                      alt=""
                       width={16}
                       height={16}
                       unoptimized
@@ -201,13 +202,13 @@ export function PatientHero() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="backdrop-blur-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#DDE7FF] rounded-[8px] size-[36px] flex items-center justify-center p-[0.5px] hover:bg-[rgba(192,202,227,0.25)] transition-colors"
-                  aria-label="TikTok"
+                  aria-label={dict.patient.messages.TikTok}
                   data-node-id="146:453"
                 >
                   <div className="size-[16px] relative shrink-0">
                     <Image
                       src="/assets/patient-home/social-tiktok.svg"
-                      alt="TikTok"
+                      alt=""
                       width={16}
                       height={16}
                       unoptimized

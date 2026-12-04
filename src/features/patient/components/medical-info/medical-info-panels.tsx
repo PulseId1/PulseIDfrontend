@@ -3,6 +3,8 @@
 import React from "react";
 import Image from "next/image";
 import { UIPatientProfile } from "@/lib/api/patient-types";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { interpolate } from "@/lib/i18n/formatters";
 
 interface ChronicConditionsPanelProps {
   readonly conditions?: UIPatientProfile["chronicDiseases"];
@@ -19,6 +21,8 @@ export function ChronicConditionsPanel({
   onEditClick,
   onHistoryClick,
 }: ChronicConditionsPanelProps) {
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
   const list = conditions ?? [];
   const customItems = isDemo
     ? list.filter(
@@ -27,7 +31,7 @@ export function ChronicConditionsPanel({
     : list;
   return (
     <div
-      className="content-stretch flex flex-col gap-[24px] items-start relative size-full text-left"
+      className="content-stretch flex flex-col gap-[24px] items-start relative size-full text-start"
       data-node-id="299:1782"
       data-name="Category details"
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
@@ -52,7 +56,7 @@ export function ChronicConditionsPanel({
               className="font-bold text-[22px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
               data-node-id="299:1786"
             >
-              Chronic Conditions
+              {messages["Chronic Conditions"]}
             </h2>
             <div
               className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -63,7 +67,7 @@ export function ChronicConditionsPanel({
                 className="font-semibold text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal whitespace-nowrap font-sans"
                 data-node-id="299:1788"
               >
-                2 Active Conditions
+                {messages["2 Active Conditions"]}
               </span>
             </div>
           </div>
@@ -71,7 +75,7 @@ export function ChronicConditionsPanel({
             className="font-normal text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="299:1789"
           >
-            Long-term diagnosed conditions undergoing active monitoring and regular medical management.
+            {messages["Long-term diagnosed conditions undergoing active monitoring and regular medical management."]}
           </p>
         </div>
 
@@ -96,7 +100,7 @@ export function ChronicConditionsPanel({
             className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
             data-node-id="299:1793"
           >
-            Add Condition
+            {messages["Add Condition"]}
           </span>
         </button>
       </div>
@@ -160,7 +164,7 @@ export function ChronicConditionsPanel({
                     className="font-medium text-[#001f27] dark:text-cyan-300 text-[12px] whitespace-nowrap leading-[16px] font-['Space_Grotesk']"
                     data-node-id="299:1806"
                   >
-                    Active Follow-up
+                    {messages["Active Follow-up"]}
                   </span>
                 </div>
               </div>
@@ -168,9 +172,9 @@ export function ChronicConditionsPanel({
                 className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
                 data-node-id="299:1808"
               >
-                <span>Diagnosed: </span>
+                <span>{messages["Diagnosed:"]} </span>
                 <span className="font-semibold text-[#01091e] dark:text-[#fbfeff]">Jan 2025</span>
-                <span> • Primary Physician: Dr. Sherif Mansour</span>
+                <span> • {messages["Primary Physician:"]} Dr. Sherif Mansour</span>
               </p>
             </div>
           </div>
@@ -183,7 +187,8 @@ export function ChronicConditionsPanel({
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1810"
               data-name="Button - Edit"
-              title="Edit Condition"
+              title={messages["Edit Condition"]}
+              aria-label={messages["Edit Condition"]}
             >
               <div className="relative shrink-0 size-[13.5px]" data-node-id="299:1811">
                 <Image
@@ -202,7 +207,8 @@ export function ChronicConditionsPanel({
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1813"
               data-name="Button - History"
-              title="View History"
+              title={messages["View History"]}
+              aria-label={messages["View History"]}
             >
               <div className="relative shrink-0 size-[13.5px]" data-node-id="299:1814">
                 <Image
@@ -234,7 +240,7 @@ export function ChronicConditionsPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:1819"
             >
-              LATEST READING
+              {messages["LATEST READING"]}
             </span>
             <div className="flex items-baseline gap-[4px] leading-normal" data-node-id="299:1820">
               <span
@@ -268,7 +274,7 @@ export function ChronicConditionsPanel({
                 className="font-normal text-[11px] text-[#727272] dark:text-[#8b8b8b] whitespace-nowrap leading-normal font-sans"
                 data-node-id="299:1826"
               >
-                Normal Controlled
+                {messages["Normal Controlled"]}
               </span>
             </div>
           </div>
@@ -283,7 +289,7 @@ export function ChronicConditionsPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:1829"
             >
-              CONNECTED DEVICE
+              {messages["CONNECTED DEVICE"]}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans truncate"
@@ -309,7 +315,7 @@ export function ChronicConditionsPanel({
                 className="font-normal text-[11px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal font-sans"
                 data-node-id="299:1835"
               >
-                Auto-sync active
+                {messages["Auto-sync active"]}
               </span>
             </div>
           </div>
@@ -324,7 +330,7 @@ export function ChronicConditionsPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:1838"
             >
-              ASSIGNED THERAPY
+              {messages["ASSIGNED THERAPY"]}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans truncate"
@@ -377,14 +383,14 @@ export function ChronicConditionsPanel({
               className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal font-sans"
               data-node-id="299:1849"
             >
-              Monitored via Connected Omron Device Ecosystem
+              {messages["Monitored via Connected Omron Device Ecosystem"]}
             </span>
           </div>
           <span
             className="font-normal text-[12px] text-[#078bde] dark:text-[#34d8e1] whitespace-nowrap leading-normal font-sans"
             data-node-id="299:1851"
           >
-            Last reading recorded: Today at 08:30 AM
+            {messages["Last reading recorded:"]} Today at 08:30 AM
           </span>
         </div>
       </div>
@@ -454,7 +460,7 @@ export function ChronicConditionsPanel({
                 className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
                 data-node-id="299:1867"
               >
-                <span>Verified through: </span>
+                <span>{messages["Verified through:"]} </span>
                 <span className="font-semibold text-[#01091e] dark:text-[#fbfeff]">Spirometry Test</span>
                 <span> • Al-Borg Diagnostic Center</span>
               </p>
@@ -469,7 +475,8 @@ export function ChronicConditionsPanel({
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1869"
               data-name="Button - Edit"
-              title="Edit Condition"
+              title={messages["Edit Condition"]}
+              aria-label={messages["Edit Condition"]}
             >
               <div className="relative shrink-0 size-[13.5px]" data-node-id="299:1870">
                 <Image
@@ -488,7 +495,8 @@ export function ChronicConditionsPanel({
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1872"
               data-name="Button - History"
-              title="View History"
+              title={messages["View History"]}
+              aria-label={messages["View History"]}
             >
               <div className="relative shrink-0 size-[13.5px]" data-node-id="299:1873">
                 <Image
@@ -520,7 +528,7 @@ export function ChronicConditionsPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:1878"
             >
-              IDENTIFIED TRIGGERS
+              {messages["IDENTIFIED TRIGGERS"]}
             </span>
             <div
               className="content-stretch flex flex-wrap gap-[6px] items-start relative shrink-0 w-full"
@@ -563,7 +571,7 @@ export function ChronicConditionsPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:1888"
             >
-              EMERGENCY PROTOCOL & RELIEF
+              {messages["EMERGENCY PROTOCOL & RELIEF"]}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full pt-[2px] leading-normal font-sans"
@@ -601,14 +609,14 @@ export function ChronicConditionsPanel({
               className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal font-sans"
               data-node-id="299:1897"
             >
-              Verified with Ministry of Health National Respiratory Registry
+              {messages["Verified with Ministry of Health National Respiratory Registry"]}
             </span>
           </div>
           <span
             className="font-normal text-[12px] text-[#078bde] dark:text-[#34d8e1] whitespace-nowrap leading-normal font-sans"
             data-node-id="299:1899"
           >
-            Last consultation: Nov 2024
+            {messages["Last consultation:"]} Nov 2024
           </span>
         </div>
       </div>
@@ -629,7 +637,7 @@ export function ChronicConditionsPanel({
             className="font-normal text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
             data-node-id="299:1903"
           >
-            HYPERTENSION FOLLOW-UP
+            {messages["HYPERTENSION FOLLOW-UP"]}
           </span>
           <span
             className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -655,7 +663,7 @@ export function ChronicConditionsPanel({
             className="font-normal text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
             data-node-id="299:1907"
           >
-            ASTHMA FOLLOW-UP
+            {messages["ASTHMA FOLLOW-UP"]}
           </span>
           <span
             className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -676,7 +684,7 @@ export function ChronicConditionsPanel({
 
       {!isDemo && customItems.length === 0 && (
         <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#bfc7d3] dark:border-[#292b2f] rounded-[8px] p-[24px] w-full text-center text-sm text-[#41474f] dark:text-[#bacfd7]">
-          No chronic conditions documented yet. Click &ldquo;Add Condition&rdquo; to add a chronic disease record.
+          {messages["No chronic conditions documented yet. Click “Add Condition” to add a chronic disease record."]}
         </div>
       )}
 
@@ -692,11 +700,11 @@ export function ChronicConditionsPanel({
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h3 className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] font-sans">{item.name}</h3>
                 <span className="bg-[#b3ebff] dark:bg-cyan-950/60 text-[#001f27] dark:text-cyan-300 text-[12px] font-medium px-[10px] py-[2px] rounded-[12px]">
-                  {item.status || "Documented"}
+                  {item.status === "Documented" ? messages.Documented : item.status || messages.Documented}
                 </span>
               </div>
               <p className="text-[12px] text-[#41474f] dark:text-[#bacfd7] font-sans">
-                {item.date || "Recorded"} {item.physician ? `• ${item.physician}` : ""}
+                {item.date || messages.Recorded} {item.physician ? `• ${item.physician}` : ""}
               </p>
             </div>
           </div>
@@ -726,6 +734,8 @@ export function AllergiesPanel({
   onEditClick,
   onHistoryClick,
 }: AllergiesPanelProps) {
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
   const list = allergies ?? [];
   const displayCount = isDemo ? Math.max(list.length, 2) : list.length;
 
@@ -738,7 +748,7 @@ export function AllergiesPanel({
 
   return (
     <div
-      className="content-stretch flex flex-col gap-[24px] items-start relative size-full text-left"
+      className="content-stretch flex flex-col gap-[24px] items-start relative size-full text-start"
       data-node-id="299:2531"
       data-name="Category details"
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
@@ -763,7 +773,7 @@ export function AllergiesPanel({
               className="font-bold text-[22px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
               data-node-id="299:2535"
             >
-              Allergies
+              {messages.Allergies}
             </h2>
             <div
               className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -774,7 +784,9 @@ export function AllergiesPanel({
                 className="font-semibold text-[#078bde] dark:text-[#34d8e1] text-[12px] whitespace-nowrap leading-normal font-sans"
                 data-node-id="299:2537"
               >
-                {displayCount} Logged
+                {displayCount === 2
+                  ? messages["2 Logged"]
+                  : interpolate(messages["{count} Logged"], { count: displayCount })}
               </span>
             </div>
           </div>
@@ -782,7 +794,7 @@ export function AllergiesPanel({
             className="font-normal text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="299:2538"
           >
-            Documented allergens, reaction history, and emergency precautions.
+            {messages["Documented allergens, reaction history, and emergency precautions."]}
           </p>
         </div>
 
@@ -807,7 +819,7 @@ export function AllergiesPanel({
             className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
             data-node-id="299:2542"
           >
-            Add Allergy
+            {messages["Add Allergy"]}
           </span>
         </button>
       </div>
@@ -891,7 +903,8 @@ export function AllergiesPanel({
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:2553"
               data-name="Edit record"
-              title="Edit Allergy"
+              title={messages["Edit Allergy"]}
+              aria-label={messages["Edit Allergy"]}
             >
               <div className="relative shrink-0 size-[13.5px]">
                 <Image
@@ -910,7 +923,8 @@ export function AllergiesPanel({
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:2554"
               data-name="Record history"
-              title="View History"
+              title={messages["View History"]}
+              aria-label={messages["View History"]}
             >
               <div className="relative shrink-0 size-[13.5px]">
                 <Image
@@ -942,7 +956,7 @@ export function AllergiesPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:2557"
             >
-              REACTION TYPE
+              {messages["REACTION TYPE"]}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -968,7 +982,7 @@ export function AllergiesPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:2561"
             >
-              SEVERITY
+              {messages.SEVERITY}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -1006,13 +1020,13 @@ export function AllergiesPanel({
               className="font-bold text-[13px] text-[#cf1322] dark:text-rose-300 leading-normal font-sans"
               data-node-id="299:2568"
             >
-              EMERGENCY WARNING — Do not administer penicillin
+              {messages["EMERGENCY WARNING — Do not administer penicillin"]}
             </h4>
             <p
               className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="299:2569"
             >
-              Tell every treating clinician about this allergy. For breathing difficulty or throat swelling, seek emergency medical care immediately.
+              {messages["Tell every treating clinician about this allergy. For breathing difficulty or throat swelling, seek emergency medical care immediately."]}
             </p>
           </div>
         </div>
@@ -1038,14 +1052,14 @@ export function AllergiesPanel({
               className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="299:2574"
             >
-              Allergy documented in patient record
+              {messages["Allergy documented in patient record"]}
             </span>
           </div>
           <span
             className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans"
             data-node-id="299:2575"
           >
-            Status: Active
+            {messages["Status: Active"]}
           </span>
         </div>
       </div>
@@ -1178,7 +1192,7 @@ export function AllergiesPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:2592"
             >
-              REACTION TYPE
+              {messages["REACTION TYPE"]}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -1204,7 +1218,7 @@ export function AllergiesPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:2596"
             >
-              PRECAUTIONS
+              {messages.PRECAUTIONS}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -1257,7 +1271,7 @@ export function AllergiesPanel({
             className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans"
             data-node-id="299:2605"
           >
-            Status: Active
+            {messages["Status: Active"]}
           </span>
         </div>
       </div>
@@ -1266,7 +1280,7 @@ export function AllergiesPanel({
 
       {!isDemo && customItems.length === 0 && (
         <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#bfc7d3] dark:border-[#292b2f] rounded-[8px] p-[24px] w-full text-center text-sm text-[#41474f] dark:text-[#bacfd7]">
-          No allergies logged yet in your backend medical profile. Click &ldquo;Add Allergy&rdquo; to document an allergy.
+          {messages["No allergies logged yet in your backend medical profile. Click “Add Allergy” to document an allergy."]}
         </div>
       )}
 
@@ -1304,7 +1318,7 @@ export function AllergiesPanel({
                   </div>
                 </div>
                 <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
-                  Clinical allergy record • {item.date || "Active"}
+                  {interpolate(messages["Clinical allergy record • {date}"], { date: item.date || messages.Active })}
                 </p>
               </div>
             </div>
@@ -1313,7 +1327,7 @@ export function AllergiesPanel({
           <div className="content-stretch grid grid-cols-1 md:grid-cols-2 gap-[16px] items-start justify-center relative shrink-0 w-full">
             <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
               <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
-                REACTION TYPE
+                {messages["REACTION TYPE"]}
               </span>
               <span className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans">
                 {item.reactionType || "Documented sensitivity"}
@@ -1321,7 +1335,7 @@ export function AllergiesPanel({
             </div>
             <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
               <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
-                PRECAUTIONS
+                {messages.PRECAUTIONS}
               </span>
               <span className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                 {item.precautions || "Strict avoidance recommended"}
@@ -1342,11 +1356,11 @@ export function AllergiesPanel({
                 />
               </div>
               <span className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
-                Allergy documented in patient record
+                {messages["Allergy documented in patient record"]}
               </span>
             </div>
             <span className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans">
-              Status: Active
+              {messages["Status: Active"]}
             </span>
           </div>
         </div>
@@ -1369,6 +1383,8 @@ export function MedicationsPanel({
   onAddClick,
   onEditClick,
 }: MedicationsPanelProps) {
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
   const list = medications ?? [];
   const displayCount = isDemo ? Math.max(list.length, 2) : list.length;
 
@@ -1380,7 +1396,7 @@ export function MedicationsPanel({
 
   return (
     <div
-      className="content-stretch flex flex-col gap-[24px] items-start relative size-full text-left"
+      className="content-stretch flex flex-col gap-[24px] items-start relative size-full text-start"
       data-node-id="567:2348"
       data-name="Section - MedicationsContentArea"
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
@@ -1405,7 +1421,7 @@ export function MedicationsPanel({
               className="font-bold text-[22px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
               data-node-id="567:2353"
             >
-              Current Medications
+              {messages["Current Medications"]}
             </h2>
             <div
               className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -1416,7 +1432,7 @@ export function MedicationsPanel({
                 className="font-semibold text-[#078bde] dark:text-[#34d8e1] text-[12px] whitespace-nowrap leading-normal font-sans"
                 data-node-id="567:2355"
               >
-                {displayCount} Active
+                {displayCount} {messages.Active}
               </span>
             </div>
           </div>
@@ -1424,7 +1440,7 @@ export function MedicationsPanel({
             className="font-normal text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="567:2357"
           >
-            Current prescriptions, dosage schedules, automated dispensing telemetry, and administration instructions.
+            {messages["Current prescriptions, dosage schedules, automated dispensing telemetry, and administration instructions."]}
           </p>
         </div>
 
@@ -1449,7 +1465,7 @@ export function MedicationsPanel({
             className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
             data-node-id="567:2361"
           >
-            Add Medication
+            {messages["Add Medication"]}
           </span>
         </button>
       </div>
@@ -1526,7 +1542,8 @@ export function MedicationsPanel({
             className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
             data-node-id="567:2379"
             data-name="Button - Edit prescription"
-            title="Edit Prescription"
+            title={messages["Edit Prescription"]}
+            aria-label={messages["Edit Prescription"]}
           >
             <div className="relative shrink-0 size-[14px]" data-node-id="567:2380">
               <Image
@@ -1557,7 +1574,7 @@ export function MedicationsPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="567:2385"
             >
-              PRESCRIBED DOSAGE
+              {messages["PRESCRIBED DOSAGE"]}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -1583,7 +1600,7 @@ export function MedicationsPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="567:2392"
             >
-              FREQUENCY
+              {messages.FREQUENCY}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -1610,7 +1627,7 @@ export function MedicationsPanel({
             className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
             data-node-id="567:2399"
           >
-            ADMINISTRATION INSTRUCTIONS
+            {messages["ADMINISTRATION INSTRUCTIONS"]}
           </span>
           <h4
             className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
@@ -1644,16 +1661,16 @@ export function MedicationsPanel({
               />
             </div>
             <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans truncate">
-              <span>Assigned therapy: </span>
+              <span>{messages["Assigned therapy:"]} </span>
               <span className="font-semibold text-[#01091e] dark:text-[#fbfeff]">Dr. Sherif Mansour</span>
-              <span> • Dispensed: El-Ezaby Pharmacy (Synced)</span>
+              <span> • {messages["Dispensed:"]} El-Ezaby Pharmacy (Synced)</span>
             </p>
           </div>
           <span
             className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans shrink-0"
             data-node-id="567:2415"
           >
-            Prescription: Ongoing • Auto-Renewing
+            {messages["Prescription: Ongoing • Auto-Renewing"]}
           </span>
         </div>
       </div>
@@ -1728,7 +1745,8 @@ export function MedicationsPanel({
             className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
             data-node-id="567:2432"
             data-name="Button"
-            title="Edit Prescription"
+            title={messages["Edit Prescription"]}
+            aria-label={messages["Edit Prescription"]}
           >
             <div className="relative shrink-0 size-[14px]">
               <Image
@@ -1757,7 +1775,7 @@ export function MedicationsPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="567:2439"
             >
-              PRESCRIBED DOSAGE
+              {messages["PRESCRIBED DOSAGE"]}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -1782,7 +1800,7 @@ export function MedicationsPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="567:2446"
             >
-              FREQUENCY
+              {messages.FREQUENCY}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -1808,7 +1826,7 @@ export function MedicationsPanel({
             className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
             data-node-id="567:2453"
           >
-            ADMINISTRATION INSTRUCTIONS
+            {messages["ADMINISTRATION INSTRUCTIONS"]}
           </span>
           <h4
             className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
@@ -1842,16 +1860,16 @@ export function MedicationsPanel({
               />
             </div>
             <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
-              <span>Verified through respiratory care record</span>
+              <span>{messages["Verified through respiratory care record"]}</span>
               <span className="mx-1 text-[#707883] dark:text-[#8b8b8b]">•</span>
-              <span>Dispensed: Al-Borg Pharmacy Network</span>
+              <span>{messages["Dispensed:"]} Al-Borg Pharmacy Network</span>
             </p>
           </div>
           <span
             className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans shrink-0 whitespace-nowrap"
             data-node-id="567:2468"
           >
-            Prescription: Ongoing (Active through Dec2026)
+            {messages["Prescription: Ongoing (Active through Dec 2026)"]}
           </span>
         </div>
       </div>
@@ -1860,7 +1878,7 @@ export function MedicationsPanel({
 
       {!isDemo && customItems.length === 0 && (
         <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#bfc7d3] dark:border-[#292b2f] rounded-[8px] p-[24px] w-full text-center text-sm text-[#41474f] dark:text-[#bacfd7]">
-          No current medications recorded yet. Click &ldquo;Add Medication&rdquo; to add an active medication.
+          {messages["No current medications recorded yet. Click “Add Medication” to add an active medication."]}
         </div>
       )}
 
@@ -1897,7 +1915,10 @@ export function MedicationsPanel({
                   </div>
                 </div>
                 <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
-                  Assigned by: {item.assignedBy || "Physician"} • Date: {item.date || "Recorded"}
+                  {interpolate(messages["Assigned by: {physician} • Date: {date}"], {
+                    physician: item.assignedBy || messages.Physician,
+                    date: item.date || messages.Recorded,
+                  })}
                 </p>
               </div>
             </div>
@@ -1906,7 +1927,7 @@ export function MedicationsPanel({
           <div className="content-stretch grid grid-cols-1 md:grid-cols-2 gap-[14px] items-start justify-center relative shrink-0 w-full">
             <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]">
               <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
-                PRESCRIBED DOSAGE
+                {messages["PRESCRIBED DOSAGE"]}
               </span>
               <span className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans">
                 {item.dosage || "Standard Dose"}
@@ -1914,7 +1935,7 @@ export function MedicationsPanel({
             </div>
             <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[3px] items-start p-[13px] relative rounded-[8px]">
               <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
-                FREQUENCY
+                {messages.FREQUENCY}
               </span>
               <span className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans">
                 {item.frequency || "As prescribed"}
@@ -1925,7 +1946,7 @@ export function MedicationsPanel({
           {item.instructions && (
             <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[13px] relative rounded-[8px] shrink-0 w-full">
               <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
-                ADMINISTRATION INSTRUCTIONS
+                {messages["ADMINISTRATION INSTRUCTIONS"]}
               </span>
               <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                 {item.instructions}
@@ -1946,11 +1967,11 @@ export function MedicationsPanel({
                 />
               </div>
               <span className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
-                Verified through patient prescription registry
+                {messages["Verified through patient prescription registry"]}
               </span>
             </div>
             <span className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans">
-              Prescription: Active
+              {messages["Prescription: Active"]}
             </span>
           </div>
         </div>
@@ -1974,6 +1995,8 @@ export function SurgeriesPanel({
   onEditClick,
   onHistoryClick,
 }: SurgeriesPanelProps) {
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
   const list = surgeries ?? [];
   const displayCount = isDemo ? Math.max(list.length, 1) : list.length;
 
@@ -1985,7 +2008,7 @@ export function SurgeriesPanel({
 
   return (
     <div
-      className="content-stretch flex flex-col gap-[24px] items-start relative size-full text-left"
+      className="content-stretch flex flex-col gap-[24px] items-start relative size-full text-start"
       data-node-id="299:3141"
       data-name="Category details"
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
@@ -2010,7 +2033,7 @@ export function SurgeriesPanel({
               className="font-bold text-[22px] text-[#01091e] dark:text-[#fbfeff] leading-normal font-sans"
               data-node-id="299:3145"
             >
-              Previous Surgeries
+              {messages["Previous Surgeries"]}
             </h2>
             <div
               className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex items-start overflow-hidden px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -2021,7 +2044,7 @@ export function SurgeriesPanel({
                 className="font-semibold text-[#078bde] dark:text-[#34d8e1] text-[12px] whitespace-nowrap leading-normal font-sans"
                 data-node-id="299:3147"
               >
-                {displayCount} Recorded
+                {displayCount} {messages.Recorded}
               </span>
             </div>
           </div>
@@ -2029,7 +2052,7 @@ export function SurgeriesPanel({
             className="font-normal text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
             data-node-id="299:3148"
           >
-            Surgical history, treating facilities, and documented recovery information.
+            {messages["Surgical history, treating facilities, and documented recovery information."]}
           </p>
         </div>
 
@@ -2054,7 +2077,7 @@ export function SurgeriesPanel({
             className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
             data-node-id="299:3152"
           >
-            Add Surgery
+            {messages["Add Surgery"]}
           </span>
         </button>
       </div>
@@ -2125,7 +2148,7 @@ export function SurgeriesPanel({
                 className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
                 data-node-id="299:3162"
               >
-                Procedure date: 18 Jun 2018 • Laparoscopic surgery
+                {messages["Procedure date:"]} 18 Jun 2018 • Laparoscopic surgery
               </p>
             </div>
           </div>
@@ -2138,7 +2161,8 @@ export function SurgeriesPanel({
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:3163"
               data-name="Edit record"
-              title="Edit Surgery"
+              title={messages["Edit Surgery"]}
+              aria-label={messages["Edit Surgery"]}
             >
               <div className="relative shrink-0 size-[13.5px]">
                 <Image
@@ -2157,7 +2181,8 @@ export function SurgeriesPanel({
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:3164"
               data-name="Record history"
-              title="View History"
+              title={messages["View History"]}
+              aria-label={messages["View History"]}
             >
               <div className="relative shrink-0 size-[13.5px]">
                 <Image
@@ -2189,7 +2214,7 @@ export function SurgeriesPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:3167"
             >
-              HOSPITAL
+              {messages.HOSPITAL}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -2215,7 +2240,7 @@ export function SurgeriesPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:3171"
             >
-              OPERATING SURGEON
+              {messages["OPERATING SURGEON"]}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -2248,7 +2273,7 @@ export function SurgeriesPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:3176"
             >
-              REASON FOR SURGERY
+              {messages["REASON FOR SURGERY"]}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -2274,7 +2299,7 @@ export function SurgeriesPanel({
               className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
               data-node-id="299:3180"
             >
-              RECOVERY STATUS
+              {messages["RECOVERY STATUS"]}
             </span>
             <span
               className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -2301,7 +2326,7 @@ export function SurgeriesPanel({
             className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider"
             data-node-id="299:3184"
           >
-            FOLLOW-UP INFORMATION
+            {messages["FOLLOW-UP INFORMATION"]}
           </span>
           <span
             className="font-bold text-[13px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans"
@@ -2338,14 +2363,14 @@ export function SurgeriesPanel({
               className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans"
               data-node-id="299:3191"
             >
-              Surgical history recorded in patient record
+              {messages["Surgical history recorded in patient record"]}
             </span>
           </div>
           <span
             className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans"
             data-node-id="299:3192"
           >
-            Recovery: Complete
+            {messages["Recovery: Complete"]}
           </span>
         </div>
       </div>
@@ -2354,7 +2379,7 @@ export function SurgeriesPanel({
 
       {!isDemo && customItems.length === 0 && (
         <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#bfc7d3] dark:border-[#292b2f] rounded-[8px] p-[24px] w-full text-center text-sm text-[#41474f] dark:text-[#bacfd7]">
-          No previous surgical procedures recorded yet. Click &ldquo;Add Surgery&rdquo; to document a procedure.
+          {messages["No previous surgical procedures recorded yet. Click “Add Surgery” to document a procedure."]}
         </div>
       )}
 
@@ -2392,7 +2417,10 @@ export function SurgeriesPanel({
                   </div>
                 </div>
                 <p className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
-                  Procedure date: {item.date || "Past"} • Hospital: {item.hospital || "Recorded"}
+                  {interpolate(messages["Procedure date: {date} • Hospital: {hospital}"], {
+                    date: item.date || messages.Past,
+                    hospital: item.hospital || messages.Recorded,
+                  })}
                 </p>
               </div>
             </div>
@@ -2401,7 +2429,7 @@ export function SurgeriesPanel({
           <div className="content-stretch grid grid-cols-1 md:grid-cols-2 gap-[16px] items-start justify-center relative shrink-0 w-full">
             <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
               <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
-                SURGEON / TEAM
+                {messages["SURGEON / TEAM"]}
               </span>
               <span className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] w-full leading-normal font-sans">
                 {item.surgeon || "Attending Surgical Team"}
@@ -2409,7 +2437,7 @@ export function SurgeriesPanel({
             </div>
             <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] border border-[rgba(191,199,211,0.4)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[4px] items-start p-[14px] relative rounded-[8px]">
               <span className="font-medium text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase w-full leading-normal font-sans tracking-wider">
-                FOLLOW-UP STATUS
+                {messages["FOLLOW-UP STATUS"]}
               </span>
               <span className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
                 {item.followUpNotes || "Discharged without complications"}
@@ -2430,11 +2458,13 @@ export function SurgeriesPanel({
                 />
               </div>
               <span className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-normal font-sans">
-                Surgical history recorded in patient record
+                {messages["Surgical history recorded in patient record"]}
               </span>
             </div>
             <span className="font-medium text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal font-sans">
-              Recovery: {item.recoveryStatus || "Recorded"}
+              {interpolate(messages["Recovery: {status}"], {
+                status: item.recoveryStatus || messages.Recorded,
+              })}
             </span>
           </div>
         </div>

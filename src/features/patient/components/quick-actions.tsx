@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { UploadPrescriptionModal } from "./upload-prescription-modal";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface QuickActionItem {
   readonly id: string;
@@ -54,6 +55,7 @@ const QUICK_ACTIONS: readonly QuickActionItem[] = [
 ];
 
 export function QuickActions() {
+  const { dict } = useLanguage();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -66,18 +68,18 @@ export function QuickActions() {
       >
         <div className="w-full max-w-[1216px] mx-auto px-4 sm:px-6 lg:px-8" data-node-id="299:4958">
           {/* Section Heading matching Figma Node 299:4959 (Desktop) & 364:4495 (Mobile) */}
-          <div className="flex flex-col gap-2 items-start max-w-[672px] mb-6 lg:mb-[40px] text-left" data-node-id="299:4960">
+          <div className="flex flex-col gap-2 items-start max-w-[672px] mb-6 lg:mb-[40px] text-start" data-node-id="299:4960">
             <h2
               className="font-heading font-bold text-[24px] lg:text-[36px] text-[#078BDE] dark:text-[#34d8e1] leading-tight"
               data-node-id="299:4962"
             >
-              Quick Actions
+              {dict.patient.messages["Quick Actions"]}
             </h2>
             <p
               className="font-sans font-normal text-[12px] lg:text-[16px] text-[#41474F] dark:text-[#bacfd7] leading-normal"
               data-node-id="299:4964"
             >
-              Direct access to essential healthcare workflows, identity verification, and patient intelligence tools.
+              {dict.patient.messages["Direct access to essential healthcare workflows, identity verification, and patient intelligence tools."]}
             </p>
           </div>
 
@@ -120,12 +122,12 @@ export function QuickActions() {
                   </div>
 
                   {/* Bottom: Title + Description */}
-                  <div className="flex flex-col gap-1 lg:gap-[6px] items-start w-full text-left">
+                  <div className="flex flex-col gap-1 lg:gap-[6px] items-start w-full text-start">
                     <h3 className="font-heading font-bold text-[16px] lg:text-[18px] text-[#02307D] dark:text-[#fbfeff] leading-tight lg:leading-[28px] w-full">
-                      {action.title}
+                      {dict.patient.messages[action.title as keyof typeof dict.patient.messages]}
                     </h3>
                     <p className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-[19.5px] w-full">
-                      {action.description}
+                      {dict.patient.messages[action.description as keyof typeof dict.patient.messages]}
                     </p>
                   </div>
                 </>
@@ -168,12 +170,12 @@ export function QuickActions() {
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}
         onSaveSuccess={() => {
-          setToastMsg("Prescription scanned and saved to your verified medical records.");
+          setToastMsg(dict.patient.messages["Prescription scanned and saved to your verified medical records."]);
           setTimeout(() => setToastMsg(null), 4000);
         }}
       />
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#02307D] text-white px-4 py-3 rounded-xl shadow-2xl border border-sky-400/30 text-xs sm:text-sm font-medium">
+        <div className="fixed bottom-6 end-6 z-50 bg-[#02307D] text-white px-4 py-3 rounded-xl shadow-2xl border border-sky-400/30 text-xs sm:text-sm font-medium">
           ✓ {toastMsg}
         </div>
       )}

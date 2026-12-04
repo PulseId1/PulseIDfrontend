@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { AccessRequestItem } from "@/lib/api/types";
 import { ShieldOff, X, Pencil, Clock3, AlertTriangle } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { interpolate } from "@/lib/i18n/formatters";
 
 interface RejectRequestModalProps {
   readonly request: AccessRequestItem | null;
@@ -25,6 +27,8 @@ export function RejectRequestModal({
   onConfirm,
 }: RejectRequestModalProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
 
   if (!isOpen || !request) return null;
 
@@ -44,7 +48,7 @@ export function RejectRequestModal({
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
     >
       <div
-        className="relative w-full max-w-[600px] bg-white dark:bg-[#3f4042] rounded-[16px] p-[24px] sm:p-[32px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] border border-[#D8DFEB] dark:border-[#292b2f] text-left flex flex-col gap-[24px] animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-[600px] bg-white dark:bg-[#3f4042] rounded-[16px] p-[24px] sm:p-[32px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] border border-[#D8DFEB] dark:border-[#292b2f] text-start flex flex-col gap-[24px] animate-in fade-in zoom-in-95 duration-200"
         data-node-id="583:5407"
         data-name="Reject request confirmation"
       >
@@ -59,17 +63,17 @@ export function RejectRequestModal({
               onClick={onClose}
               className="size-[28px] rounded-md flex items-center justify-center text-[#667085] dark:text-[#8b8b8b] hover:text-[#01091E] dark:hover:text-[#fbfeff] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="583:5413"
-              aria-label="Close dialog"
+              aria-label={messages["Close dialog"]}
             >
               <X className="size-[20px]" />
             </button>
           </div>
           <div className="flex flex-col gap-[8px] items-start w-full" data-node-id="583:5415" data-name="Dialog introduction">
             <h3 className="font-heading font-bold text-[24px] sm:text-[26px] leading-[1.25] text-[#01091E] dark:text-[#fbfeff] w-full" data-node-id="583:5416">
-              Reject this request?
+              {messages["Reject this request?"]}
             </h3>
             <p className="font-sans font-normal text-[14px] leading-[1.5] text-[#41474F] dark:text-[#bacfd7] w-full" data-node-id="583:5417">
-              {request.doctorName} will not receive access to your records.
+              {interpolate(messages["{doctor} will not receive access to your records."], { doctor: request.doctorName })}
             </p>
           </div>
         </div>
@@ -116,39 +120,45 @@ export function RejectRequestModal({
             >
               <Pencil className="size-[14px]" data-node-id="583:5427" />
               <p className="font-sans font-semibold text-[12px] whitespace-nowrap leading-normal" data-node-id="583:5429">
-                {request.permissionLevel || "Edit permission"}
+                {request.permissionLevel === "Edit permission"
+                  ? messages["Edit permission"]
+                  : request.permissionLevel === "View permission"
+                    ? messages["View permission"]
+                    : request.permissionLevel || messages["Edit permission"]}
               </p>
             </div>
             <div className="bg-[#FFF6DE] dark:bg-amber-950/60 flex gap-[5px] items-center px-[10px] py-[5px] rounded-[100px]" data-node-id="583:5430" data-name="Request status">
               <Clock3 className="size-[13px] text-[#966000] dark:text-amber-300" data-node-id="583:5431" />
               <p className="font-sans font-semibold text-[12px] text-[#966000] dark:text-amber-300 whitespace-nowrap leading-normal" data-node-id="583:5433">
-                Pending
+                {messages.Pending}
               </p>
             </div>
           </div>
           <p className="font-sans font-normal text-[12px] leading-[1.5] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5434">
-            {request.requestId} · Requested {request.requestedDate || "Recent"} · Patient: {patientName}
+            {request.requestId} · {messages.Requested} {request.requestedDate || messages.Recent} · {messages.Patient}: {patientName === "Authenticated Patient" ? messages["Authenticated Patient"] : patientName}
           </p>
         </div>
 
         {/* Requested Information (Figma Node 583:5435) */}
         <div className="flex flex-col gap-[8px] items-start leading-[1.5] w-full" data-node-id="583:5435" data-name="Requested information">
           <p className="font-heading font-bold text-[14px] text-[#01091E] dark:text-[#fbfeff] w-full" data-node-id="583:5436">
-            Requested information
+            {messages["Requested information"]}
           </p>
           <p className="font-sans font-normal text-[12px] text-[#667085] dark:text-[#bacfd7] w-full" data-node-id="583:5437">
-            {request.doctorName.startsWith("Dr. ") ? request.doctorName.split(" ").slice(0, 2).join(" ") : request.doctorName} asked for view and edit permission on:
+            {interpolate(messages["{doctor} asked for view and edit permission on:"], {
+              doctor: request.doctorName.startsWith("Dr. ") ? request.doctorName.split(" ").slice(0, 2).join(" ") : request.doctorName,
+            })}
           </p>
           <div className="flex flex-wrap items-center gap-[6px] w-full" data-node-id="583:5438">
             <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5439">
-              Prescriptions
+              {messages.Prescriptions}
             </span>
             <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5441">
-              Diagnoses &amp; Conditions
+              {messages["Diagnoses & Conditions"]}
             </span>
           </div>
           <p className="font-sans font-normal text-[12px] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5442">
-            Reason: {request.reasonForAccess || "Patient requested consultation review for current medications."}
+            {messages["Reason:"]} {request.reasonForAccess || messages["Patient requested consultation review for current medications."]}
           </p>
         </div>
 
@@ -157,16 +167,16 @@ export function RejectRequestModal({
           <AlertTriangle className="size-[20px] text-[#B93838] dark:text-rose-400 shrink-0 mt-0.5" data-node-id="583:5445" />
           <div className="flex flex-1 flex-col gap-[4px] items-start leading-[1.5]" data-node-id="583:5447" data-name="Notice content">
             <p className="font-sans font-semibold text-[13px] text-[#B93838] dark:text-rose-300 w-full" data-node-id="583:5448">
-              No records will be shared
+              {messages["No records will be shared"]}
             </p>
             <p className="font-sans font-normal text-[12px] text-[#41474F] dark:text-rose-200/90 w-full" data-node-id="583:5449">
-              The request will be marked Rejected in your history. {request.doctorName} can submit a new request if needed.
+              {interpolate(messages["The request will be marked Rejected in your history. {doctor} can submit a new request if needed."], { doctor: request.doctorName })}
             </p>
           </div>
         </div>
 
         <p className="font-sans font-normal text-[13px] leading-[1.5] text-[#01091E] dark:text-[#bacfd7] w-full" data-node-id="583:5450">
-          You can change your mind later only if {request.doctorName} submits a new request. Rejecting will not affect your care.
+          {interpolate(messages["You can change your mind later only if {doctor} submits a new request. Rejecting will not affect your care."], { doctor: request.doctorName })}
         </p>
 
         {/* Confirmation Actions (Figma Node 583:5451) */}
@@ -178,7 +188,7 @@ export function RejectRequestModal({
             data-node-id="583:5452"
             data-name="Action"
           >
-            Cancel
+            {messages.Cancel}
           </button>
           <button
             type="button"
@@ -188,7 +198,7 @@ export function RejectRequestModal({
             data-name="Action"
           >
             <ShieldOff className="size-[16px]" data-node-id="583:5454" />
-            <span>Reject Request</span>
+            <span>{messages["Reject Request"]}</span>
           </button>
         </div>
       </div>

@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import { HealthSubcategory } from "../../hooks/use-medical-info";
 import { UIPatientProfile } from "@/lib/api/patient-types";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface SubcatMeta {
   id: HealthSubcategory;
@@ -30,6 +31,8 @@ export function SubcategoryNav({
   activeTab,
   onSelectTab,
 }: SubcategoryNavProps) {
+  const { dict } = useLanguage();
+  const messages = dict.patient.messages;
   const chronicList = profile.chronicDiseases || [];
   const allergyList = profile.allergyMenu || [];
   const medicationList = profile.currentMedications || [];
@@ -39,7 +42,7 @@ export function SubcategoryNav({
     {
       id: "chronic",
       nodeId: "299:1725",
-      name: "Chronic Conditions",
+      name: messages["Chronic Conditions"],
       nameNodeId: "299:1730",
       subtitle:
         chronicList.length > 0
@@ -64,7 +67,7 @@ export function SubcategoryNav({
     {
       id: "allergies",
       nodeId: "299:1746",
-      name: "Allergies",
+      name: messages.Allergies,
       nameNodeId: "299:1753",
       subtitle:
         allergyList.length > 0
@@ -80,7 +83,7 @@ export function SubcategoryNav({
     {
       id: "medications",
       nodeId: "299:1758",
-      name: "Current Medications",
+      name: messages["Current Medications"],
       nameNodeId: "299:1765",
       subtitle:
         medicationList.length > 0
@@ -96,7 +99,7 @@ export function SubcategoryNav({
     {
       id: "surgeries",
       nodeId: "299:1770",
-      name: "Previous Surgeries",
+      name: messages["Previous Surgeries"],
       nameNodeId: "299:1777",
       subtitle:
         surgeryList.length > 0
@@ -133,7 +136,7 @@ export function SubcategoryNav({
             className="font-medium text-[12px] text-[#41474f] dark:text-[#bacfd7] uppercase whitespace-nowrap leading-normal"
             data-node-id="299:1722"
           >
-            PERSONAL HEALTH SUBCATEGORIES
+            {messages["PERSONAL HEALTH SUBCATEGORIES"]}
           </span>
           <div className="relative shrink-0 size-[10.5px]" data-node-id="299:1723">
             <Image
@@ -156,7 +159,7 @@ export function SubcategoryNav({
               key={cat.id}
               type="button"
               onClick={() => onSelectTab(cat.id)}
-              className={`w-full text-left transition-colors flex items-center justify-between cursor-pointer ${
+              className={`w-full text-start transition-colors flex items-center justify-between cursor-pointer ${
                 isActive
                   ? "bg-[rgba(192,202,227,0.1)] dark:bg-[#078bde]/15 border border-[rgba(0,96,155,0.2)] dark:border-[#078bde]/40 border-solid p-[12px] rounded-[4px]"
                   : "border border-transparent hover:bg-slate-50 dark:hover:bg-[#2b2b2b] p-[12px] rounded-[4px]"

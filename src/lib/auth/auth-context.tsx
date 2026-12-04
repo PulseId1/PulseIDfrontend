@@ -27,6 +27,10 @@ import {
 import { AuthService, LoginCredentials, RoleType } from "@/lib/api/auth-service";
 import { DemoService } from "@/lib/demo/demo-service";
 import { DemoAccount, INITIAL_DEMO_ACCOUNTS } from "@/lib/demo/demo-data";
+import { getDictionary } from "@/lib/i18n";
+import { getStoredLanguage } from "@/lib/i18n/language-context";
+
+const AUTH_USER_NAME_AR_KEY = "pulseid_auth_user_name_ar";
 
 export type UserRole = RoleType;
 export type { AppMode };
@@ -52,6 +56,7 @@ export interface AuthState {
   token: string | null;
   userId: string | null;
   userName: string | null;
+  userNameAr: string | null;
   userRole: UserRole | null;
   isAuthenticated: boolean;
   isTokenVerified: boolean;
@@ -89,6 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [userName, setUserName] = useState<string | null>(null);
+  const [userNameAr, setUserNameAr] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isTokenVerified, setIsTokenVerified] = useState<boolean>(false);
@@ -119,13 +125,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setToken(null);
       setUserId(null);
       setUserName(null);
+      setUserNameAr(null);
       setUserRole(null);
       setIsAuthenticated(false);
       setIsTokenVerified(false);
       setMode("backend");
       setIsDevPreview(false);
       setStatus("unauthenticated");
-      setError("Your session has expired. Please sign in again.");
+      setError(getDictionary(getStoredLanguage()).common.errors.sessionExpired);
     };
 
     window.addEventListener(AUTH_UNAUTHORIZED_EVENT, syncUnauthenticatedBackend);
@@ -147,6 +154,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUserRole(storedRole);
             setUserId(storedUserId);
             setUserName(storedUserName);
+            try {
+              setUserNameAr(localStorage.getItem(AUTH_USER_NAME_AR_KEY) || null);
+            } catch {
+              setUserNameAr(null);
+            }
             setIsAuthenticated(true);
             setIsTokenVerified(false);
             setMode("backend");
@@ -158,6 +170,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUserRole(null);
             setUserId(null);
             setUserName(null);
+            setUserNameAr(null);
             setIsAuthenticated(false);
             setIsTokenVerified(false);
             setMode("backend");
@@ -183,6 +196,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               setUserRole(demo.role);
               setUserId(demo.userId);
               setUserName(demo.name || null);
+              setUserNameAr(demo.nameAr || null);
               setIsAuthenticated(true);
               setIsTokenVerified(true);
               setMode("demo");
@@ -220,6 +234,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setUserRole(preview.role);
                 setUserId(preview.userId);
                 setUserName(preview.name || null);
+                setUserNameAr(preview.nameAr || null);
                 setIsAuthenticated(false);
                 setIsTokenVerified(false);
                 setMode("demo");
@@ -244,6 +259,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUserRole(null);
         setUserId(null);
         setUserName(null);
+        setUserNameAr(null);
         setIsAuthenticated(false);
         setIsTokenVerified(false);
         setMode("backend");
@@ -314,6 +330,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       role: targetAccount.role,
       userId: targetAccount.id,
       name: targetAccount.fullName,
+      nameAr: targetAccount.fullNameAr,
       enteredAt: new Date().toISOString(),
     };
 
@@ -326,6 +343,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     setUserId(targetAccount.id);
     setUserName(targetAccount.fullName || null);
+    setUserNameAr(targetAccount.fullNameAr || null);
     setUserRole(targetAccount.role as UserRole);
     setIsAuthenticated(false);
     setIsTokenVerified(false);
@@ -359,6 +377,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       role: demoRole,
       userId: demoUserId,
       name: targetAccount.fullName,
+      nameAr: targetAccount.fullNameAr,
       enteredAt: new Date().toISOString(),
     };
     try {
@@ -370,6 +389,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     setUserId(demoUserId);
     setUserName(targetAccount.fullName || null);
+    setUserNameAr(targetAccount.fullNameAr || null);
     setUserRole(demoRole as UserRole);
     setIsAuthenticated(true);
     setIsTokenVerified(true);
@@ -398,6 +418,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setToken(null);
       setUserId(null);
       setUserName(null);
+      setUserNameAr(null);
       setUserRole(null);
       setIsAuthenticated(false);
       setIsTokenVerified(false);
@@ -440,10 +461,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             response.user?.nameAr ||
             response.user?.userName ||
             null;
+          const resolvedNameAr = response.user?.nameAr || null;
           if (resolvedName) {
             setUserName(resolvedName);
             try {
               localStorage.setItem(AUTH_USER_NAME_KEY, resolvedName);
+            } catch {}
+          }
+          if (resolvedNameAr) {
+            setUserNameAr(resolvedNameAr);
+            try {
+              localStorage.setItem(AUTH_USER_NAME_AR_KEY, resolvedNameAr);
+            } catch {}
+          } else {
+            setUserNameAr(null);
+            try {
+              localStorage.removeItem(AUTH_USER_NAME_AR_KEY);
             } catch {}
           }
 
@@ -451,7 +484,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return { success: true, role: confirmedRole || undefined };
         }
 
-        const errorMessage = response.error || "Authentication failed.";
+        const errorMessage =
+          response.error || getDictionary(getStoredLanguage()).common.errors.authenticationFailed;
         setError(errorMessage);
         setStatus("auth-error");
         setIsLoading(false);
@@ -476,9 +510,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setStoredAppMode("backend");
     purgeAllDemoSessionData();
     purgeUserSpecificCaches();
+    try {
+      localStorage.removeItem(AUTH_USER_NAME_AR_KEY);
+    } catch {}
     setToken(null);
     setUserId(null);
     setUserName(null);
+    setUserNameAr(null);
     setUserRole(null);
     setIsAuthenticated(false);
     setIsTokenVerified(false);
@@ -497,6 +535,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       token,
       userId,
       userName,
+      userNameAr,
       userRole,
       isAuthenticated,
       isTokenVerified,
@@ -520,6 +559,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       token,
       userId,
       userName,
+      userNameAr,
       userRole,
       isAuthenticated,
       isTokenVerified,

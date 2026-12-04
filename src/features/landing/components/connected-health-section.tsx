@@ -3,8 +3,12 @@
 import React from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function ConnectedHealthSection() {
+  const { dict } = useLanguage();
+  const t = dict.landing.connectedHealth;
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 30 }}
@@ -20,11 +24,10 @@ export function ConnectedHealthSection() {
         {/* Header split row matching Figma 665:3616 / 794:8491 */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-12 sm:pb-16">
           <h2 className="font-sans font-semibold text-[36px] sm:text-[44px] lg:text-[50px] leading-[1.2] text-[#2b2b2b] dark:text-[#fbfeff] tracking-tight max-w-[500px]">
-            Your Health, Smarter and More Connected.
+            {t.heading}
           </h2>
           <p className="font-normal text-[16px] leading-[1.7] text-[#5c6063] dark:text-[#bacfd7] max-w-[340px]">
-            PulseID brings your medical records, AI-powered insights, and secure healthcare
-            sharing together in one connected experience.
+            {t.subheading}
           </p>
         </div>
 
@@ -38,7 +41,7 @@ export function ConnectedHealthSection() {
             <div>
               {/* Overlapping circular avatars */}
               <div className="flex items-center">
-                <div className="size-[44px] rounded-full border-2 border-white dark:border-[#3f4042] overflow-hidden relative -mr-4 shadow-sm z-30">
+                <div className="size-[44px] rounded-full border-2 border-white dark:border-[#3f4042] overflow-hidden relative -me-4 shadow-sm z-30">
                   <Image
                     src="/assets/landing-new/ce58838abd5e6e7c9cf640c3837ba06f522ca84a.png"
                     alt=""
@@ -47,7 +50,7 @@ export function ConnectedHealthSection() {
                     className="object-cover"
                   />
                 </div>
-                <div className="size-[44px] rounded-full border-2 border-white dark:border-[#3f4042] overflow-hidden relative -mr-4 shadow-sm z-20">
+                <div className="size-[44px] rounded-full border-2 border-white dark:border-[#3f4042] overflow-hidden relative -me-4 shadow-sm z-20">
                   <Image
                     src="/assets/landing-new/df808745d4eeae509bbfb902288411fb819999c2.png"
                     alt=""
@@ -68,21 +71,21 @@ export function ConnectedHealthSection() {
               </div>
 
               <h3 className="mt-6 font-sans font-bold text-[24px] text-[#2b2b2b] dark:text-[#fbfeff] leading-[1.4] tracking-[-0.5px]">
-                Your Complete Medical Story
+                {t.card1Title}
               </h3>
             </div>
 
             {/* Dark Pills at Bottom */}
             <div className="mt-8 flex flex-col gap-3">
               <div className="w-full bg-[#2b2b2b] text-white text-center py-2.5 px-4 rounded-full text-[14px] font-normal shadow-sm">
-                AI Medical Analysis
+                {t.pillAnalysis}
               </div>
               <div className="flex items-center gap-2">
                 <div className="flex-1 bg-[#2b2b2b] text-white text-center py-2.5 px-2 rounded-full text-[14px] font-normal shadow-sm">
-                  Health Insights
+                  {t.pillInsights}
                 </div>
                 <div className="flex-1 bg-[#2b2b2b] text-white text-center py-2.5 px-2 rounded-full text-[14px] font-normal shadow-sm">
-                  Smart Summaries
+                  {t.pillSummaries}
                 </div>
               </div>
             </div>
@@ -96,14 +99,16 @@ export function ConnectedHealthSection() {
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-sans font-bold text-[20px] text-[#2b2b2b] dark:text-[#fbfeff] leading-[1.3]">
-                  Understand Your Health Better
+                  {t.card2Title}
                 </h3>
-                <span className="text-[16px] text-[#5c6063] dark:text-[#fbfeff]/80 mt-1 block">Start</span>
+                <span className="text-[16px] text-[#5c6063] dark:text-[#fbfeff]/80 mt-1 block">
+                  {t.card2Start}
+                </span>
               </div>
               <div className="size-[40px] rounded-full bg-white dark:bg-[#989696] shadow-sm flex items-center justify-center shrink-0">
                 <Image
                   src="/assets/landing-new/996aa8959f53dc00f30df19c632e98a00183a8dd.svg"
-                  alt="AI Bot"
+                  alt={t.card2BotAlt}
                   width={22}
                   height={19}
                   className="size-[20px]"
@@ -114,7 +119,7 @@ export function ConnectedHealthSection() {
             <div className="w-full h-[168px] relative flex items-center justify-center mt-6">
               <Image
                 src="/assets/landing-new/f843ee00b3420c1956b78f0f78abd5ab640054f1.svg"
-                alt="Waveform telemetry"
+                alt={t.card2WaveformAlt}
                 width={274}
                 height={168}
                 className="max-h-full object-contain"
@@ -133,7 +138,7 @@ export function ConnectedHealthSection() {
               <div className="absolute size-[460px] rounded-full border-2 border-white/20 dark:border-[#01091e]/20" />
             </div>
 
-            <div className="absolute top-6 left-1/4 size-[40px] rounded-full overflow-hidden border border-white/40 shadow-md">
+            <div className="absolute top-6 start-1/4 size-[40px] rounded-full overflow-hidden border border-white/40 shadow-md">
               <Image
                 src="/assets/landing-new/d00c0eda9b2f2a34c0f9d864d6f6562ea70ac39a.png"
                 alt=""
@@ -142,7 +147,7 @@ export function ConnectedHealthSection() {
                 className="object-cover"
               />
             </div>
-            <div className="absolute bottom-10 left-6 size-[40px] rounded-full overflow-hidden border border-white/40 shadow-md">
+            <div className="absolute bottom-10 start-6 size-[40px] rounded-full overflow-hidden border border-white/40 shadow-md">
               <Image
                 src="/assets/landing-new/56d7248471ab72b364b36ca971b65b23ebcbf18b.png"
                 alt=""
@@ -151,7 +156,7 @@ export function ConnectedHealthSection() {
                 className="object-cover"
               />
             </div>
-            <div className="absolute top-14 right-8 size-[40px] rounded-full overflow-hidden border border-white/40 shadow-md">
+            <div className="absolute top-14 end-8 size-[40px] rounded-full overflow-hidden border border-white/40 shadow-md">
               <Image
                 src="/assets/landing-new/3db93ad52d8c9e72d6a0cee2a8172f8f0f1679a9.png"
                 alt=""
@@ -160,7 +165,7 @@ export function ConnectedHealthSection() {
                 className="object-cover"
               />
             </div>
-            <div className="absolute bottom-8 right-12 size-[40px] rounded-full overflow-hidden border border-white/40 shadow-md">
+            <div className="absolute bottom-8 end-12 size-[40px] rounded-full overflow-hidden border border-white/40 shadow-md">
               <Image
                 src="/assets/landing-new/fc2397e2b08f4f42f1bed9e47f0c3090d80a075b.png"
                 alt=""
@@ -172,7 +177,7 @@ export function ConnectedHealthSection() {
 
             <div className="relative z-10 max-w-[200px]">
               <h3 className="font-sans font-bold text-[22px] leading-[1.3] text-[#01091e] dark:text-[#fbfeff]">
-                Connect Your Healthcare Team
+                {t.card3Title}
               </h3>
             </div>
           </div>

@@ -7,6 +7,12 @@ import { DoctorNavbar, DoctorFooter } from "@/features/doctor";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DashboardService, RequestsService } from "@/lib/api";
 import { DemoService } from "@/lib/demo/demo-service";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDateTime } from "@/lib/i18n/formatters";
+import {
+  getDoctorCopy,
+  type DoctorCopyKey,
+} from "@/lib/i18n/dictionaries/doctor";
 
 const imgPatientPhoto = "/assets/doctor/access-requests/imgPatientPhoto.png";
 const imgPatientAvatar = "/assets/doctor/access-requests/imgPatientAvatar.png";
@@ -60,7 +66,7 @@ const DEFAULT_REQUESTS: AccessRequestData[] = [
     statusTextColor: "text-[#996800] dark:text-amber-300",
     permission: "View",
     categories: "Cardiology and Vital Signs",
-    requestedDate: "Nov 3, 2026 • 11:00 AM",
+    requestedDate: "2026-11-03T11:00:00",
     clockIcon: imgClock3,
     decisionNote: "Awaiting patient approval.",
     reason: "Review cardiology trajectory and monitor telemetry vital signs post-infarction.",
@@ -81,7 +87,7 @@ const DEFAULT_REQUESTS: AccessRequestData[] = [
     statusTextColor: "text-[#047857] dark:text-emerald-300",
     permission: "View",
     categories: "Lab Results only",
-    requestedDate: "Nov 2, 2026 • 10:45 AM",
+    requestedDate: "2026-11-02T10:45:00",
     clockIcon: imgClock3,
     decisionNote: "Patient approved access to authorized records only.",
     reason: "Routine outpatient clinical laboratory review and endocrine follow-up.",
@@ -102,7 +108,7 @@ const DEFAULT_REQUESTS: AccessRequestData[] = [
     statusTextColor: "text-[#ef4444] dark:text-rose-300",
     permission: "Edit",
     categories: "Clinical Notes",
-    requestedDate: "Nov 1, 2026 • 08:20 AM",
+    requestedDate: "2026-11-01T08:20:00",
     clockIcon: imgClock4,
     decisionNote: "Patient rejected this request. No record access is available.",
     reason: "Review clinical consult notes prior to surgical admission.",
@@ -111,7 +117,11 @@ const DEFAULT_REQUESTS: AccessRequestData[] = [
 
 function AccessRequestsContent() {
   const { isDemo, userId, userName } = useAuth();
+  const { language, dict } = useLanguage();
+  const t = (key: DoctorCopyKey) => getDoctorCopy(dict.doctor, key);
   const detailsPanelRef = useRef<HTMLDivElement>(null);
+  const formatRequestDate = (value: string) =>
+    formatDateTime(value, language);
 
   // Active doctor
   const activeAccount = isDemo && typeof window !== "undefined" ? DemoService.getActiveAccount() : null;
@@ -152,7 +162,7 @@ function AccessRequestsContent() {
     reason: "Review recent laboratory findings and medication history before the diabetes follow-up consultation.",
     categories: "Lab Results, Prescription History",
     permission: "View",
-    submitted: "Nov 5, 2026 • 09:15 AM",
+    submitted: "2026-11-05T09:15:00",
     statusText: "Pending patient approval",
     statusBg: "bg-[#fff7e6] dark:bg-amber-950/60",
     statusTextColor: "text-[#996800] dark:text-amber-300",
@@ -222,7 +232,7 @@ function AccessRequestsContent() {
                 : "text-[#996800] dark:text-amber-300",
             permission: "View",
             categories: r.note || "Medical Records",
-            requestedDate: r.date ? String(r.date).slice(0, 10) : "Recent",
+            requestedDate: r.date ? String(r.date) : "Recent",
             clockIcon: imgClock,
             decisionNote: r.note || `Status: ${st}`,
             reason: r.note || "Clinical access request",
@@ -241,7 +251,7 @@ function AccessRequestsContent() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDemo, userId]);
+  }, [isDemo, language, userId]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -308,11 +318,7 @@ function AccessRequestsContent() {
       statusTextColor: "text-[#996800] dark:text-amber-300",
       permission: selectedPermission,
       categories: activeCats.join(" and "),
-      requestedDate: new Date().toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }),
+      requestedDate: new Date().toISOString(),
       clockIcon: imgClock3,
       decisionNote: "Awaiting patient approval.",
       reason: reasonText.trim(),
@@ -390,7 +396,7 @@ function AccessRequestsContent() {
 
       {/* Floating Notification Toast */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#02307d] text-white px-5 py-3 rounded-2xl shadow-2xl border border-sky-400/30 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
+        <div className="fixed bottom-6 end-6 z-50 bg-[#02307d] text-white px-5 py-3 rounded-2xl shadow-2xl border border-sky-400/30 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
           <p className="text-xs sm:text-sm font-medium">{toastMessage}</p>
         </div>
       )}
@@ -413,26 +419,26 @@ function AccessRequestsContent() {
                 className="[word-break:break-word] font-['Inter'] font-normal leading-[normal] not-italic relative shrink-0 text-[13px] text-[#078bde] dark:text-[#34d8e1] hover:underline whitespace-nowrap"
                 data-node-id="353:10491"
               >
-                Home
+                {t("Home")}
               </Link>
               <div className="relative shrink-0 size-[12px]" data-node-id="353:10492" data-name="chevron-right">
                 <Image alt="" className="absolute block inset-0 max-w-none size-full" src={imgChevronRight} width={12} height={12} />
               </div>
               <p className="[word-break:break-word] font-['Inter'] font-normal leading-[normal] not-italic relative shrink-0 text-[#64748b] dark:text-[#bacfd7] text-[13px] whitespace-nowrap" data-node-id="353:10494">
-                Access Requests
+                {t("Access Requests")}
               </p>
             </div>
 
             {/* Page title matching Figma Node 353:10495 */}
             <div className="[word-break:break-word] content-stretch flex flex-col gap-[8px] items-start not-italic overflow-clip relative shrink-0 w-full" data-node-id="353:10495" data-name="Page title">
               <p className="font-['Inter'] font-normal leading-[1.5] relative shrink-0 text-[#64748b] dark:text-[#bacfd7] text-[13px] w-full" data-node-id="353:10496">
-                Welcome back, {doctorDisplayName}
+                {t("Welcome back,")} {doctorDisplayName}
               </p>
               <h1 className="font-['Inter'] font-bold leading-[1.25] relative shrink-0 text-[36px] text-[#02307d] dark:text-[#7cc1f3] tracking-[-0.4px] w-full" data-node-id="353:10497">
-                Access Requests
+                {t("Access Requests")}
               </h1>
               <p className="font-['Inter'] font-normal leading-[1.5] relative shrink-0 text-[16px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="353:10498">
-                Send medical record access requests to patients and track their response status.
+                {t("Send medical record access requests to patients and track their response status.")}
               </p>
             </div>
 
@@ -450,11 +456,11 @@ function AccessRequestsContent() {
                     <Image alt="" className="absolute block inset-0 max-w-none size-full" src={imgIcon} width={22} height={22} />
                   </div>
                   <p className="[word-break:break-word] flex-[1_0_0] font-['Inter'] font-semibold leading-[1.4] min-w-px not-italic relative text-[15px] text-[#02307d] dark:text-[#7cc1f3]" data-node-id="353:10503">
-                    Find Patient
+                    {t("Find Patient")}
                   </p>
                 </div>
                 <p className="[word-break:break-word] font-['Inter'] font-normal leading-[1.5] not-italic relative shrink-0 text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full" data-node-id="353:10504">
-                  Secure patient lookup
+                  {t("Secure patient lookup")}
                 </p>
               </Link>
 
@@ -470,7 +476,7 @@ function AccessRequestsContent() {
                     <Image alt="" className="absolute block inset-0 max-w-none size-full" src={imgIcon1} width={22} height={22} />
                   </div>
                   <p className="[word-break:break-word] flex-[1_0_0] font-['Inter'] font-semibold leading-[1.4] min-w-px not-italic relative text-[15px] text-[#078bde] dark:text-[#34d8e1]" data-node-id="353:10508">
-                    Access Requests
+                    {t("Access Requests")}
                   </p>
                 </div>
                 <p className="[word-break:break-word] font-['Inter'] font-normal leading-[1.5] not-italic relative shrink-0 text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full" data-node-id="353:10509">
@@ -636,7 +642,7 @@ function AccessRequestsContent() {
                         <p className={`[word-break:break-word] font-['Inter'] font-semibold leading-[normal] not-italic relative shrink-0 text-[14px] ${
                           selectedPermission === "Edit" ? "text-white" : "text-[#02307d] dark:text-[#7cc1f3]"
                         } whitespace-nowrap`} data-node-id="353:10553">
-                          Edit
+                          {t("Edit")}
                         </p>
                       </button>
                     </div>
@@ -660,7 +666,7 @@ function AccessRequestsContent() {
                             selectedCategories["Lab Results"]
                               ? "bg-[#078bde] border-[#078bde] text-white"
                               : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3]"
-                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-left`}
+                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-start`}
                           data-node-id="353:10559"
                           data-name="Lab Results"
                         >
@@ -692,7 +698,7 @@ function AccessRequestsContent() {
                             selectedCategories["Prescription History"]
                               ? "bg-[#078bde] border-[#078bde] text-white"
                               : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3]"
-                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-left`}
+                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-start`}
                           data-node-id="353:10564"
                           data-name="Prescription History"
                         >
@@ -728,7 +734,7 @@ function AccessRequestsContent() {
                             selectedCategories["Clinical Notes"]
                               ? "bg-[#078bde] border-[#078bde] text-white"
                               : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3]"
-                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-left`}
+                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-start`}
                           data-node-id="353:10570"
                           data-name="Clinical Notes"
                         >
@@ -760,7 +766,7 @@ function AccessRequestsContent() {
                             selectedCategories["Radiology"]
                               ? "bg-[#078bde] border-[#078bde] text-white"
                               : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3]"
-                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-left`}
+                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-start`}
                           data-node-id="353:10573"
                           data-name="Radiology"
                         >
@@ -796,7 +802,7 @@ function AccessRequestsContent() {
                             selectedCategories["Cardiology"]
                               ? "bg-[#078bde] border-[#078bde] text-white"
                               : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3]"
-                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-left`}
+                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer text-start w-full sm:w-auto`}
                           data-node-id="353:10577"
                           data-name="Cardiology"
                         >
@@ -828,7 +834,7 @@ function AccessRequestsContent() {
                             selectedCategories["Vital Signs"]
                               ? "bg-[#078bde] border-[#078bde] text-white"
                               : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3]"
-                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-left`}
+                          } border border-solid content-stretch flex flex-[1_0_0] gap-[10px] items-center min-w-px overflow-clip p-[12px] relative rounded-[10px] cursor-pointer transition-colors w-full sm:w-auto text-start`}
                           data-node-id="353:10580"
                           data-name="Vital Signs"
                         >
@@ -1053,7 +1059,7 @@ function AccessRequestsContent() {
                         <Image alt="" className="absolute block inset-0 max-w-none size-full" src={req.clockIcon} width={14} height={14} />
                       </div>
                       <p className="[word-break:break-word] flex-[1_0_0] font-['Inter'] font-normal leading-[1.5] min-w-px not-italic relative text-[#64748b] dark:text-[#bacfd7] text-[12px]" data-node-id="353:10630">
-                        Requested: {req.requestedDate}
+                        Requested: {formatRequestDate(req.requestedDate)}
                       </p>
                     </div>
                   </div>
@@ -1217,7 +1223,7 @@ function AccessRequestsContent() {
                           Submitted
                         </p>
                         <p className="font-['Inter'] font-normal leading-[1.5] min-w-full relative shrink-0 text-[14px] text-[#02307d] dark:text-[#7cc1f3] w-[min-content]" data-node-id="353:10718">
-                          {inspectedRequest.submitted}
+                          {formatRequestDate(inspectedRequest.submitted)}
                         </p>
                       </div>
                     </div>

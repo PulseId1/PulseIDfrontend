@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface AuthCardShellProps {
   children: React.ReactNode;
@@ -13,9 +14,10 @@ interface AuthCardShellProps {
 export function AuthCardShell({
   children,
   heroImage = "/assets/auth/auth-visual-branding.png",
-  heroAlt = "PulseID Healthcare Authentication",
+  heroAlt,
   isTall = false,
 }: AuthCardShellProps) {
+  const { dict } = useLanguage();
   return (
     <div className="w-full flex items-center justify-center min-w-0">
       <div
@@ -27,7 +29,7 @@ export function AuthCardShell({
         <div className="hidden lg:block w-[549px] shrink-0 relative overflow-hidden bg-[#078BDE]/10">
           <Image
             src={heroImage}
-            alt={heroAlt}
+            alt={heroAlt ?? dict.auth.imageAlt}
             fill
             priority
             unoptimized

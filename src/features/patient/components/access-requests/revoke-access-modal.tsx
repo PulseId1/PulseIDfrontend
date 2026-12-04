@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { AccessRequestItem } from "@/lib/api/types";
 import { ShieldOff, X, Eye, Check, AlertTriangle } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, interpolate } from "@/lib/i18n/formatters";
 
 interface RevokeAccessModalProps {
   readonly request: AccessRequestItem | null;
@@ -25,6 +27,8 @@ export function RevokeAccessModal({
   onConfirm,
 }: RevokeAccessModalProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const { language, dict } = useLanguage();
+  const messages = dict.patient.messages;
 
   if (!isOpen || !request) return null;
 
@@ -46,7 +50,7 @@ export function RevokeAccessModal({
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
     >
       <div
-        className="relative w-full max-w-[600px] bg-white dark:bg-[#3f4042] rounded-[16px] p-[24px] sm:p-[32px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] border border-[#D8DFEB] dark:border-[#292b2f] text-left flex flex-col gap-[24px] animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-[600px] bg-white dark:bg-[#3f4042] rounded-[16px] p-[24px] sm:p-[32px] shadow-[0px_3px_10px_0px_rgba(2,48,125,0.04)] border border-[#D8DFEB] dark:border-[#292b2f] text-start flex flex-col gap-[24px] animate-in fade-in zoom-in-95 duration-200"
         data-node-id="583:5457"
         data-name="Revoke access confirmation"
       >
@@ -61,17 +65,17 @@ export function RevokeAccessModal({
               onClick={onClose}
               className="size-[28px] rounded-md flex items-center justify-center text-[#667085] dark:text-[#8b8b8b] hover:text-[#01091E] dark:hover:text-[#fbfeff] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="583:5463"
-              aria-label="Close dialog"
+              aria-label={messages["Close dialog"]}
             >
               <X className="size-[20px]" />
             </button>
           </div>
           <div className="flex flex-col gap-[8px] items-start w-full" data-node-id="583:5465" data-name="Dialog introduction">
             <h3 className="font-heading font-bold text-[24px] sm:text-[26px] leading-[1.25] text-[#01091E] dark:text-[#fbfeff] w-full" data-node-id="583:5466">
-              Revoke {doctorShortName}&apos;s access?
+              {interpolate(messages["Revoke {doctor}'s access?"], { doctor: doctorShortName })}
             </h3>
             <p className="font-sans font-normal text-[14px] leading-[1.5] text-[#41474F] dark:text-[#bacfd7] w-full" data-node-id="583:5467">
-              End this doctor&apos;s permission to view your shared health information.
+              {messages["End this doctor's permission to view your shared health information."]}
             </p>
           </div>
         </div>
@@ -112,45 +116,49 @@ export function RevokeAccessModal({
             <div className="bg-[#EFF8FE] dark:bg-[#078bde]/15 flex gap-[5px] items-center px-[9px] py-[5px] rounded-[4px]" data-node-id="583:5476" data-name="Permission">
               <Eye className="size-[14px] text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5477" />
               <p className="font-sans font-semibold text-[12px] text-[#02307D] dark:text-[#7cc1f3] whitespace-nowrap leading-normal" data-node-id="583:5479">
-                {request.permissionLevel || "View permission"}
+                {request.permissionLevel === "Edit permission"
+                  ? messages["Edit permission"]
+                  : request.permissionLevel === "View permission"
+                    ? messages["View permission"]
+                    : request.permissionLevel || messages["View permission"]}
               </p>
             </div>
             <div className="bg-[#EAF7EF] dark:bg-emerald-950/60 flex gap-[5px] items-center px-[10px] py-[5px] rounded-[100px]" data-node-id="583:5480" data-name="Request status">
               <Check className="size-[13px] text-[#16734E] dark:text-emerald-300" data-node-id="583:5481" />
               <p className="font-sans font-semibold text-[12px] text-[#16734E] dark:text-emerald-300 whitespace-nowrap leading-normal" data-node-id="583:5483">
-                Active
+                {messages.Active}
               </p>
             </div>
           </div>
           <p className="font-sans font-normal text-[12px] leading-[1.5] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5484">
-            {request.requestId} · Approved {request.requestedDate || "Active"} · Patient: {patientName}
+            {request.requestId} · {messages.Approved} {request.requestedDate ? formatDate(request.requestedDate, language) : messages.Active} · {messages.Patient}: {patientName === "Authenticated Patient" ? messages["Authenticated Patient"] : patientName}
           </p>
         </div>
 
         {/* Active Sharing Scope (Figma Node 583:5485) */}
         <div className="flex flex-col gap-[8px] items-start leading-[1.5] w-full" data-node-id="583:5485" data-name="Active sharing scope">
           <p className="font-heading font-bold text-[14px] text-[#01091E] dark:text-[#fbfeff] w-full" data-node-id="583:5486">
-            Active sharing scope
+            {messages["Active sharing scope"]}
           </p>
           <p className="font-sans font-normal text-[12px] text-[#667085] dark:text-[#bacfd7] w-full" data-node-id="583:5487">
-            Access will end for all 4 currently shared categories:
+            {interpolate(messages["Access will end for all {count} currently shared categories:"], { count: request.permissions.length })}
           </p>
           <div className="flex flex-wrap items-center gap-[6px] w-full" data-node-id="583:5488">
             <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5489">
-              Medical History
+              {messages["Medical History"]}
             </span>
             <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5491">
-              Lab Tests
+              {messages["Lab Tests"]}
             </span>
             <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5493">
-              Prescriptions
+              {messages.Prescriptions}
             </span>
             <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5495">
-              Diagnoses
+              {messages.Diagnoses}
             </span>
           </div>
           <p className="font-sans font-normal text-[12px] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5497">
-            Reason: {request.reasonForAccess || "Monitor glucose levels and review your current treatment plan."}
+            {messages["Reason:"]} {request.reasonForAccess || "Monitor glucose levels and review your current treatment plan."}
           </p>
         </div>
 
@@ -159,16 +167,16 @@ export function RevokeAccessModal({
           <AlertTriangle className="size-[20px] text-[#B93838] dark:text-rose-400 shrink-0 mt-0.5" data-node-id="583:5499" />
           <div className="flex flex-1 flex-col gap-[4px] items-start leading-[1.5]" data-node-id="583:5501" data-name="Notice content">
             <p className="font-sans font-semibold text-[13px] text-[#B93838] dark:text-rose-300 w-full" data-node-id="583:5502">
-              Access stops immediately
+              {messages["Access stops immediately"]}
             </p>
             <p className="font-sans font-normal text-[12px] text-[#41474F] dark:text-rose-200/90 w-full" data-node-id="583:5503">
-              {doctorShortName} will no longer be able to open these records through Pulse ID. The request will be marked Revoked in your history, and she will be notified.
+              {interpolate(messages["{doctor} will no longer be able to open these records through Pulse ID. The request will be marked Revoked in your history, and the doctor will be notified."], { doctor: doctorShortName })}
             </p>
           </div>
         </div>
 
         <p className="font-sans font-normal text-[13px] leading-[1.5] text-[#01091E] dark:text-[#bacfd7] w-full" data-node-id="583:5504">
-          Revoking access does not remove copies already downloaded or information already used in your care. New access will require a new request and your approval.
+          {messages["Revoking access does not remove copies already downloaded or information already used in your care. New access will require a new request and your approval."]}
         </p>
 
         {/* Confirmation Actions (Figma Node 583:5505) */}
@@ -180,7 +188,7 @@ export function RevokeAccessModal({
             data-node-id="583:5506"
             data-name="Action"
           >
-            Cancel
+            {messages.Cancel}
           </button>
           <button
             type="button"
@@ -190,7 +198,7 @@ export function RevokeAccessModal({
             data-name="Action"
           >
             <ShieldOff className="size-[16px]" data-node-id="583:5509" />
-            <span>Revoke Access</span>
+            <span>{messages["Revoke Access"]}</span>
           </button>
         </div>
       </div>

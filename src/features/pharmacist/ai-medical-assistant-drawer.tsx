@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { X, Send, Sparkles, ShieldCheck, ChevronDown, ChevronUp, Bot } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface AiMedicalAssistantDrawerProps {
   isOpen: boolean;
@@ -18,8 +19,11 @@ export function AiMedicalAssistantDrawer({
   patientId,
 }: AiMedicalAssistantDrawerProps) {
   const { isDemo } = useAuth();
-  const resolvedPatientName = patientName || (isDemo ? "Ahmed Hassan" : "Selected Patient");
-  const resolvedPatientId = patientId || (isDemo ? "PT-10482" : "Live");
+  const { dict, dir, isRtl } = useLanguage();
+  const t = dict.pharmacist.dispense;
+  const common = dict.common;
+  const resolvedPatientName = patientName || (isDemo ? "Ahmed Hassan" : t.selectedPatient);
+  const resolvedPatientId = patientId || (isDemo ? "PT-10482" : t.livePatientId);
   const [query, setQuery] = useState("");
   const [showSources, setShowSources] = useState(false);
 
@@ -48,7 +52,7 @@ export function AiMedicalAssistantDrawer({
       : [
           {
             role: "assistant",
-            text: `Live RAG assistant is disabled in backend mode for ${resolvedPatientName} (${resolvedPatientId}) until a backend clinical AI endpoint is connected.`,
+            text: t.liveAssistantDisabled.replace("{patient}", resolvedPatientName).replace("{id}", resolvedPatientId),
           },
         ]
   );
@@ -63,7 +67,7 @@ export function AiMedicalAssistantDrawer({
         : [
             {
               role: "assistant",
-              text: `Live RAG assistant is disabled in backend mode for ${resolvedPatientName} (${resolvedPatientId}) until a backend clinical AI endpoint is connected.`,
+              text: t.liveAssistantDisabled.replace("{patient}", resolvedPatientName).replace("{id}", resolvedPatientId),
             },
           ]
     );
@@ -72,10 +76,10 @@ export function AiMedicalAssistantDrawer({
 
   const suggestedQuestions = isDemo
     ? [
-        "Does this medication conflict with the patient’s current medications?",
-        "Does the patient have any relevant drug allergies?",
-        "Summarize the patient’s medication history.",
-        "Are there any potential safety concerns?",
+        t.questionInteractions,
+        t.questionAllergies,
+        t.questionHistory,
+        t.questionSafety,
       ]
     : [];
 
@@ -94,7 +98,7 @@ export function AiMedicalAssistantDrawer({
         ...prev,
         {
           role: "assistant",
-          text: `Automated AI safety checks are not connected to a live clinical LLM service for ${resolvedPatientName}. Review the patient's verified backend prescriptions directly.`,
+          text: t.liveSafetyUnavailable.replace("{patient}", resolvedPatientName),
         },
       ]);
       return;
@@ -129,11 +133,12 @@ export function AiMedicalAssistantDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex justify-end bg-black/40 backdrop-blur-xs animate-in fade-in duration-200"
+      dir={dir}
+      className={`fixed inset-0 z-[100] flex ${isRtl ? "justify-start" : "justify-end"} bg-black/40 backdrop-blur-xs animate-in fade-in duration-200`}
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[440px] h-full bg-[#FBFEFF] dark:bg-[#2b2b2b] border-l border-[#DDE7FF] dark:border-[#292b2f] shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-300"
+        className={`relative w-full max-w-[440px] h-full bg-[#FBFEFF] dark:bg-[#2b2b2b] ${isRtl ? "border-r animate-in slide-in-from-left" : "border-l animate-in slide-in-from-right"} border-[#DDE7FF] dark:border-[#292b2f] shadow-2xl flex flex-col overflow-hidden duration-300`}
         onClick={(e) => e.stopPropagation()}
         data-node-id="652:2579"
       >
@@ -145,24 +150,24 @@ export function AiMedicalAssistantDrawer({
                 <Bot className="w-5 h-5" />
               </div>
               <h2 className="text-[18px] font-semibold text-[#07377F] dark:text-[#7cc1f3] leading-[26px]">
-                AI Medical Assistant
+                {t.assistantTitle}
               </h2>
             </div>
             <p className="text-[12px] font-semibold text-[#008FE5] leading-[20px] flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>RAG • Authorized patient records only</span>
+              <span>{t.assistantBadge}</span>
             </p>
             <p className="text-[11px] font-normal text-[#727272] dark:text-[#8b8b8b] leading-[16px] mt-1">
               {isDemo
-                ? "AI-generated content is not a verified medical record. Responses below are illustrative prototype responses."
-                : "AI clinical assistant is currently inactive in live backend mode."}
+                ? t.aiDemoNotice
+                : t.aiInactiveNotice}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#2b2b2b] hover:bg-slate-200 dark:hover:bg-[#3f4042] text-slate-500 dark:text-[#8b8b8b] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-            aria-label="Close Assistant"
+            aria-label={common.actions.close}
           >
             <X className="w-4 h-4" />
           </button>
@@ -185,7 +190,7 @@ export function AiMedicalAssistantDrawer({
                 <div className="w-full bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] rounded-xl p-4 shadow-xs text-left">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#008FE5] uppercase tracking-wider mb-2">
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>AI-Generated Review</span>
+                    <span>{t.aiReview}</span>
                   </div>
                   <div className="text-[13px] text-[#41474F] dark:text-[#bacfd7] leading-[22px] whitespace-pre-line font-sans">
                     {msg.text}
@@ -198,7 +203,7 @@ export function AiMedicalAssistantDrawer({
                         onClick={() => setShowSources(!showSources)}
                         className="text-[12px] font-semibold text-[#07377F] dark:text-[#7cc1f3] hover:text-[#008FE5] flex items-center gap-1 cursor-pointer transition-colors"
                       >
-                        <span>[1–4] View authorized record sources</span>
+                        <span>{t.authorizedSources}</span>
                         {showSources ? (
                           <ChevronUp className="w-3.5 h-3.5" />
                         ) : (
@@ -223,7 +228,7 @@ export function AiMedicalAssistantDrawer({
           {/* Suggested Questions Section */}
           <div className="pt-2">
             <p className="text-[13px] font-semibold text-[#07377F] dark:text-[#7cc1f3] mb-2.5">
-              Suggested questions
+              {t.suggestedQuestions}
             </p>
             <div className="space-y-2">
               {suggestedQuestions.map((q, idx) => (
@@ -255,7 +260,7 @@ export function AiMedicalAssistantDrawer({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Ask about authorized medication records…"
+                placeholder={t.assistantPlaceholder}
                 className="w-full px-3.5 py-2.5 rounded-lg border border-[#DDE7FF] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[13px] text-slate-800 dark:text-[#fbfeff] placeholder-[#727272] focus:outline-hidden focus:border-[#008FE5] focus:ring-1 focus:ring-[#008FE5] transition-all"
                 data-name="@aiInput"
               />
@@ -267,12 +272,12 @@ export function AiMedicalAssistantDrawer({
               data-name="@aiSend"
             >
               <Send className="w-4 h-4" />
-              <span>Send question</span>
+              <span>{t.sendQuestion}</span>
             </button>
           </form>
 
           <p className="text-[11px] text-[#727272] dark:text-[#8b8b8b] text-center leading-[16px]">
-            Supports professional judgment; does not replace clinical evaluation. Unshared records are never retrieved.
+            {t.assistantDisclaimer}
           </p>
         </div>
       </div>

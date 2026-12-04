@@ -6,11 +6,14 @@ import { AccessRequestItem } from "@/lib/api/types";
 import { PatientService } from "@/lib/api/patient-service";
 import { RequestsService } from "@/lib/api/requests-service";
 import { DemoService } from "@/lib/demo/demo-service";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, interpolate } from "@/lib/i18n/formatters";
 
 export type ModalType = "approve" | "reject" | "revoke" | null;
 
 export function useAccessRequests() {
   const { isDemo, userId } = useAuth();
+  const { language, dict } = useLanguage();
   const [requests, setRequests] = useState<AccessRequestItem[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<AccessRequestItem | null>(null);
   const [modalType, setModalType] = useState<ModalType>(null);
@@ -78,7 +81,7 @@ export function useAccessRequests() {
               : item.statusId === 3
               ? "rejected"
               : "pending",
-          requestedDate: item.date ? new Date(item.date).toLocaleDateString() : "Recent",
+          requestedDate: item.date ? formatDate(item.date, language) : dict.patient.messages.Recent,
           reasonForAccess: item.note || "Clinical evaluation and treatment plan",
           permissions: [
             { category: "Medical Records", details: "Requested clinical scope", recordsCount: 1 },
@@ -90,7 +93,7 @@ export function useAccessRequests() {
       } catch (err) {
         if (!cancelled) {
           setActionError(
-            err instanceof Error ? err.message : "Failed to load patient access requests."
+            err instanceof Error ? err.message : dict.patient.messages["Failed to load patient access requests."]
           );
           setRequests([]);
         }
@@ -101,7 +104,7 @@ export function useAccessRequests() {
     return () => {
       cancelled = true;
     };
-  }, [isDemo, userId]);
+  }, [dict.patient.messages, isDemo, language, userId]);
 
   const pendingList = requests.filter((r) => r.status === "pending");
   const activeList = requests.filter((r) => r.status === "approved");
@@ -127,10 +130,17 @@ export function useAccessRequests() {
         modalType === "approve" ? "approve" : "reject"
       );
       setRequests(updated);
+      const noticeStatus =
+        modalType === "approve"
+          ? dict.patient.messages.Approved
+          : modalType === "reject"
+            ? dict.patient.messages.Rejected
+            : dict.patient.messages.Revoked;
       setActionNotice(
-        `Request from ${selectedRequest.doctorName} marked as ${
-          modalType === "approve" ? "Approved" : modalType === "reject" ? "Rejected" : "Revoked"
-        }.`
+        interpolate(dict.patient.messages["Request from {doctor} marked as {status}."], {
+          doctor: selectedRequest.doctorName,
+          status: noticeStatus,
+        })
       );
       closeModal();
       setTimeout(() => setActionNotice(null), 6000);
@@ -158,7 +168,18 @@ export function useAccessRequests() {
       setRequests((prev) =>
         prev.map((r) => (r.id === selectedRequest.id ? { ...r, status: newStatus } : r))
       );
-      setActionNotice(`Request from ${selectedRequest.doctorName} marked as ${newStatus}.`);
+      const noticeStatus =
+        modalType === "approve"
+          ? dict.patient.messages.Approved
+          : modalType === "reject"
+            ? dict.patient.messages.Rejected
+            : dict.patient.messages.Revoked;
+      setActionNotice(
+        interpolate(dict.patient.messages["Request from {doctor} marked as {status}."], {
+          doctor: selectedRequest.doctorName,
+          status: noticeStatus,
+        })
+      );
       closeModal();
       setTimeout(() => setActionNotice(null), 6000);
     } catch (err) {

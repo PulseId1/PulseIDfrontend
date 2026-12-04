@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import { EmergencyContactDTO } from "@/lib/api/patient-types";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface EmergencyContactSectionProps {
   readonly emergencyContacts?: EmergencyContactDTO[] | null;
@@ -19,6 +20,7 @@ export function EmergencyContactSection({
   onEditContact,
   onDeleteContact,
 }: EmergencyContactSectionProps) {
+  const { dict } = useLanguage();
   const contacts =
     emergencyContacts && emergencyContacts.length > 0
       ? emergencyContacts
@@ -65,14 +67,14 @@ export function EmergencyContactSection({
               className="font-bold text-[20px] text-[#01091e] dark:text-[#fbfeff] font-heading whitespace-nowrap"
               data-node-id="299:6656"
             >
-              Emergency Contact
+              {dict.patient.messages["Emergency Contact"]}
             </h2>
           </div>
           <p
             className="text-[14px] text-[#41474f] dark:text-[#bacfd7] font-normal leading-[20px] font-sans"
             data-node-id="299:6657"
           >
-            Add someone we can contact on your behalf in case of an emergency.
+            {dict.patient.messages["Add someone we can contact on your behalf in case of an emergency."]}
           </p>
         </div>
 
@@ -92,7 +94,7 @@ export function EmergencyContactSection({
             className="size-[14px]"
             data-node-id="299:6659"
           />
-          <span data-node-id="299:6661">Add Emergency Contact</span>
+          <span data-node-id="299:6661">{dict.patient.messages["Add Emergency Contact"]}</span>
         </button>
       </div>
 
@@ -100,7 +102,7 @@ export function EmergencyContactSection({
       <div className="flex flex-col gap-4 w-full">
         {contacts.length === 0 && (
           <div className="bg-[#f8fbff] dark:bg-[#2b2b2b] border border-dashed border-[#d0deff] dark:border-[#292b2f] rounded-[8px] p-[20px] text-center text-sm text-[#41474f] dark:text-[#bacfd7]">
-            No emergency contacts saved yet. Add a trusted contact so care teams can reach them in an emergency.
+            {dict.patient.messages["No emergency contacts saved yet. Add a trusted contact so care teams can reach them in an emergency."]}
           </div>
         )}
         {contacts.map((contact) => (
@@ -114,7 +116,7 @@ export function EmergencyContactSection({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-[32px] flex-1 w-full">
               <div className="flex flex-col gap-[8px]" data-node-id="299:6663">
                 <span className="text-[13px] text-[#41474f] dark:text-[#bacfd7] font-normal" data-node-id="299:6664">
-                  Contact Full Name
+                  {dict.patient.messages["Contact Full Name"]}
                 </span>
                 <p className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff]" data-node-id="299:6665">
                   {contact.fullName}
@@ -123,19 +125,21 @@ export function EmergencyContactSection({
 
               <div className="flex flex-col gap-[8px]" data-node-id="299:6666">
                 <span className="text-[13px] text-[#41474f] dark:text-[#bacfd7] font-normal" data-node-id="299:6667">
-                  Phone Number
+                  {dict.patient.messages["Phone Number"]}
                 </span>
-                <p className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff] font-mono" data-node-id="299:6668">
+                <p dir="ltr" className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff] font-mono" data-node-id="299:6668">
                   {contact.phone}
                 </p>
               </div>
 
               <div className="flex flex-col gap-[8px]" data-node-id="299:6669">
                 <span className="text-[13px] text-[#41474f] dark:text-[#bacfd7] font-normal" data-node-id="299:6670">
-                  Relationship
+                  {dict.patient.messages.Relationship}
                 </span>
                 <p className="text-[15px] font-semibold text-[#01091e] dark:text-[#fbfeff]" data-node-id="299:6671">
-                  {contact.relationship}
+                  {["Father", "Mother", "Brother", "Sister", "Spouse", "Other"].includes(contact.relationship || "")
+                    ? dict.patient.messages[contact.relationship as keyof typeof dict.patient.messages]
+                    : contact.relationship}
                 </p>
               </div>
             </div>
@@ -162,7 +166,7 @@ export function EmergencyContactSection({
                   className="size-[14px] dark:invert"
                   data-node-id="299:6674"
                 />
-                <span data-node-id="299:6676">Edit</span>
+                <span data-node-id="299:6676">{dict.patient.messages.Edit}</span>
               </button>
 
               <button
@@ -181,7 +185,7 @@ export function EmergencyContactSection({
                   className="size-[14px]"
                   data-node-id="299:6678"
                 />
-                <span data-node-id="299:6680">Delete</span>
+                <span data-node-id="299:6680">{dict.patient.messages.Delete}</span>
               </button>
             </div>
           </div>
@@ -193,7 +197,7 @@ export function EmergencyContactSection({
         className="text-[12px] text-[#41474f] dark:text-[#bacfd7] font-normal leading-[18px] font-sans"
         data-node-id="299:6681"
       >
-        Relationship options when adding a contact: Father · Mother · Brother · Sister · Spouse · Other
+        {dict.patient.messages["Relationship options when adding a contact: Father · Mother · Brother · Sister · Spouse · Other"]}
       </p>
     </div>
   );

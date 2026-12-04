@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { FileText, ShieldCheck, X } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate } from "@/lib/i18n/formatters";
 
 type FilterTab = "all" | "pending" | "approved" | "rejected";
 
@@ -84,6 +86,9 @@ const INITIAL_REQUESTS: JoinRequest[] = [
 
 export function PharmacistJoinRequestsSection() {
   const { isDemo } = useAuth();
+  const { dict, dir, language } = useLanguage();
+  const t = dict.pharmacist.profile;
+  const common = dict.common;
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [requests, setRequests] = useState<JoinRequest[]>(() =>
     isDemo ? INITIAL_REQUESTS : []
@@ -102,6 +107,25 @@ export function PharmacistJoinRequestsSection() {
     if (activeTab === "all") return true;
     return req.status === activeTab;
   });
+
+  const statusLabel = (req: JoinRequest) =>
+    req.status === "pending"
+      ? t.pendingReview
+      : req.status === "approved"
+        ? common.status.approved
+        : common.status.rejected;
+
+  const requestDateLabel = (dateText: string) => {
+    if (dateText === "Approved just now") return t.approvedJustNow;
+    if (dateText === "Rejected just now") return t.rejectedJustNow;
+    const submitted = dateText.match(/^Submitted (.+)$/);
+    if (submitted) return t.submittedDate.replace("{date}", formatDate(submitted[1], language));
+    const approved = dateText.match(/^Approved (.+)$/);
+    if (approved) return t.approvedDate.replace("{date}", formatDate(approved[1], language));
+    const rejected = dateText.match(/^Rejected (.+)$/);
+    if (rejected) return t.rejectedDate.replace("{date}", formatDate(rejected[1], language));
+    return dateText;
+  };
 
   const handleApprove = (id: string) => {
     setRequests((prev) =>
@@ -151,6 +175,7 @@ export function PharmacistJoinRequestsSection() {
 
   return (
     <div
+      dir={dir}
       className="bg-white dark:bg-[#3f4042] border border-[rgba(226,232,240,0.8)] dark:border-[#292b2f] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] flex flex-col gap-[16px] items-start p-[25px] relative rounded-[16px] w-full"
       data-node-id="609:12396"
       data-name="Section - PharmacistJoinRequests"
@@ -192,15 +217,14 @@ export function PharmacistJoinRequestsSection() {
               className="font-bold text-[18px] text-[#1e293b] dark:text-[#fbfeff] leading-normal"
               data-node-id="609:12404"
             >
-              Pharmacist Join Requests
+              {t.joinRequests}
             </h3>
           </div>
           <p
             className="font-normal text-[12px] text-[#64748b] dark:text-[#8b8b8b] leading-normal"
             data-node-id="609:12406"
           >
-            Review and manage pharmacists who have submitted requests to join
-            your pharmacy.
+            {t.joinRequestsDescription}
           </p>
         </div>
 
@@ -221,7 +245,7 @@ export function PharmacistJoinRequestsSection() {
             data-node-id="609:12408"
             data-name="Button"
           >
-            All Requests ({allCount})
+            {t.allRequests.replace("{count}", String(allCount))}
           </button>
           <button
             type="button"
@@ -234,7 +258,7 @@ export function PharmacistJoinRequestsSection() {
             data-node-id="609:12413"
             data-name="Button"
           >
-            Pending ({pendingCount})
+            {t.pendingCount.replace("{count}", String(pendingCount))}
           </button>
           <button
             type="button"
@@ -247,7 +271,7 @@ export function PharmacistJoinRequestsSection() {
             data-node-id="609:12418"
             data-name="Button"
           >
-            Approved ({approvedCount})
+            {t.approvedCount.replace("{count}", String(approvedCount))}
           </button>
           <button
             type="button"
@@ -260,7 +284,7 @@ export function PharmacistJoinRequestsSection() {
             data-node-id="609:12423"
             data-name="Button"
           >
-            Rejected ({rejectedCount})
+            {t.rejectedCount.replace("{count}", String(rejectedCount))}
           </button>
         </div>
       </div>
@@ -274,8 +298,8 @@ export function PharmacistJoinRequestsSection() {
         {filteredRequests.length === 0 ? (
           <div className="border border-dashed border-slate-300 dark:border-[#292b2f] rounded-[12px] p-6 w-full text-center text-xs sm:text-sm text-[#475569] dark:text-[#bacfd7]">
             {isDemo
-              ? "No join requests match this filter."
-              : "No live pharmacist join requests to display (pharmacy team join moderation endpoints are pending backend Swagger v1 implementation)."}
+              ? t.noRequestsMatch
+              : t.noLiveJoinRequests}
           </div>
         ) : (
         filteredRequests.map((req) => (
@@ -318,14 +342,14 @@ export function PharmacistJoinRequestsSection() {
                     <span
                       className={`${req.badgeText} font-medium text-[11px] leading-normal`}
                     >
-                      {req.statusText}
+                      {statusLabel(req)}
                     </span>
                   </div>
                 </div>
 
                 <p className="font-normal text-[12px] text-[#64748b] dark:text-[#8b8b8b] leading-normal">
-                  {req.pulseId} • Lic: {req.license} • {req.specialty} •{" "}
-                  {req.dateText}
+                  {req.pulseId} • {t.licenseShort} {req.license} • {req.specialty} •{" "}
+                  {requestDateLabel(req.dateText)}
                 </p>
               </div>
             </div>
@@ -348,7 +372,7 @@ export function PharmacistJoinRequestsSection() {
                         src="/assets/pharmacist/6603108f479866302c6369ff0c50f88a33c54a66.svg"
                       />
                     </div>
-                    <span>View Docs</span>
+                    <span>{t.viewDocs}</span>
                   </button>
 
                   <button
@@ -358,7 +382,7 @@ export function PharmacistJoinRequestsSection() {
                     data-node-id="609:12448"
                     data-name="Button"
                   >
-                    Reject
+                    {common.actions.reject}
                   </button>
 
                   <button
@@ -375,7 +399,7 @@ export function PharmacistJoinRequestsSection() {
                         src="/assets/pharmacist/caa309da504b8b9c5f9e40829243363245708fff.svg"
                       />
                     </div>
-                    <span>Approve</span>
+                    <span>{common.actions.approve}</span>
                   </button>
                 </>
               ) : (
@@ -385,7 +409,7 @@ export function PharmacistJoinRequestsSection() {
                   className="border border-[#e2e8f0] dark:border-[#292b2f] px-[13px] py-[7px] rounded-[8px] text-[12px] font-medium text-[#334155] dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
                   data-name="Actions → Button"
                 >
-                  View Details
+                  {t.viewDetails}
                 </button>
               )}
             </div>
@@ -397,47 +421,47 @@ export function PharmacistJoinRequestsSection() {
       {/* Credential Docs / Details Modal */}
       {inspectedRequest && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#3f4042] rounded-xl border border-[#d0deff] dark:border-[#292b2f] shadow-2xl w-full max-w-md overflow-hidden text-left">
+          <div dir={dir} role="dialog" aria-modal="true" aria-labelledby="pharmacist-request-dialog-title" className="bg-white dark:bg-[#3f4042] rounded-xl border border-[#d0deff] dark:border-[#292b2f] shadow-2xl w-full max-w-md overflow-hidden text-start">
             <div className="px-5 py-4 bg-[#02307D] text-white flex items-center justify-between">
               <div>
                 <p className="text-[11px] uppercase tracking-wider text-sky-200 font-bold">
-                  {inspectedRequest.mode === "docs" ? "Submitted Pharmacist Credentials" : "Join Request Details"}
+                  {inspectedRequest.mode === "docs" ? t.submittedCredentials : t.joinRequestDetails}
                 </p>
-                <h3 className="text-sm font-bold">{inspectedRequest.req.name}</h3>
+                <h3 id="pharmacist-request-dialog-title" className="text-sm font-bold">{inspectedRequest.req.name}</h3>
               </div>
-              <button type="button" onClick={() => setInspectedRequest(null)} className="cursor-pointer">
+              <button type="button" onClick={() => setInspectedRequest(null)} className="cursor-pointer" aria-label={common.actions.close}>
                 <X className="size-4" />
               </button>
             </div>
             <div className="p-5 space-y-4">
               <div className="grid grid-cols-2 gap-3 bg-[#F8FAFD] dark:bg-[#2b2b2b] border border-[#E2E8F0] dark:border-[#292b2f] rounded-lg p-3.5 text-xs">
                 <div>
-                  <span className="text-[#64748b] dark:text-[#8b8b8b] block">Pulse ID</span>
+                  <span className="text-[#64748b] dark:text-[#8b8b8b] block">{t.pulseId}</span>
                   <span className="font-bold text-[#01091e] dark:text-[#fbfeff]">{inspectedRequest.req.pulseId}</span>
                 </div>
                 <div>
-                  <span className="text-[#64748b] dark:text-[#8b8b8b] block">License Number</span>
+                  <span className="text-[#64748b] dark:text-[#8b8b8b] block">{t.licenseNumber}</span>
                   <span className="font-bold text-[#01091e] dark:text-[#fbfeff]">{inspectedRequest.req.license}</span>
                 </div>
                 <div>
-                  <span className="text-[#64748b] dark:text-[#8b8b8b] block">Specialty</span>
+                  <span className="text-[#64748b] dark:text-[#8b8b8b] block">{t.specialty}</span>
                   <span className="font-bold text-[#01091e] dark:text-[#fbfeff]">{inspectedRequest.req.specialty}</span>
                 </div>
                 <div>
-                  <span className="text-[#64748b] dark:text-[#8b8b8b] block">Status</span>
-                  <span className="font-bold text-[#02307D] dark:text-[#7cc1f3]">{inspectedRequest.req.statusText}</span>
+                  <span className="text-[#64748b] dark:text-[#8b8b8b] block">{t.status}</span>
+                  <span className="font-bold text-[#02307D] dark:text-[#7cc1f3]">{statusLabel(inspectedRequest.req)}</span>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-bold text-[#01091e] dark:text-[#fbfeff] uppercase">Attached Verification Files</p>
+                <p className="text-xs font-bold text-[#01091e] dark:text-[#fbfeff] uppercase">{t.attachedFiles}</p>
                 <div className="p-3 rounded-lg border border-[#d0deff] dark:border-[#292b2f] bg-[#eff8fe]/60 dark:bg-[#2b2b2b] flex items-center justify-between text-xs">
                   <span className="flex items-center gap-2 font-medium text-[#02307D] dark:text-[#7cc1f3]">
                     <FileText className="size-4 text-[#078bde]" />
-                    Syndicate-Pharmacist-License.pdf
+                    {t.licenseDocument}
                   </span>
                   <span className="flex items-center gap-1 text-[#047857] dark:text-emerald-300 font-semibold">
-                    <ShieldCheck className="size-3.5" /> Scanned
+                    <ShieldCheck className="size-3.5" /> {t.scanned}
                   </span>
                 </div>
               </div>
@@ -453,7 +477,7 @@ export function PharmacistJoinRequestsSection() {
                       }}
                       className="px-3.5 h-9 rounded-lg border border-[#fecdd3] dark:border-rose-800/60 text-xs font-bold text-[#e11d48] dark:text-rose-300 cursor-pointer"
                     >
-                      Reject
+                      {common.actions.reject}
                     </button>
                     <button
                       type="button"
@@ -463,7 +487,7 @@ export function PharmacistJoinRequestsSection() {
                       }}
                       className="px-4 h-9 rounded-lg bg-[#008fe5] text-white text-xs font-bold cursor-pointer"
                     >
-                      Approve Join Request
+                      {t.approveJoinRequest}
                     </button>
                   </>
                 )}
@@ -472,7 +496,7 @@ export function PharmacistJoinRequestsSection() {
                   onClick={() => setInspectedRequest(null)}
                   className="px-4 h-9 rounded-lg border border-[#d0deff] dark:border-[#292b2f] text-xs font-bold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer"
                 >
-                  Close
+                  {common.actions.close}
                 </button>
               </div>
             </div>

@@ -7,6 +7,9 @@ import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { LanguageToggle } from "@/components/ui/language-toggle";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, localizeBloodType } from "@/lib/i18n/formatters";
 import {
   X,
   Home,
@@ -31,25 +34,48 @@ export function MobilePatientHeader({
 }: MobilePatientHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { logout, userId, userName, isDemo } = useAuth();
+  const { logout, userId, userName, userNameAr, isDemo } = useAuth();
+  const { language, dict } = useLanguage();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
 
   const activeDemoAccount = isDemo && typeof window !== "undefined" ? DemoService.getActiveAccount() : null;
+  const resolvedAuthName =
+    language === "ar" ? userNameAr || userName : userName || userNameAr;
+  const resolvedDemoName =
+    language === "ar"
+      ? activeDemoAccount?.fullNameAr || activeDemoAccount?.fullName
+      : activeDemoAccount?.fullName || activeDemoAccount?.fullNameAr;
+
   const displayName =
     patientName ||
-    (isDemo && activeDemoAccount?.fullName
-      ? activeDemoAccount.fullName
+    (isDemo && resolvedDemoName
+      ? resolvedDemoName
       : isDemo
-      ? "Ahmed Hassan"
-      : userName || (userId ? `Patient (${userId})` : "Patient Account"));
-  const displayBloodType =
+      ? language === "ar"
+        ? "أحمد حسن"
+        : "Ahmed Hassan"
+      : resolvedAuthName ||
+        (userId
+          ? `${dict.common.nav.roles.patient} (${userId})`
+          : dict.common.nav.fallbackUser.patientAccount));
+
+  const rawBloodType =
     bloodType ||
     (isDemo && activeDemoAccount?.bloodType
-      ? `${activeDemoAccount.bloodType} (Positive)`
+      ? activeDemoAccount.bloodType
       : isDemo
       ? "O+ (Positive)"
-      : "Not recorded");
+      : "");
+  const displayBloodType = rawBloodType
+    ? localizeBloodType(rawBloodType, language)
+    : dict.common.nav.mobileHeader.notRecorded;
+
+  const rawDob = isDemo ? activeDemoAccount?.birthDate || "1988-09-14" : "";
+  const displayDob = rawDob
+    ? formatDate(rawDob, language)
+    : dict.common.nav.mobileHeader.notRecorded;
+
   const initials =
     displayName
       .split(" ")
@@ -65,11 +91,11 @@ export function MobilePatientHeader({
   };
 
   const navLinks = [
-    { label: "Dashboard", href: "/patient", icon: Home },
-    { label: "Medical Records", href: "/patient/records", icon: FileText },
-    { label: "Health Information", href: "/patient/medical-info", icon: Activity },
-    { label: "Access Requests", href: "/patient/access-requests", icon: ShieldCheck },
-    { label: "My Profile & Digital ID", href: "/patient/profile", icon: User },
+    { label: dict.common.nav.patientNav.dashboard, href: "/patient", icon: Home },
+    { label: dict.common.nav.patientNav.medicalRecords, href: "/patient/records", icon: FileText },
+    { label: dict.common.nav.patientNav.healthInformation, href: "/patient/medical-info", icon: Activity },
+    { label: dict.common.nav.patientNav.accessRequests, href: "/patient/access-requests", icon: ShieldCheck },
+    { label: dict.common.nav.patientNav.myProfileDigitalId, href: "/patient/profile", icon: User },
   ];
 
   return (
@@ -84,7 +110,7 @@ export function MobilePatientHeader({
         data-name="MobileHeader"
       >
         <div className="flex items-center justify-between h-full w-full max-w-[390px] mx-auto">
-          {/* Left Brand Container matching Figma 364:4447 */}
+          {/* Start Brand Container matching Figma 364:4447 */}
           <Link href="/patient" className="flex items-center gap-2.5">
             <div className="size-[30px] relative shrink-0">
               <Image
@@ -96,25 +122,26 @@ export function MobilePatientHeader({
                 priority
               />
             </div>
-            <span className="font-sans font-bold text-[18px] text-white tracking-[0.9px] uppercase">
+            <span dir="ltr" className="font-sans font-bold text-[18px] text-white tracking-[0.9px] uppercase">
               PULSE ID
             </span>
           </Link>
 
-          {/* Right Header Actions matching Figma 364:4470 */}
-          <div className="flex items-center gap-2" data-node-id="364:4470">
+          {/* End Header Actions matching Figma 364:4470 */}
+          <div className="flex items-center gap-1.5" data-node-id="364:4470">
+            <LanguageToggle variant="navy" compact className="h-[40px] px-2" />
             <ThemeToggle variant="navy" className="size-[40px]" />
             {/* Search Button matching Figma 364:4472 */}
             <Link
               href="/patient/records"
               className="size-[40px] rounded-[12px] bg-[#EAEDF6] dark:bg-[#2b2b2b] border border-[#d0deff] dark:border-[#292b2f] flex items-center justify-center text-[#02307D] dark:text-[#7cc1f3] hover:bg-white dark:hover:bg-[#3f4042] transition-colors"
-              aria-label="Search Medical Records"
+              aria-label={dict.common.nav.mobileHeader.searchRecordsAria}
               data-node-id="364:4472"
             >
               <div className="size-[20px] relative">
                 <Image
                   src="/assets/doctor/imgBasilSearchOutline.svg"
-                  alt="Search"
+                  alt=""
                   width={20}
                   height={20}
                   className="object-contain size-full"
@@ -127,13 +154,13 @@ export function MobilePatientHeader({
               type="button"
               onClick={() => setNotifOpen((prev) => !prev)}
               className="size-[40px] rounded-[12px] bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#078bde] flex items-center justify-center text-white hover:bg-white/10 transition-colors cursor-pointer"
-              aria-label="Notifications"
+              aria-label={dict.common.nav.notifications.label}
               data-node-id="364:4473"
             >
               <div className="size-[20px] relative">
                 <Image
                   src="/assets/doctor/imgIcOutlineNotifications.svg"
-                  alt="Notifications"
+                  alt=""
                   width={20}
                   height={20}
                   className="object-contain size-full"
@@ -146,7 +173,7 @@ export function MobilePatientHeader({
               type="button"
               onClick={() => setDrawerOpen(true)}
               className="size-[40px] rounded-[12px] bg-white/10 hover:bg-white/20 flex flex-col items-center justify-center gap-[5px] transition-colors cursor-pointer"
-              aria-label="Toggle navigation drawer"
+              aria-label={dict.common.nav.toggleMenu}
               data-node-id="364:4474"
             >
               <span className="w-5 h-[2px] bg-white rounded-full block" />
@@ -159,10 +186,15 @@ export function MobilePatientHeader({
 
       {/* Mobile Notifications Popover */}
       {notifOpen && (
-        <div className="fixed inset-x-3 top-16 z-50 bg-white dark:bg-[#3f4042] rounded-xl border border-[#D0DEFF] dark:border-[#292b2f] shadow-2xl overflow-hidden text-left">
+        <div className="fixed inset-x-3 top-16 z-50 bg-white dark:bg-[#3f4042] rounded-xl border border-[#D0DEFF] dark:border-[#292b2f] shadow-2xl overflow-hidden text-start">
           <div className="px-4 py-3 bg-[#02307D] text-white flex items-center justify-between">
-            <span className="text-xs font-bold">Notifications</span>
-            <button type="button" onClick={() => setNotifOpen(false)} className="text-white/80 cursor-pointer">
+            <span className="text-xs font-bold">{dict.common.nav.notifications.label}</span>
+            <button
+              type="button"
+              onClick={() => setNotifOpen(false)}
+              aria-label={dict.common.actions.close}
+              className="text-white/80 cursor-pointer"
+            >
               <X className="size-4" />
             </button>
           </div>
@@ -170,17 +202,17 @@ export function MobilePatientHeader({
             {isDemo ? (
               <>
                 <div className="p-2.5">
-                  <p className="font-bold text-[#01091E] dark:text-[#fbfeff]">Doctor Follow-up Reminder</p>
-                  <p className="text-[#41474F] dark:text-[#bacfd7] mt-0.5">Complete HbA1c blood draw before your 28 Jan 2027 visit.</p>
+                  <p className="font-bold text-[#01091E] dark:text-[#fbfeff]">{dict.common.nav.mobileHeader.doctorReminderTitle}</p>
+                  <p className="text-[#41474F] dark:text-[#bacfd7] mt-0.5">{dict.common.nav.mobileHeader.doctorReminderDesc}</p>
                 </div>
                 <div className="p-2.5">
-                  <p className="font-bold text-[#01091E] dark:text-[#fbfeff]">Records Synchronized</p>
-                  <p className="text-[#41474F] dark:text-[#bacfd7] mt-0.5">Latest Dar Al Fouad clinical notes are ready to review.</p>
+                  <p className="font-bold text-[#01091E] dark:text-[#fbfeff]">{dict.common.nav.mobileHeader.recordsSyncTitle}</p>
+                  <p className="text-[#41474F] dark:text-[#bacfd7] mt-0.5">{dict.common.nav.mobileHeader.recordsSyncDesc}</p>
                 </div>
               </>
             ) : (
               <div className="p-3 text-center text-slate-500 dark:text-[#bacfd7]">
-                No notifications yet.
+                {dict.common.nav.mobileHeader.noNotificationsYet}
               </div>
             )}
           </div>
@@ -198,11 +230,11 @@ export function MobilePatientHeader({
           <button
             type="button"
             className="absolute inset-0 cursor-default"
-            aria-label="Close menu backdrop"
+            aria-label={dict.common.nav.mobileHeader.closeDrawerBackdropAria}
             onClick={() => setDrawerOpen(false)}
           />
 
-          <aside className="relative w-[320px] max-w-[85vw] h-full bg-white dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] shadow-2xl flex flex-col z-10 overflow-y-auto border-l border-transparent dark:border-[#292b2f]">
+          <aside className="relative w-[320px] max-w-[85vw] h-full bg-white dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] shadow-2xl flex flex-col z-10 overflow-y-auto border-s border-transparent dark:border-[#292b2f]">
             {/* Drawer Header */}
             <div className="p-4 bg-[#02307D] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -211,14 +243,14 @@ export function MobilePatientHeader({
                 </div>
                 <div>
                   <h3 className="font-bold text-sm leading-tight text-white">{displayName}</h3>
-                  <p className="text-xs text-sky-200">Authenticated Citizen Identity</p>
+                  <p className="text-xs text-sky-200">{dict.common.nav.mobileHeader.authenticatedIdentity}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-                aria-label="Close drawer"
+                aria-label={dict.common.nav.mobileHeader.closeDrawerAria}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -227,23 +259,23 @@ export function MobilePatientHeader({
             {/* Quick Health Summary Vitals */}
             <div className="p-4 bg-[#F8FAFC] dark:bg-[#0B192B] border-b border-slate-200 dark:border-[#292b2f]">
               <p className="text-[11px] font-bold text-slate-500 dark:text-[#bacfd7] uppercase tracking-wider mb-2 font-sans">
-                Patient Vitals Snapshot
+                {dict.common.nav.mobileHeader.vitalsSnapshot}
               </p>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 rounded-lg bg-white dark:bg-[#3f4042] border border-slate-200 dark:border-[#292b2f]">
                   <div className="flex items-center gap-1.5 text-slate-500 dark:text-[#bacfd7] mb-0.5">
                     <Heart className="w-3.5 h-3.5 text-rose-500" />
-                    <span>Blood Type</span>
+                    <span>{dict.common.nav.mobileHeader.bloodType}</span>
                   </div>
-                  <span className="font-bold text-[#02307D] dark:text-[#fbfeff]">{displayBloodType}</span>
+                  <span dir="ltr" className="inline-block font-bold text-[#02307D] dark:text-[#fbfeff]">{displayBloodType}</span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-white dark:bg-[#3f4042] border border-slate-200 dark:border-[#292b2f]">
                   <div className="flex items-center gap-1.5 text-slate-500 dark:text-[#bacfd7] mb-0.5">
                     <Calendar className="w-3.5 h-3.5 text-[#078BDE]" />
-                    <span>DOB</span>
+                    <span>{dict.common.nav.mobileHeader.dob}</span>
                   </div>
                   <span className="font-bold text-[#02307D] dark:text-[#fbfeff]">
-                    {isDemo ? activeDemoAccount?.birthDate || "14 Sep 1988" : "Not recorded"}
+                    {displayDob}
                   </span>
                 </div>
               </div>
@@ -252,7 +284,7 @@ export function MobilePatientHeader({
             {/* Navigation Links */}
             <nav className="p-4 space-y-1.5 flex-1">
               <p className="text-[11px] font-bold text-slate-500 dark:text-[#bacfd7] uppercase tracking-wider mb-2 font-sans">
-                Navigation
+                {dict.common.nav.mobileHeader.navigation}
               </p>
               {navLinks.map((item) => {
                 const isActive =
@@ -263,7 +295,7 @@ export function MobilePatientHeader({
 
                 return (
                   <Link
-                    key={item.label}
+                    key={item.href}
                     href={item.href}
                     onClick={() => setDrawerOpen(false)}
                     className={`flex items-center justify-between p-2.5 rounded-xl text-sm font-medium transition-colors ${
@@ -280,27 +312,28 @@ export function MobilePatientHeader({
                       />
                       <span>{item.label}</span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#bacfd7]/60" />
+                    <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#bacfd7]/60 rtl:rotate-180" />
                   </Link>
                 );
               })}
             </nav>
 
-            {/* Drawer Footer with Logout */}
+            {/* Drawer Footer with Language & Logout */}
             <div className="p-4 border-t border-slate-200 dark:border-[#292b2f] space-y-3">
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#bacfd7]">
-                <span>EHR ID</span>
-                <span className="font-mono font-semibold text-slate-700 dark:text-[#fbfeff]">
+                <span>{dict.common.nav.mobileHeader.ehrId}</span>
+                <span dir="ltr" className="font-mono font-semibold text-slate-700 dark:text-[#fbfeff]">
                   {isDemo ? activeDemoAccount?.id || "PID-8924-EGY" : userId || "—"}
                 </span>
               </div>
+              <LanguageToggle variant="surface" className="w-full" />
               <button
                 type="button"
                 onClick={handleLogout}
                 className="w-full py-2.5 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/80 flex items-center justify-center gap-2 text-sm font-semibold transition-colors cursor-pointer"
               >
-                <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
+                <LogOut className="w-4 h-4 rtl:rotate-180" />
+                <span>{dict.common.nav.logOut}</span>
               </button>
             </div>
           </aside>

@@ -7,10 +7,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AuthCardShell } from "./AuthCardShell";
 import { DemoService } from "@/lib/demo/demo-service";
 import { isEgyptianMobile } from "../schemas/authValidation";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function RegisterEntryForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { dict } = useLanguage();
+  const t = dict.auth;
   const role = searchParams.get("role") || "patient";
 
   const [phone, setPhone] = useState(searchParams.get("phone") || "");
@@ -22,19 +25,19 @@ export function RegisterEntryForm() {
     const cleanPhone = phone.trim();
 
     if (!cleanPhone) {
-      setError("Please enter your mobile phone number.");
+      setError(t.registerEntry.requiredPhone);
       return;
     }
 
     if (!isEgyptianMobile(cleanPhone)) {
-      setError("Please enter a valid 11-digit Egyptian mobile number (010, 011, 012, or 015).");
+      setError(t.registerEntry.invalidPhone);
       return;
     }
 
     // In live mode we allow registration entry to proceed cleanly; DemoService phone check is strictly for explicit demo checks
     const explicitDemoTarget = searchParams.get("target") === "demo";
     if (explicitDemoTarget && DemoService.isPhoneRegistered(cleanPhone)) {
-      setError("This phone number is already registered in demo storage. Please sign in or use another number.");
+      setError(t.registerEntry.registeredPhone);
       return;
     }
 
@@ -49,11 +52,9 @@ export function RegisterEntryForm() {
   };
 
   const roleLabel =
-    role === "doctor"
-      ? "Doctor / Clinician"
-      : role === "pharmacist"
-      ? "Pharmacist"
-      : "Patient";
+    t.registerEntry.roleTitle[
+      role === "doctor" || role === "pharmacist" ? role : "patient"
+    ];
 
   return (
     <AuthCardShell heroImage="/assets/auth/auth-phone-hero.png">
@@ -61,21 +62,21 @@ export function RegisterEntryForm() {
         {/* Role Pill Indicator */}
         <div className="flex items-center justify-between w-full mb-3">
           <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 dark:bg-[#078bde]/15 text-[#02307D] dark:text-[#7cc1f3] border border-blue-200 dark:border-[#078bde]/30">
-            {roleLabel} Registration
+            {roleLabel}
           </span>
           <Link href="/auth/role" className="text-xs text-[#078BDE] dark:text-[#7cc1f3] hover:underline font-medium">
-            Change Account Type
+            {t.info.changeRole}
           </Link>
         </div>
 
         {/* Heading Block matching Figma node 116:908 */}
         <div className="pb-8 w-full">
           <h1 className="text-[28px] sm:text-[30px] font-bold leading-tight font-heading">
-            <span className="text-[#02307D] dark:text-[#fbfeff]">Welcome to </span>
+            <span className="text-[#02307D] dark:text-[#fbfeff]">{t.roleSelection.welcome} </span>
             <span className="text-[#078BDE] dark:text-[#34d8e1]">Pulse ID</span>
           </h1>
           <p className="mt-2 text-[15px] sm:text-[16px] text-[#41474F] dark:text-[#bacfd7] font-normal leading-normal">
-            Enter your mobile number to begin {role} registration.
+            {t.registerEntry.subtitle} {t.roles[role as keyof typeof t.roles]}
           </p>
         </div>
 
@@ -87,7 +88,7 @@ export function RegisterEntryForm() {
               htmlFor="register-phone"
               className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block"
             >
-              Phone Number
+              {t.registerEntry.phoneLabel}
             </label>
 
             <div className="bg-[#C0CAE3]/10 dark:bg-[#2b2b2b] border border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[56px] relative flex items-center overflow-hidden focus-within:border-[#078BDE] dark:focus-within:border-[#34d8e1] transition-colors w-full">
@@ -114,7 +115,7 @@ export function RegisterEntryForm() {
                   setPhone(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="01000000100000"
+                placeholder={t.registerEntry.phonePlaceholder}
                 className="flex-1 bg-transparent border-none outline-none text-[16px] text-[#040A17] dark:text-[#fbfeff] placeholder:text-[#8B8B8B] font-normal min-w-0"
               />
 
@@ -123,7 +124,7 @@ export function RegisterEntryForm() {
                 <div className="w-6 h-6 relative shrink-0">
                   <Image
                     src="/assets/auth/flag-egypt.svg"
-                    alt="Egypt flag"
+                    alt={t.fields.phone}
                     width={24}
                     height={24}
                     unoptimized
@@ -156,8 +157,7 @@ export function RegisterEntryForm() {
               </div>
             </div>
             <p className="text-[13px] sm:text-[14px] text-[#41474F] dark:text-[#bacfd7] font-normal leading-snug">
-              We’ll send you a one-time verification code (OTP) to verify your
-              identity and secure your account.
+              {t.registerEntry.phoneHint}
             </p>
           </div>
 
@@ -171,7 +171,7 @@ export function RegisterEntryForm() {
               <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent" />
             ) : (
               <>
-                <span>Next</span>
+                <span>{t.registerEntry.submit}</span>
                 <div className="w-[18px] h-[18px] relative rotate-90">
                   <Image
                     src="/assets/auth/icon-arrow-next.svg"
@@ -190,12 +190,12 @@ export function RegisterEntryForm() {
         {/* Bottom Link matching Figma node 116:949 */}
         <div className="pt-8 w-full">
           <p className="text-[14px] text-[#41474F] dark:text-[#bacfd7] text-center">
-            Already have an account?{" "}
+            {t.registerEntry.alreadyHaveAccount}{" "}
             <Link
               href="/auth/login"
               className="font-bold text-[#078BDE] dark:text-[#7cc1f3] hover:text-[#0060A8] dark:hover:text-[#34d8e1] transition-colors ml-1"
             >
-              Sign In
+              {t.registerEntry.signIn}
             </Link>
           </p>
         </div>

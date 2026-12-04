@@ -9,6 +9,8 @@ import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
 import { PrescriptionService } from "@/lib/api";
 import { Check, X, ShieldCheck, Printer, ArrowRight, ArrowLeft } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate } from "@/lib/i18n/formatters";
 
 interface PrescriptionOption {
   id: string;
@@ -37,6 +39,9 @@ interface MedicationItem {
 function DispensingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { dict, dir, isRtl, language } = useLanguage();
+  const t = dict.pharmacist.dispense;
+  const common = dict.common;
   const { isDemo, userId, userName } = useAuth();
   const stepParam = searchParams.get("step");
   
@@ -65,14 +70,14 @@ function DispensingContent() {
           rows.map((r, idx) => ({
             id: String(r.id ?? `RX-${idx + 1}`),
             rxNumber: `RX-${r.id ?? idx + 1}`,
-            doctor: r.doctorId ? `Doctor ${r.doctorId}` : "Attending Physician",
-            specialty: "Prescriber",
+            doctor: r.doctorId ? `Doctor ${r.doctorId}` : dict.pharmacist.prescriptions.prescribedDoctor,
+            specialty: t.unknownPrescriber,
             clinic: "PulseID Clinic",
-            date: r.date ? String(r.date).slice(0, 10) : "Recent",
+            date: r.date ? String(r.date).slice(0, 10) : t.recent,
             medCount: 1,
             status: r.results ? "Partially Dispensed" : "Pending Dispensing",
             statusVariant: r.results ? "emerald" : "sky",
-            medicationsText: r.name || "Prescription",
+            medicationsText: r.name || t.prescriptionLabel,
           }))
         );
       })
@@ -82,17 +87,23 @@ function DispensingContent() {
     return () => {
       active = false;
     };
-  }, [isDemo]);
+  }, [
+    isDemo,
+    dict.pharmacist.prescriptions.prescribedDoctor,
+    t.prescriptionLabel,
+    t.recent,
+    t.unknownPrescriber,
+  ]);
 
   // AI Assistant interactive state (Step 0)
   const [aiQuestion, setAiQuestion] = useState<string>("");
   const [aiResponse, setAiResponse] = useState<string>(() =>
     isDemo
       ? "Current medicines: Metformin 500 mg twice daily and lisinopril 10 mg daily [1].\nAllergy: Ibuprofen — hives [2].\nHistory: Type 2 diabetes and hypertension [3].\nSelected potassium chloride may raise potassium with lisinopril. Confirm monitoring with the prescriber [1,4]. No recent laboratory results are in the authorized record set."
-      : "AI clinical screening is disabled in live backend mode until a live clinical LLM endpoint is configured."
+      : t.aiInactiveNotice
   );
   const [activeQuestionTitle, setActiveQuestionTitle] = useState<string>(() =>
-    isDemo ? "Summarize the patient’s medication history." : "Live Screening Status"
+    isDemo ? t.questionHistory : t.liveScreeningStatus
   );
 
   const demoPrescriptions: PrescriptionOption[] = [
@@ -135,20 +146,22 @@ function DispensingContent() {
   ];
 
   const prescriptions: PrescriptionOption[] = isDemo ? demoPrescriptions : liveRxOptions;
+  const displayPrescriptionDate = (value: string) =>
+    value === t.recent ? t.recent : formatDate(value, language);
 
   const selectedPrescription =
     prescriptions.find((p) => p.id === selectedRxId) ||
     prescriptions[0] || {
       id: selectedRxId || "—",
       rxNumber: "—",
-      doctor: "Not provided",
+      doctor: dict.pharmacist.patient.notProvided,
       specialty: "—",
       clinic: "—",
       date: "—",
       medCount: 0,
       status: "Pending Dispensing" as const,
       statusVariant: "sky" as const,
-      medicationsText: "No live prescriptions loaded",
+      medicationsText: t.noLivePrescriptions,
     };
 
   const DEMO_MEDICATIONS: MedicationItem[] = [
@@ -196,7 +209,7 @@ function DispensingContent() {
     if (isDemo) {
       setSelectedRxId("RX-2026-9042");
       setMedications(DEMO_MEDICATIONS);
-      setActiveQuestionTitle("Summarize the patient’s medication history.");
+      setActiveQuestionTitle(t.questionHistory);
       setAiResponse(
         "Current medicines: Metformin 500 mg twice daily and lisinopril 10 mg daily [1].\nAllergy: Ibuprofen — hives [2].\nHistory: Type 2 diabetes and hypertension [3].\nSelected potassium chloride may raise potassium with lisinopril. Confirm monitoring with the prescriber [1,4]. No recent laboratory results are in the authorized record set."
       );
@@ -204,9 +217,9 @@ function DispensingContent() {
       setLiveRxOptions([]);
       setSelectedRxId("");
       setMedications([]);
-      setActiveQuestionTitle("Live Screening Status");
+      setActiveQuestionTitle(t.liveScreeningStatus);
       setAiResponse(
-        "AI clinical screening is disabled in live backend mode until a live clinical LLM endpoint is configured."
+        t.aiInactiveNotice
       );
     }
   }
@@ -230,7 +243,7 @@ function DispensingContent() {
     setActiveQuestionTitle(q);
     if (!isDemo) {
       setAiResponse(
-        "Live AI clinical queries are currently disabled in backend mode. Verify authorized patient records directly."
+        t.liveQueriesDisabled
       );
       return;
     }
@@ -259,7 +272,7 @@ function DispensingContent() {
     setAiResponse(
       isDemo
         ? `AI review for query: "${aiQuestion}"\nBased on authorized patient records [1-3], no additional contraindications were found beyond the documented ibuprofen allergy and potassium monitoring advisory.`
-        : "Live AI clinical queries are currently disabled in backend mode. Verify authorized patient records directly."
+        : t.liveQueriesDisabled
     );
     setAiQuestion("");
   };
@@ -274,6 +287,7 @@ function DispensingContent() {
           ? "609:11520"
           : "609:11720"
       }
+      dir={dir}
       data-name={
         currentStep === 0
           ? "Dispensing body • Prescription Selection & AI Review"
@@ -293,17 +307,17 @@ function DispensingContent() {
               data-node-id="609:11295"
             >
               <Link href="/pharmacist" className="hover:text-[#078bde] transition-colors">
-                Home
+                {common.nav.home}
               </Link>
               {"  /  "}
               <Link
                 href="/pharmacist/prescriptions"
                 className="hover:text-[#078bde] transition-colors"
               >
-                Incoming Prescriptions
+                {dict.pharmacist.prescriptions.title}
               </Link>
               {"  /  "}
-              <span className="text-[#040a17] dark:text-[#fbfeff]">Medication Dispensing</span>
+              <span className="text-[#040a17] dark:text-[#fbfeff]">{t.breadcrumbTitle}</span>
             </div>
 
             {/* Step Navigation Pill Indicator */}
@@ -317,9 +331,9 @@ function DispensingContent() {
                     : "text-[#07377f] dark:text-[#7cc1f3] hover:bg-white dark:hover:bg-[#3f4042]"
                 }`}
               >
-                1. Prescriptions &amp; AI
+                {t.step1}
               </button>
-              <span className="text-slate-300 dark:text-[#4b5563]">›</span>
+              <span className="text-slate-300 dark:text-[#4b5563]">{isRtl ? "‹" : "›"}</span>
               <button
                 type="button"
                 onClick={() => goToStep(1)}
@@ -329,9 +343,9 @@ function DispensingContent() {
                     : "text-[#07377f] dark:text-[#7cc1f3] hover:bg-white dark:hover:bg-[#3f4042]"
                 }`}
               >
-                2. Review &amp; Exclude
+                {t.step2}
               </button>
-              <span className="text-slate-300 dark:text-[#4b5563]">›</span>
+              <span className="text-slate-300 dark:text-[#4b5563]">{isRtl ? "‹" : "›"}</span>
               <button
                 type="button"
                 onClick={() => goToStep(2)}
@@ -341,7 +355,7 @@ function DispensingContent() {
                     : "text-[#07377f] dark:text-[#7cc1f3] hover:bg-white dark:hover:bg-[#3f4042]"
                 }`}
               >
-                3. Confirmation
+                {t.step3}
               </button>
             </div>
           </div>
@@ -365,13 +379,13 @@ function DispensingContent() {
                   className="font-semibold text-[28px] leading-[36px] text-[#07377f] dark:text-[#7cc1f3] w-full"
                   data-node-id="609:11297"
                 >
-                  Medication Dispensing &amp; Safety Review
+                  {t.reviewTitle}
                 </h1>
                 <p
                   className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                   data-node-id="609:11298"
                 >
-                  Select prescription, review AI safety alerts, and verify suitability before adjusting quantities.
+                  {t.reviewDescription}
                 </p>
               </div>
 
@@ -415,13 +429,19 @@ function DispensingContent() {
                       className="font-semibold text-[18px] leading-[26px] text-[#078bde] w-full"
                       data-node-id="609:11303"
                     >
-                      {isDemo ? "Ahmed Hassan" : selectedPrescription.rxNumber !== "—" ? `Prescription Patient (${selectedPrescription.rxNumber})` : "No prescription selected"}
+                      {isDemo
+                        ? "Ahmed Hassan"
+                        : selectedPrescription.rxNumber !== "—"
+                          ? t.patientForPrescription.replace("{id}", selectedPrescription.rxNumber)
+                          : t.noPrescriptionSelected}
                     </p>
                     <p
                       className="font-normal text-xs leading-[20px] text-[#41474f] dark:text-[#bacfd7] w-full"
                       data-node-id="609:11304"
                     >
-                      {isDemo ? "PT-10482 • Male, 48 years • National ID: ••••••4821" : "Live backend prescription workflow"}
+                      {isDemo
+                        ? `PT-10482 • ${dict.pharmacist.profile.male}, 48 ${dict.pharmacist.patient.years} • ${dict.pharmacist.patient.nationalIdLabel} ••••••4821`
+                        : t.livePrescriptionWorkflow}
                     </p>
                   </div>
 
@@ -441,8 +461,8 @@ function DispensingContent() {
                       data-node-id="609:11307"
                     >
                       {isDemo
-                        ? "Actual dispensing pharmacist: Mohamed Ali • PH-2841"
-                        : `Dispensing pharmacist: ${userName || "Signed-in Pharmacist"}${userId ? ` • ${userId}` : ""}`}
+                        ? `${t.actualPharmacist}: Mohamed Ali • PH-2841`
+                        : `${t.dispensingPharmacist}: ${userName || common.nav.fallbackUser.pharmacist}${userId ? ` • ${userId}` : ""}`}
                     </p>
                   </div>
                 </div>
@@ -451,7 +471,7 @@ function DispensingContent() {
                   className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                   data-node-id="609:11308"
                 >
-                  Authorized pharmacy access • Shared clinical summary and prescriptions only.
+                  {t.authorizedAccess}
                 </p>
 
                 {/* Dispensing type buttons */}
@@ -464,7 +484,7 @@ function DispensingContent() {
                     className="font-semibold text-sm leading-[20px] text-[#078bde] whitespace-nowrap"
                     data-node-id="609:11310"
                   >
-                    Dispensing type
+                    {t.dispensingType}
                   </p>
                   <button
                     type="button"
@@ -473,7 +493,7 @@ function DispensingContent() {
                     data-node-id="609:11311"
                     data-name="@modeRx"
                   >
-                    Prescription
+                    {t.prescription}
                   </button>
                   <Link
                     href="/pharmacist/otc"
@@ -481,7 +501,7 @@ function DispensingContent() {
                     data-node-id="609:11312"
                     data-name="@modeOtc"
                   >
-                    OTC
+                    {t.otc}
                   </Link>
                 </div>
 
@@ -490,15 +510,15 @@ function DispensingContent() {
                     className="font-semibold text-sm leading-[20px] text-[#078bde] w-full"
                     data-node-id="609:11313"
                   >
-                    Prescription • {selectedPrescription.rxNumber}
+                    {t.prescriptionLabel} • {selectedPrescription.rxNumber}
                   </p>
                   <p
                     className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                     data-node-id="609:11314"
                   >
                     {isDemo
-                      ? "Prescription creator: Dr. Farida Amin • Pharmacist PH-1937"
-                      : `Prescriber: ${selectedPrescription.doctor}`}
+                      ? t.prescriptionCreator
+                      : t.prescriberSummary.replace("{name}", selectedPrescription.doctor)}
                   </p>
                 </div>
               </div>
@@ -524,13 +544,13 @@ function DispensingContent() {
                       className="font-bold text-base leading-normal text-[#01091e] dark:text-[#fbfeff] w-full"
                       data-node-id="609:11319"
                     >
-                      Available Prescriptions
+                      {t.availablePrescriptions}
                     </div>
                     <div
                       className="font-normal text-xs leading-normal text-[#41474f] dark:text-[#bacfd7] w-full"
                       data-node-id="609:11321"
                     >
-                      Select a prescription to review and dispense medications. Dispensing summary updates based on selection.
+                      {t.selectPrescriptionHelp}
                     </div>
                   </div>
 
@@ -568,15 +588,15 @@ function DispensingContent() {
                               <div className="flex flex-col gap-[4px] items-start max-w-lg">
                                 <div className="flex flex-wrap gap-[8px] items-center w-full">
                                   <span className="font-bold text-sm text-[#078bde] whitespace-nowrap">
-                                    Prescription #{rx.rxNumber}
+                                    {t.prescriptionNumber} {rx.rxNumber}
                                   </span>
                                   {rx.statusVariant === "sky" ? (
                                     <span className="bg-[#8ebfde]/20 dark:bg-[#078bde]/15 border border-[#02307d]/55 dark:border-[#078bde]/40 text-[#022a43] dark:text-[#7cc1f3] text-[11px] font-semibold px-[9px] py-[3px] rounded-[6px] whitespace-nowrap">
-                                      {rx.status}
+                                      {rx.status === "Pending Dispensing" ? t.pendingDispensing : common.status.partiallyDispensed}
                                     </span>
                                   ) : (
                                     <span className="bg-[#ecfdf5] dark:bg-emerald-950/60 border border-[#a7f3d0] dark:border-emerald-800/60 text-[#047857] dark:text-emerald-300 text-[11px] font-semibold px-[9px] py-[3px] rounded-[6px] whitespace-nowrap">
-                                      {rx.status}
+                                      {rx.status === "Pending Dispensing" ? t.pendingDispensing : common.status.partiallyDispensed}
                                     </span>
                                   )}
                                 </div>
@@ -595,7 +615,7 @@ function DispensingContent() {
                                   </span>
                                   <span className="text-[#cbd5e1]">•</span>
                                   <span className="font-medium text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap">
-                                    {rx.date}
+                                    {displayPrescriptionDate(rx.date)}
                                   </span>
                                 </div>
                               </div>
@@ -609,19 +629,19 @@ function DispensingContent() {
                               }`}
                             >
                               <span className="font-semibold text-xs whitespace-nowrap">
-                                {rx.medCount} Medications
+                                {t.medicationCount.replace("{count}", String(rx.medCount))}
                               </span>
                             </div>
                           </div>
 
-                          <div className="border-t border-[#f1f5f9] dark:border-[#292b2f] pt-[13px] pl-[32px] w-full">
+                          <div className="border-t border-[#f1f5f9] dark:border-[#292b2f] pt-[13px] ps-[32px] w-full">
                             <p className="text-xs">
                               <span
                                 className={`font-medium ${
                                   isSelected ? "text-[#078bde]" : "text-[#02307d] dark:text-[#7cc1f3]"
                                 }`}
                               >
-                                Medications:
+                                {t.medications}:
                               </span>
                               <span className="font-normal text-[#41474f] dark:text-[#bacfd7]">
                                 {" "}{rx.medicationsText}
@@ -642,7 +662,7 @@ function DispensingContent() {
                         className="font-semibold text-[18px] leading-[26px] text-[#078bde] w-full"
                         data-node-id="609:11419"
                       >
-                        Drug interactions &amp; allergy review
+                        {t.drugInteractions}
                       </p>
                       {isDemo ? (
                         <>
@@ -651,10 +671,10 @@ function DispensingContent() {
                             data-node-id="609:11420"
                           >
                             <p className="leading-[20px] m-0">
-                              Verified record • Ibuprofen allergy: hives [AL-10482-01].
+                              {t.verifiedAllergy}
                             </p>
                             <p className="leading-[20px] m-0">
-                              Current medicines: Metformin 500 mg twice daily; lisinopril 10 mg daily [MR-10482-02].
+                              {t.currentMedicines}
                             </p>
                           </div>
 
@@ -667,28 +687,28 @@ function DispensingContent() {
                               className="font-semibold text-[#ab4a05] dark:text-amber-300 w-full"
                               data-node-id="609:11425"
                             >
-                              MODERATE • Potassium chloride + lisinopril
+                              {t.moderateInteraction}
                             </p>
                             <p
                               className="font-normal text-[#41474f] dark:text-[#bacfd7] w-full"
                               data-node-id="609:11426"
                             >
-                              Concurrent potassium supplementation and lisinopril may raise serum potassium. Verify recent potassium and renal function, and clarify monitoring with the prescriber before dispensing.
+                              {t.interactionGuidance}
                             </p>
                           </div>
 
                           <button
                             type="button"
                             onClick={() => setAiAssistantOpen(true)}
-                            className="font-semibold text-sm leading-[20px] text-[#078bde] hover:underline cursor-pointer text-left"
+                            className="font-semibold text-sm leading-[20px] text-[#078bde] hover:underline cursor-pointer text-start"
                             data-node-id="609:11431"
                           >
-                            View alert details &amp; sources
+                            {t.viewAlertSources}
                           </button>
                         </>
                       ) : (
                         <p className="font-normal text-sm text-[#41474f] dark:text-[#bacfd7] leading-[20px] w-full">
-                          No automated interaction or allergy alerts returned for live prescriptions. Review patient allergies manually before dispensing.
+                          {t.noLiveAlerts}
                         </p>
                       )}
 
@@ -707,7 +727,7 @@ function DispensingContent() {
                           <span className="text-base font-mono">
                             {alertsAcknowledged ? "☑" : "□"}
                           </span>
-                          <span>I reviewed the alerts and verified clinical suitability</span>
+                          <span>{t.acknowledgeAlerts}</span>
                         </span>
                       </button>
                     </div>
@@ -724,21 +744,19 @@ function DispensingContent() {
                     className="font-semibold text-[18px] leading-[26px] text-[#07377f] dark:text-[#7cc1f3] w-full"
                     data-node-id="609:11437"
                   >
-                    AI Medical Assistant
+                    {t.assistantTitle}
                   </p>
                   <p
                     className="font-semibold text-xs leading-[20px] text-[#008fe5] w-full"
                     data-node-id="609:11438"
                   >
-                    RAG • Authorized patient records only
+                    {t.assistantBadge}
                   </p>
                   <p
                     className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                     data-node-id="609:11439"
                   >
-                    {isDemo
-                      ? "AI-generated content is not a verified medical record. Responses below are illustrative prototype responses."
-                      : "AI clinical decision support is not active in live backend mode."}
+                    {isDemo ? t.aiDemoNotice : t.aiInactiveNotice}
                   </p>
 
                   <p
@@ -758,7 +776,7 @@ function DispensingContent() {
                       data-node-id="609:11442"
                     >
                       <p className="font-semibold text-[10px] tracking-wider text-[#008fe5] uppercase mb-1">
-                        AI-GENERATED REVIEW
+                        {t.aiReview}
                       </p>
                       {aiResponse.split("\n").map((line, idx) => (
                         <p key={idx} className="mb-0">
@@ -774,67 +792,67 @@ function DispensingContent() {
                     className="font-semibold text-sm leading-[20px] text-[#07377f] dark:text-[#7cc1f3] hover:underline cursor-pointer text-left"
                     data-node-id="609:11443"
                   >
-                    [1–4] View authorized record sources
+                    {t.authorizedSources}
                   </button>
 
                   <p
                     className="font-semibold text-sm leading-[20px] text-[#07377f] dark:text-[#7cc1f3] w-full pt-1"
                     data-node-id="609:11446"
                   >
-                    Suggested questions
+                    {t.suggestedQuestions}
                   </p>
 
                   <button
                     type="button"
                     onClick={() =>
                       handleSelectQuestion(
-                        "Does this medication conflict with the patient’s current medications?"
+                        t.questionInteractions
                       )
                     }
                     className="bg-white dark:bg-[#3f4042] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] p-[12px] rounded-[8px] w-full text-left transition-colors cursor-pointer"
                     data-node-id="609:11447"
                   >
                     <p className="font-normal text-xs leading-[18px] text-[#07377f] dark:text-[#7cc1f3]">
-                      Does this medication conflict with the patient’s current medications?
+                      {t.questionInteractions}
                     </p>
                   </button>
 
                   <button
                     type="button"
                     onClick={() =>
-                      handleSelectQuestion("Does the patient have any relevant drug allergies?")
+                      handleSelectQuestion(t.questionAllergies)
                     }
                     className="bg-white dark:bg-[#3f4042] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] p-[12px] rounded-[8px] w-full text-left transition-colors cursor-pointer"
                     data-node-id="609:11449"
                   >
                     <p className="font-normal text-xs leading-[18px] text-[#07377f] dark:text-[#7cc1f3]">
-                      Does the patient have any relevant drug allergies?
+                      {t.questionAllergies}
                     </p>
                   </button>
 
                   <button
                     type="button"
                     onClick={() =>
-                      handleSelectQuestion("Summarize the patient’s medication history.")
+                      handleSelectQuestion(t.questionHistory)
                     }
                     className="bg-white dark:bg-[#3f4042] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] p-[12px] rounded-[8px] w-full text-left transition-colors cursor-pointer"
                     data-node-id="609:11451"
                   >
                     <p className="font-normal text-xs leading-[18px] text-[#07377f] dark:text-[#7cc1f3]">
-                      Summarize the patient’s medication history.
+                      {t.questionHistory}
                     </p>
                   </button>
 
                   <button
                     type="button"
                     onClick={() =>
-                      handleSelectQuestion("Are there any potential safety concerns?")
+                      handleSelectQuestion(t.questionSafety)
                     }
                     className="bg-white dark:bg-[#3f4042] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] p-[12px] rounded-[8px] w-full text-left transition-colors cursor-pointer"
                     data-node-id="609:11453"
                   >
                     <p className="font-normal text-xs leading-[18px] text-[#07377f] dark:text-[#7cc1f3]">
-                      Are there any potential safety concerns?
+                      {t.questionSafety}
                     </p>
                   </button>
 
@@ -844,7 +862,7 @@ function DispensingContent() {
                       value={aiQuestion}
                       onChange={(e) => setAiQuestion(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleSendCustomQuestion()}
-                      placeholder="Ask about authorized medication records…"
+                      placeholder={t.assistantPlaceholder}
                       className="bg-white dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] p-[12px] rounded-[8px] w-full text-sm text-[#41474f] dark:text-[#bacfd7] placeholder-[#727272] focus:outline-none focus:border-[#008fe5]"
                       data-node-id="609:11455"
                     />
@@ -856,14 +874,14 @@ function DispensingContent() {
                     className="bg-[#008fe5] hover:bg-[#007cc7] text-white font-semibold text-sm leading-[20px] h-[40px] rounded-[8px] w-full flex items-center justify-center cursor-pointer transition-colors shadow-xs"
                     data-node-id="609:11459"
                   >
-                    Send question
+                    {t.sendQuestion}
                   </button>
 
                   <p
                     className="font-normal text-xs leading-[18px] text-[#727272] dark:text-[#8b8b8b] w-full pt-1"
                     data-node-id="609:11460"
                   >
-                    Supports professional judgment; does not replace clinical evaluation. Unshared records are never retrieved.
+                    {t.assistantDisclaimer}
                   </p>
                 </div>
               </div>
@@ -878,7 +896,7 @@ function DispensingContent() {
                   className="font-semibold text-[18px] leading-[26px] text-[#07377f] dark:text-[#7cc1f3] w-full"
                   data-node-id="609:11462"
                 >
-                  Dispensing summary
+                  {t.dispensingSummary}
                 </p>
 
                 <div
@@ -892,7 +910,7 @@ function DispensingContent() {
                     data-name="Total units to dispense"
                   >
                     <p className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b]">
-                      Total units to dispense
+                      {t.totalUnits}
                     </p>
                     <p
                       className="font-semibold text-[24px] leading-[36px] text-[#07377f] dark:text-[#7cc1f3]"
@@ -908,15 +926,15 @@ function DispensingContent() {
                     data-name="Reviewed alerts"
                   >
                     <p className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b]">
-                      Drug interaction alerts
+                      {t.interactionAlerts}
                     </p>
                     <p className="font-normal text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7]">
                       {alertsAcknowledged ? (
                         <span className="text-emerald-600 dark:text-emerald-300 font-semibold flex items-center gap-1.5">
-                          <Check className="size-4" /> 1 moderate alert acknowledged &amp; clinically verified
+                          <Check className="size-4" /> {t.acknowledgedAlert}
                         </span>
                       ) : (
-                        "1 moderate alert • Review and acknowledge before continuing"
+                        t.pendingAlert
                       )}
                     </p>
                   </div>
@@ -928,7 +946,7 @@ function DispensingContent() {
                 >
                   {isDemo
                     ? "Mohamed Ali • Pharmacist PH-2841 \u00a0|\u00a0 Al Shifa Pharmacy"
-                    : `${userName || "Signed-in Pharmacist"}${userId ? ` • ${userId}` : ""} | Live Pharmacy`}
+                    : `${userName || common.nav.fallbackUser.pharmacist}${userId ? ` • ${userId}` : ""} | ${t.liveWorkspace}`}
                 </p>
 
                 <div
@@ -942,7 +960,7 @@ function DispensingContent() {
                     className="bg-[#008fe5] hover:bg-[#007cc7] text-white font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[280px] rounded-[8px] flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors"
                     data-node-id="609:11474"
                   >
-                    <span>Continue to Medication Review</span>
+                    <span>{t.continueMedicationReview}</span>
                     <ArrowRight className="size-4" />
                   </button>
 
@@ -952,7 +970,7 @@ function DispensingContent() {
                     className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[140px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors"
                     data-node-id="609:11475"
                   >
-                    Cancel
+                    {common.actions.cancel}
                   </button>
                 </div>
               </div>
@@ -962,7 +980,7 @@ function DispensingContent() {
                 className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                 data-node-id="609:11476"
               >
-                Pulse ID • {isDemo ? "Illustrative patient records and AI responses • No real dispensing operation is performed" : "Live dispensing workspace"}
+                Pulse ID • {isDemo ? t.illustrativeAuditFooter : t.liveAuditFooter}
               </p>
             </div>
           )}
@@ -986,13 +1004,13 @@ function DispensingContent() {
                   className="font-semibold text-[28px] leading-[36px] text-[#07377f] dark:text-[#7cc1f3] w-full"
                   data-node-id="609:11523"
                 >
-                  Medication Dispensing &amp; Safety Review
+                  {t.reviewTitle}
                 </h1>
                 <p
                   className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                   data-node-id="609:11524"
                 >
-                  Step 1 of 2 • Review medications, resolve safety concerns, and verify quantities.
+                  {t.step1Description}
                 </p>
               </div>
 
@@ -1036,13 +1054,19 @@ function DispensingContent() {
                       className="font-semibold text-[18px] leading-[26px] text-[#078bde] w-full"
                       data-node-id="609:11529"
                     >
-                      {isDemo ? "Ahmed Hassan" : selectedPrescription.rxNumber !== "—" ? `Prescription Patient (${selectedPrescription.rxNumber})` : "No prescription selected"}
+                      {isDemo
+                        ? "Ahmed Hassan"
+                        : selectedPrescription.rxNumber !== "—"
+                          ? t.patientForPrescription.replace("{id}", selectedPrescription.rxNumber)
+                          : t.noPrescriptionSelected}
                     </p>
                     <p
                       className="font-normal text-xs leading-[20px] text-[#41474f] dark:text-[#bacfd7] w-full"
                       data-node-id="609:11530"
                     >
-                      {isDemo ? "PT-10482 • Male, 48 years • National ID: ••••••4821" : "Live backend prescription workflow"}
+                      {isDemo
+                        ? `PT-10482 • ${dict.pharmacist.profile.male}, 48 ${dict.pharmacist.patient.years} • ${dict.pharmacist.patient.nationalIdLabel} ••••••4821`
+                        : t.livePrescriptionWorkflow}
                     </p>
                   </div>
 
@@ -1062,8 +1086,8 @@ function DispensingContent() {
                       data-node-id="609:11533"
                     >
                       {isDemo
-                        ? "Actual dispensing pharmacist: Mohamed Ali • PH-2841"
-                        : `Dispensing pharmacist: ${userName || "Signed-in Pharmacist"}${userId ? ` • ${userId}` : ""}`}
+                        ? `${t.actualPharmacist}: Mohamed Ali • PH-2841`
+                        : `${t.dispensingPharmacist}: ${userName || common.nav.fallbackUser.pharmacist}${userId ? ` • ${userId}` : ""}`}
                     </p>
                   </div>
                 </div>
@@ -1072,7 +1096,7 @@ function DispensingContent() {
                   className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                   data-node-id="609:11534"
                 >
-                  Authorized pharmacy access • Shared clinical summary and prescriptions only.
+                  {t.authorizedAccess}
                 </p>
 
                 {/* Dispensing type buttons */}
@@ -1085,7 +1109,7 @@ function DispensingContent() {
                     className="font-semibold text-sm leading-[20px] text-[#078bde] whitespace-nowrap"
                     data-node-id="609:11536"
                   >
-                    Dispensing type
+                    {t.dispensingType}
                   </p>
                   <button
                     type="button"
@@ -1094,7 +1118,7 @@ function DispensingContent() {
                     data-node-id="609:11537"
                     data-name="@modeRx"
                   >
-                    Prescription
+                    {t.prescription}
                   </button>
                   <Link
                     href="/pharmacist/otc"
@@ -1102,7 +1126,7 @@ function DispensingContent() {
                     data-node-id="609:11538"
                     data-name="@modeOtc"
                   >
-                    OTC
+                    {t.otc}
                   </Link>
                 </div>
 
@@ -1112,15 +1136,15 @@ function DispensingContent() {
                       className="font-semibold text-sm leading-[20px] text-[#078bde]"
                       data-node-id="609:11539"
                     >
-                      Prescription • {selectedPrescription.rxNumber}
+                      {t.prescriptionLabel} • {selectedPrescription.rxNumber}
                     </p>
                     <p
                       className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b]"
                       data-node-id="609:11540"
                     >
                       {isDemo
-                        ? "Prescription creator: Dr. Farida Amin • Pharmacist PH-1937"
-                        : `Prescriber: ${selectedPrescription.doctor}`}
+                        ? t.prescriptionCreator
+                        : t.prescriberSummary.replace("{name}", selectedPrescription.doctor)}
                     </p>
                   </div>
                   <button
@@ -1129,7 +1153,7 @@ function DispensingContent() {
                     className="text-xs font-semibold text-[#008fe5] hover:underline cursor-pointer flex items-center gap-1"
                   >
                     <ArrowLeft className="size-3.5" />
-                    <span>Change Prescription / View AI Screening</span>
+                    <span>{t.changePrescription}</span>
                   </button>
                 </div>
               </div>
@@ -1150,13 +1174,13 @@ function DispensingContent() {
                       className="font-semibold text-[18px] leading-[26px] text-[#01091e] dark:text-[#fbfeff] w-full"
                       data-node-id="609:11543"
                     >
-                      Selected medications
+                      {t.selectedMedications}
                     </p>
                     <p
                       className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                       data-node-id="609:11544"
                     >
-                      Adjust quantities within the prescribed limit. OTC mode does not require a prescription.
+                      {t.quantityHelp}
                     </p>
                   </div>
 
@@ -1213,7 +1237,7 @@ function DispensingContent() {
                             className="font-semibold text-sm leading-[20px] text-[#078bde] hover:underline cursor-pointer text-left transition-colors"
                             data-node-id={index === 1 ? "609:11583" : "609:11603"}
                           >
-                            Exclude this medication from dispensing
+                            {t.excludeMedication}
                           </button>
                         )}
                       </div>
@@ -1232,7 +1256,7 @@ function DispensingContent() {
                   className="font-semibold text-[18px] leading-[26px] text-[#07377f] dark:text-[#7cc1f3] w-full"
                   data-node-id="609:11659"
                 >
-                  Dispensing summary
+                  {t.dispensingSummary}
                 </p>
 
                 <div
@@ -1249,7 +1273,7 @@ function DispensingContent() {
                       className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b]"
                       data-node-id="609:11662"
                     >
-                      Selected medications
+                      {t.selectedMedicationsSummary}
                     </p>
                     <p
                       className="font-semibold text-[24px] leading-[36px] text-[#07377f] dark:text-[#7cc1f3]"
@@ -1268,7 +1292,7 @@ function DispensingContent() {
                       className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b]"
                       data-node-id="609:11665"
                     >
-                      Total units to dispense
+                      {t.totalUnits}
                     </p>
                     <p
                       className="font-semibold text-[24px] leading-[36px] text-[#07377f] dark:text-[#7cc1f3]"
@@ -1287,13 +1311,13 @@ function DispensingContent() {
                       className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b]"
                       data-node-id="609:11668"
                     >
-                      Drug interaction alerts
+                      {t.interactionAlerts}
                     </p>
                     <p
                       className="font-normal text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7]"
                       data-node-id="609:11669"
                     >
-                      1 moderate alert • Review and acknowledge before continuing
+                      {t.pendingAlert}
                     </p>
                   </div>
                 </div>
@@ -1304,7 +1328,7 @@ function DispensingContent() {
                 >
                   {isDemo
                     ? "Mohamed Ali • Pharmacist PH-2841 \u00a0|\u00a0 Al Shifa Pharmacy"
-                    : `${userName || "Signed-in Pharmacist"}${userId ? ` • ${userId}` : ""} | Live Pharmacy`}
+                    : `${userName || common.nav.fallbackUser.pharmacist}${userId ? ` • ${userId}` : ""} | ${t.liveWorkspace}`}
                 </p>
 
                 <div
@@ -1319,8 +1343,8 @@ function DispensingContent() {
                     data-node-id="609:11674"
                     data-name="@continue"
                   >
-                    <span>Continue to Confirmation</span>
-                    <ArrowRight className="size-4" />
+                    <span>{t.continueConfirmation}</span>
+                    <ArrowRight className={`size-4 ${isRtl ? "rotate-180" : ""}`} />
                   </button>
 
                   <button
@@ -1328,8 +1352,8 @@ function DispensingContent() {
                     onClick={() => goToStep(0)}
                     className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[180px] rounded-[8px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                   >
-                    <ArrowLeft className="size-4" />
-                    <span>Back to Step 1</span>
+                    <ArrowLeft className={`size-4 ${isRtl ? "rotate-180" : ""}`} />
+                    <span>{t.backToStep1}</span>
                   </button>
 
                   <button
@@ -1339,7 +1363,7 @@ function DispensingContent() {
                     data-node-id="609:11675"
                     data-name="@cancel"
                   >
-                    Cancel
+                    {common.actions.cancel}
                   </button>
                 </div>
               </div>
@@ -1349,7 +1373,7 @@ function DispensingContent() {
                 className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                 data-node-id="609:11676"
               >
-                Pulse ID • {isDemo ? "Illustrative patient records and AI responses • No real dispensing operation is performed" : "Live dispensing workspace"}
+                Pulse ID • {isDemo ? t.illustrativeAuditFooter : t.liveAuditFooter}
               </p>
             </div>
           )}
@@ -1373,13 +1397,13 @@ function DispensingContent() {
                   className="font-semibold text-[28px] leading-[36px] text-[#07377f] dark:text-[#7cc1f3] w-full"
                   data-node-id="609:11723"
                 >
-                  Dispensing Confirmation
+                  {t.confirmationTitle}
                 </h1>
                 <p
                   className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                   data-node-id="609:11724"
                 >
-                  Step 2 of 2 • Review and approve the dispensing operation. Dr. Mohamed Ahmed
+                  {t.step2Description} Dr. Mohamed Ahmed
                 </p>
               </div>
 
@@ -1422,19 +1446,25 @@ function DispensingContent() {
                       className="font-semibold text-[18px] leading-[26px] text-[#078bde] w-full"
                       data-node-id="609:11736"
                     >
-                      {isDemo ? "Ahmed Hassan" : selectedPrescription.rxNumber !== "—" ? `Prescription Patient (${selectedPrescription.rxNumber})` : "No prescription selected"}
+                      {isDemo
+                        ? "Ahmed Hassan"
+                        : selectedPrescription.rxNumber !== "—"
+                          ? t.patientForPrescription.replace("{id}", selectedPrescription.rxNumber)
+                          : t.noPrescriptionSelected}
                     </p>
                     <p
                       className="font-normal text-xs leading-[20px] text-[#41474f] dark:text-[#bacfd7] w-full"
                       data-node-id="609:11737"
                     >
-                      {isDemo ? "Patient ID: PT-10482 • National ID: ••••••4821" : "Live backend prescription workflow"}
+                      {isDemo
+                        ? `${dict.pharmacist.patient.patientId} PT-10482 • ${dict.pharmacist.patient.nationalIdLabel} ••••••4821`
+                        : t.livePrescriptionWorkflow}
                     </p>
                     <p
                       className="font-semibold text-sm leading-[20px] text-[#078bde] w-full"
                       data-node-id="609:11738"
                     >
-                      Prescription • {selectedPrescription.rxNumber}
+                      {t.prescriptionLabel} • {selectedPrescription.rxNumber}
                     </p>
                   </div>
                 </div>
@@ -1450,7 +1480,7 @@ function DispensingContent() {
                   className="font-semibold text-[18px] leading-[26px] text-[#01091e] dark:text-[#fbfeff] w-full"
                   data-node-id="609:11740"
                 >
-                  Medications being dispensed
+                  {t.medicationsBeingDispensed}
                 </p>
 
                 <p
@@ -1464,7 +1494,7 @@ function DispensingContent() {
                       <span> </span>
                       <span className="text-[#41474f] dark:text-[#bacfd7]">Cardiology </span>
                       <span className="text-[#bacfd7]">•</span>
-                      <span className="font-normal text-[#41474f] dark:text-[#bacfd7]"> Nov 10, 2026</span>
+                      <span className="font-normal text-[#41474f] dark:text-[#bacfd7]"> {formatDate("Nov 10, 2026", language)}</span>
                     </>
                   ) : (
                     <>
@@ -1478,7 +1508,7 @@ function DispensingContent() {
                       {selectedPrescription.date && (
                         <>
                           <span className="text-[#bacfd7]"> • </span>
-                          <span className="font-normal text-[#41474f] dark:text-[#bacfd7]">{selectedPrescription.date}</span>
+                          <span className="font-normal text-[#41474f] dark:text-[#bacfd7]">{formatDate(selectedPrescription.date, language)}</span>
                         </>
                       )}
                     </>
@@ -1495,7 +1525,7 @@ function DispensingContent() {
                     className="font-semibold text-[18px] leading-[26px] text-[#078bde] w-full"
                     data-node-id="609:11743"
                   >
-                    {medications.filter((m) => !m.excluded)[0]?.name || (isDemo ? "Amoxicillin 500 mg" : "No active medications selected")}
+                    {medications.filter((m) => !m.excluded)[0]?.name || (isDemo ? "Amoxicillin 500 mg" : t.selectedMedicationNone)}
                   </p>
                   {medications.filter((m) => !m.excluded).length > 0 && (
                     <>
@@ -1514,7 +1544,7 @@ function DispensingContent() {
                           className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b]"
                           data-node-id="609:11746"
                         >
-                          Quantity to dispense:
+                          {t.quantityToDispense}
                         </p>
                         <p
                           className="font-semibold text-[18px] leading-[26px] text-[#078bde]"
@@ -1552,7 +1582,7 @@ function DispensingContent() {
                       </p>
                       <div className="flex gap-[12px] items-center w-full whitespace-nowrap">
                         <p className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b]">
-                          Quantity to dispense:
+                          {t.quantityToDispense}
                         </p>
                         <p className="font-semibold text-[18px] leading-[26px] text-[#078bde]">
                           {med.quantity}
@@ -1574,7 +1604,7 @@ function DispensingContent() {
                     className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b]"
                     data-node-id="609:11757"
                   >
-                    Total medications:
+                    {t.totalMedications}
                   </p>
                   <p
                     className="font-semibold text-base leading-[26px] text-[#078bde]"
@@ -1586,7 +1616,7 @@ function DispensingContent() {
                     className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] ml-4"
                     data-node-id="609:11759"
                   >
-                    Total units:
+                    {t.totalUnits}
                   </p>
                   <p
                     className="font-semibold text-base leading-[26px] text-[#078bde]"
@@ -1607,7 +1637,7 @@ function DispensingContent() {
                   className="font-semibold text-[18px] leading-[26px] text-[#01091e] dark:text-[#fbfeff] w-full"
                   data-node-id="609:11762"
                 >
-                  Reviewed drug interaction alerts
+                  {t.reviewedAlerts}
                 </p>
                 {isDemo ? (
                   <>
@@ -1615,7 +1645,7 @@ function DispensingContent() {
                       className="font-normal text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7] w-full"
                       data-node-id="609:11763"
                     >
-                      1 moderate alert • Review and acknowledge before continuing
+                      {t.pendingAlert}
                     </p>
 
                     <div
@@ -1627,13 +1657,13 @@ function DispensingContent() {
                         className="font-semibold text-[#ab4a05] dark:text-amber-300 w-full"
                         data-node-id="609:11765"
                       >
-                        MODERATE • Potassium chloride + lisinopril
+                        {t.moderateInteraction}
                       </p>
                       <p
                         className="font-normal text-[#41474f] dark:text-[#bacfd7] w-full"
                         data-node-id="609:11766"
                       >
-                        Concurrent potassium supplementation and lisinopril may raise serum potassium. Verify recent potassium and renal function, and clarify monitoring with the prescriber before dispensing.
+                        {t.interactionGuidance}
                       </p>
                     </div>
 
@@ -1641,18 +1671,18 @@ function DispensingContent() {
                       className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                       data-node-id="609:11767"
                     >
-                      Known allergy: Ibuprofen — hives • Reviewed against authorized record AL-10482-01.
+                      {t.knownAllergy}
                     </p>
                     <p
                       className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                       data-node-id="609:11768"
                     >
-                      Safety review acknowledged by Mohamed Ali. AI-generated guidance is supplementary; approval is the pharmacist’s responsibility.
+                      {t.safetyAcknowledged}
                     </p>
                   </>
                 ) : (
                   <p className="font-normal text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7] w-full">
-                    No automated interaction alerts returned for this live prescription. Review allergies and clinical interactions prior to confirming dispensing.
+                    {t.noLiveInteractions}
                   </p>
                 )}
               </div>
@@ -1667,7 +1697,7 @@ function DispensingContent() {
                   className="font-semibold text-[18px] leading-[26px] text-[#01091e] dark:text-[#fbfeff] w-full"
                   data-node-id="609:11770"
                 >
-                  Pharmacist &amp; pharmacy audit
+                  {t.pharmacistAudit}
                 </p>
 
                 <div
@@ -1684,14 +1714,14 @@ function DispensingContent() {
                       className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                       data-node-id="609:11773"
                     >
-                      Actual dispensing pharmacist
+                      {t.actualPharmacist}
                     </p>
                     <div
                       className="font-semibold text-sm text-[#078bde] w-full"
                       data-node-id="609:11774"
                     >
-                      <p className="leading-[20px] mb-0">{isDemo ? "Mohamed Ali" : userName || "Signed-in Pharmacist"}</p>
-                      <p className="leading-[20px]">Pharmacist ID: {isDemo ? "PH-2841" : userId || "—"}</p>
+                      <p className="leading-[20px] mb-0">{isDemo ? "Mohamed Ali" : userName || common.nav.fallbackUser.pharmacist}</p>
+                      <p className="leading-[20px]">{t.pharmacistId} {isDemo ? "PH-2841" : userId || "—"}</p>
                     </div>
                   </div>
 
@@ -1704,14 +1734,14 @@ function DispensingContent() {
                       className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                       data-node-id="609:11776"
                     >
-                      Dispensing pharmacy
+                      {t.dispensingPharmacy}
                     </p>
                     <div
                       className="font-semibold text-sm text-[#078bde] w-full"
                       data-node-id="609:11777"
                     >
                       <p className="leading-[20px] mb-0">{isDemo ? "Al Shifa Pharmacy" : "PulseID Live Pharmacy"}</p>
-                      <p className="leading-[20px]">{isDemo ? "Pharmacy ID: PHR-0048" : "Live workspace"}</p>
+                      <p className="leading-[20px]">{isDemo ? t.pharmacyIdLabel.replace("{id}", "PHR-0048") : t.liveWorkspace}</p>
                     </div>
                   </div>
 
@@ -1724,14 +1754,14 @@ function DispensingContent() {
                       className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                       data-node-id="609:11779"
                     >
-                      Dispensing date &amp; time
+                      {t.dispensingDateTime}
                     </p>
                     <div
                       className="font-semibold text-sm text-[#078bde] w-full"
                       data-node-id="609:11780"
                     >
-                      <p className="leading-[20px] mb-0">Nov 12, 2026</p>
-                      <p className="leading-[20px]">11:18 AM • Example timestamp</p>
+                      <p className="leading-[20px] mb-0">{formatDate("Nov 12, 2026", language)}</p>
+                      <p className="leading-[20px]">11:18 AM • {t.exampleTimestamp}</p>
                     </div>
                   </div>
                 </div>
@@ -1740,13 +1770,13 @@ function DispensingContent() {
                   className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full pt-1"
                   data-node-id="609:11781"
                 >
-                  Prescription creator: Dr. Farida Amin • Pharmacist PH-1937
+                  {t.prescriptionCreator}
                 </p>
                 <p
                   className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                   data-node-id="609:11782"
                 >
-                  The original prescription author and the pharmacist performing this dispensing operation are stored as separate identities.
+                  {t.separateIdentities}
                 </p>
               </div>
 
@@ -1760,13 +1790,13 @@ function DispensingContent() {
                   className="font-semibold text-[18px] leading-[26px] text-[#07377f] dark:text-[#7cc1f3] w-full"
                   data-node-id="609:11784"
                 >
-                  Confirm this operation
+                  {t.confirmOperation}
                 </p>
                 <p
                   className="font-normal text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7] w-full"
                   data-node-id="609:11785"
                 >
-                  Completing creates a permanent medical record linked to this patient, pharmacy, and actual dispensing pharmacist. No operation is saved before confirmation.
+                  {t.confirmWarning}
                 </p>
 
                 <div
@@ -1778,9 +1808,7 @@ function DispensingContent() {
                     type="button"
                     onClick={() => {
                       if (!isDemo) {
-                        setLiveNotice(
-                          "Dispensing quantity updates require a dedicated backend PrescriptionDispense mutation endpoint (not yet exposed in Swagger v1)."
-                        );
+                        setLiveNotice(t.mutationUnavailable);
                         return;
                       }
                       setConfirmedModalOpen(true);
@@ -1789,7 +1817,7 @@ function DispensingContent() {
                     data-node-id="609:11789"
                     data-name="@confirm"
                   >
-                    Confirm &amp; Complete Dispensing
+                    {t.confirmComplete}
                   </button>
 
                   <button
@@ -1799,12 +1827,12 @@ function DispensingContent() {
                     data-node-id="609:11790"
                     data-name="@back"
                   >
-                    <ArrowLeft className="size-4" />
-                    <span>Back to Review</span>
+                    <ArrowLeft className={`size-4 ${isRtl ? "rotate-180" : ""}`} />
+                    <span>{t.backToReview}</span>
                   </button>
                 </div>
                 {liveNotice && !isDemo && (
-                  <div className="bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-amber-800 dark:text-amber-300 font-medium w-full">
+                  <div role="status" aria-live="polite" className="bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 rounded-xl px-4 py-3 text-xs sm:text-sm text-amber-800 dark:text-amber-300 font-medium w-full">
                     {liveNotice}
                   </div>
                 )}
@@ -1812,7 +1840,7 @@ function DispensingContent() {
 
               {/* Footer audit text */}
               <p className="font-normal text-xs leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full">
-                Pulse ID • {isDemo ? "Illustrative patient records and AI responses • No real dispensing operation is performed" : "Live dispensing workspace"}
+                Pulse ID • {isDemo ? t.illustrativeAuditFooter : t.liveAuditFooter}
               </p>
             </div>
           )}
@@ -1822,18 +1850,18 @@ function DispensingContent() {
       {/* Dispensing Completed Success Modal */}
       {confirmedModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-[#3f4042] rounded-2xl w-full max-w-lg shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
+          <div dir={dir} role="dialog" aria-modal="true" aria-labelledby="dispense-success-title" className="bg-white dark:bg-[#3f4042] rounded-2xl w-full max-w-lg shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
             <div className="p-6 bg-[#02307d] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="size-10 rounded-full bg-emerald-500/20 border border-emerald-400 flex items-center justify-center text-emerald-400">
                   <Check className="size-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold">Dispensing Completed</h3>
+                  <h3 id="dispense-success-title" className="text-lg font-bold">{t.completedTitle}</h3>
                   <p className="text-xs text-sky-200">
                     {isDemo
                       ? "RX-2026-9042 • Ahmed Hassan (PT-10482)"
-                      : `${selectedPrescription.rxNumber} • Live Dispensing`}
+                      : `${selectedPrescription.rxNumber} • ${t.liveDispensing}`}
                   </p>
                 </div>
               </div>
@@ -1841,39 +1869,49 @@ function DispensingContent() {
                 type="button"
                 onClick={() => setConfirmedModalOpen(false)}
                 className="text-white/80 hover:text-white cursor-pointer"
+                aria-label={common.actions.close}
               >
                 <X className="size-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4 text-left">
+            <div className="p-6 space-y-4 text-start">
               <div className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 rounded-xl p-4 text-xs text-emerald-900 dark:text-emerald-200 space-y-1.5">
                 <div className="flex items-center gap-2 font-semibold text-sm text-emerald-800 dark:text-emerald-300">
                   <ShieldCheck className="size-4" />
-                  <span>Permanent Dispensing Record Verified</span>
+                  <span>{t.verifiedRecord}</span>
                 </div>
                 <p>
-                  Receipt ID: <span className="font-mono font-bold">RCPT-2026-9042-8841</span>
+                  {t.receiptId} <span className="font-mono font-bold">RCPT-2026-9042-8841</span>
                 </p>
                 <p>
                   {isDemo
-                    ? `Dispensed ${selectedMedCount} medications (${totalUnits} total units) by Pharmacist Mohamed Ali (PH-2841) at Al Shifa Pharmacy.`
-                    : `Dispensed ${selectedMedCount} medications (${totalUnits} total units) by ${userName || "Signed-in Pharmacist"}${userId ? ` (${userId})` : ""}.`}
+                    ? t.permanentReceiptDetails
+                        .replace("{count}", String(selectedMedCount))
+                        .replace("{units}", String(totalUnits))
+                        .replace("{name}", "Mohamed Ali")
+                        .replace("{id}", "PH-2841")
+                        .replace("{pharmacy}", "Al Shifa Pharmacy")
+                    : t.liveReceiptDetails
+                        .replace("{count}", String(selectedMedCount))
+                        .replace("{units}", String(totalUnits))
+                        .replace("{name}", userName || common.nav.fallbackUser.pharmacist)
+                        .replace("{id}", userId ? ` (${userId})` : "")}
                 </p>
               </div>
 
               <div className="bg-sky-50 dark:bg-[#078bde]/15 border border-sky-200 dark:border-[#292b2f] rounded-xl p-4 space-y-2 text-xs">
-                <p className="font-semibold text-[#02307d] dark:text-[#7cc1f3]">Dispensed Items:</p>
+                <p className="font-semibold text-[#02307d] dark:text-[#7cc1f3]">{t.dispensedItems}</p>
                 {activeMedications.map((med, idx) => (
                   <div key={idx} className="flex justify-between text-slate-700 dark:text-[#bacfd7]">
                     <span>{med.name}</span>
-                    <span className="font-semibold">{med.quantity} units</span>
+                    <span className="font-semibold">{med.quantity} {t.units}</span>
                   </div>
                 ))}
               </div>
 
               <p className="text-xs text-slate-500 dark:text-[#8b8b8b]">
-                Patient record updated in national repository. Prescription status marked as completed.
+                {t.patientRecordUpdated}
               </p>
             </div>
 
@@ -1886,7 +1924,7 @@ function DispensingContent() {
                 className="px-4 py-2 rounded-lg border border-slate-300 dark:border-[#292b2f] text-sm font-semibold text-slate-700 dark:text-[#bacfd7] hover:bg-white dark:hover:bg-[#2b2b2b] flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="size-4" />
-                <span>Print Receipt</span>
+                <span>{t.printReceipt}</span>
               </button>
               <button
                 type="button"
@@ -1896,7 +1934,7 @@ function DispensingContent() {
                 }}
                 className="px-5 py-2 rounded-lg bg-[#008fe5] hover:bg-[#007cc7] text-white text-sm font-bold shadow-xs cursor-pointer"
               >
-                Return to Prescriptions
+                {t.returnToPrescriptions}
               </button>
             </div>
           </div>
@@ -1917,11 +1955,12 @@ function DispensingContent() {
 }
 
 export default function PharmacistDispensingPage() {
+  const { dict } = useLanguage();
   return (
     <Suspense
       fallback={
         <div className="min-h-screen bg-white dark:bg-[#01091e] flex items-center justify-center p-8">
-          <p className="text-sm font-semibold text-[#07377f] dark:text-[#7cc1f3]">Loading dispensing review...</p>
+          <p className="text-sm font-semibold text-[#07377f] dark:text-[#7cc1f3]">{dict.pharmacist.dispense.loading}</p>
         </div>
       }
     >

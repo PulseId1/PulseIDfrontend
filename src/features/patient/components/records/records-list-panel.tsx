@@ -4,6 +4,8 @@ import React from "react";
 import Image from "next/image";
 import { MedicalRecordItem } from "@/lib/api/patient-types";
 import { RecordCategory } from "../../hooks/use-medical-records";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, interpolate } from "@/lib/i18n/formatters";
 
 interface RecordsListPanelProps {
   readonly activeTab: RecordCategory;
@@ -28,6 +30,22 @@ export function RecordsListPanel({
   isLoading = false,
   liveError = null,
 }: RecordsListPanelProps) {
+  const { language, dict } = useLanguage();
+  const messages = dict.patient.messages;
+  const translateStatus = (status: string) => {
+    const knownLabels: Record<string, string> = {
+      Active: messages.Active,
+      Final: messages.Final,
+      Resolved: messages.Resolved,
+      "DICOM Ready": messages["DICOM Ready"],
+      "Within range": messages["Within range"],
+    };
+    const normalResult = status.match(/^Normal \((.+) mg\/dL\)$/);
+    if (normalResult) {
+      return interpolate(messages["Normal ({value} mg/dL)"], { value: normalResult[1] });
+    }
+    return knownLabels[status] || status;
+  };
   const [otcDetailsExpanded, setOtcDetailsExpanded] = React.useState(true);
   const [otcFromDate, setOtcFromDate] = React.useState("");
   const [otcToDate, setOtcToDate] = React.useState("");
@@ -35,61 +53,74 @@ export function RecordsListPanel({
 
   // Category headers matching exact Figma nodes
   const getCategoryHeader = () => {
-    const countLabel = `${displayedRecords.length} ${isDemo ? "Sample Records" : "Records"}`;
+    const countLabel = interpolate(
+      isDemo ? messages["{count} Sample Records"] : messages["{count} Records"],
+      { count: displayedRecords.length },
+    );
     switch (activeTab) {
       case "history":
         return {
-          title: "Medical History",
+          title: messages["Medical History"],
           badge: countLabel,
           subtitle: isDemo
-            ? "Sample records • Previous illnesses, treatment and recovery."
-            : "Previous illnesses, treatment and recovery from your PulseID record.",
-          buttonLabel: "Upload Report",
+            ? messages["Sample records • Previous illnesses, treatment and recovery."]
+            : messages["Previous illnesses, treatment and recovery from your PulseID record."],
+          buttonLabel: messages["Upload Report"],
           nodeId: "299:3911",
         };
       case "labs":
         return {
-          title: "Lab Tests & Biomarkers",
-          badge: isDemo ? "4 Authenticated Results" : `${displayedRecords.length} Results`,
-          subtitle: "Diagnostic laboratory work, lipid panels, pathology analysis, and automated biometrics.",
-          buttonLabel: "Upload Report",
+          title: messages["Lab Tests & Biomarkers"],
+          badge: isDemo
+            ? messages["4 Authenticated Results"]
+            : interpolate(messages["{count} Results"], { count: displayedRecords.length }),
+          subtitle: messages["Diagnostic laboratory work, lipid panels, pathology analysis, and automated biometrics."],
+          buttonLabel: messages["Upload Report"],
           nodeId: "568:3521",
         };
       case "radiology":
         return {
-          title: "Radiology & X-rays",
-          badge: isDemo ? "4 Sample Records" : countLabel,
+          title: messages["Radiology & X-rays"],
+          badge: isDemo
+            ? interpolate(messages["{count} Sample Records"], { count: 4 })
+            : countLabel,
           subtitle: isDemo
-            ? "Sample records • Imaging findings and study documents."
-            : "Imaging findings and study documents from your PulseID record.",
-          buttonLabel: "Upload Report",
+            ? messages["Sample records • Imaging findings and study documents."]
+            : messages["Imaging findings and study documents from your PulseID record."],
+          buttonLabel: messages["Upload Report"],
           nodeId: "299:4193",
         };
       case "diagnoses":
         return {
-          title: "Medical Diagnoses",
-          badge: isDemo ? "3 Sample Records" : countLabel,
+          title: messages["Medical Diagnoses"],
+          badge: isDemo
+            ? interpolate(messages["{count} Sample Records"], { count: 3 })
+            : countLabel,
           subtitle: isDemo
-            ? "Sample records • Physician assessments and clinical status."
-            : "Physician assessments and clinical diagnoses from your PulseID record.",
-          buttonLabel: "Upload Report",
+            ? messages["Sample records • Physician assessments and clinical status."]
+            : messages["Physician assessments and clinical diagnoses from your PulseID record."],
+          buttonLabel: messages["Upload Report"],
           nodeId: "299:4535",
         };
       case "prescriptions":
         return {
-          title: "Prescriptions",
-          badge: isDemo ? "3 saved prescriptions" : `${displayedRecords.length} prescriptions`,
-          subtitle: "Past prescriptions with the prescribing doctor and dispensing pharmacist.",
-          buttonLabel: "＋ Add Prescription",
+          title: messages.Prescriptions,
+          badge: isDemo
+            ? messages["3 saved prescriptions"]
+            : interpolate(messages["{count} prescriptions"], { count: displayedRecords.length }),
+          subtitle: messages["Past prescriptions with the prescribing doctor and dispensing pharmacist."],
+          buttonLabel: `＋ ${messages["Add Prescription"]}`,
           nodeId: "564:1914",
         };
       case "otc":
       default:
         return {
-          title: "OTC Dispensing History",
-          badge: isDemo ? "OTC Dispensing Logs" : `${displayedRecords.length} OTC Logs`,
-          subtitle: "Your OTC records only • Separate from prescribed medications",
-          buttonLabel: "Upload Report",
+          title: messages["OTC Dispensing History"],
+          badge: isDemo
+            ? messages["OTC Dispensing Logs"]
+            : interpolate(messages["{count} OTC Logs"], { count: displayedRecords.length }),
+          subtitle: messages["Your OTC records only • Separate from prescribed medications"],
+          buttonLabel: messages["Upload Report"],
           nodeId: "526:10331",
         };
     }
@@ -105,7 +136,7 @@ export function RecordsListPanel({
       {/* 1. Category Header Row matching Figma Nodes */}
       {activeTab === "otc" ? (
         <div
-          className="flex flex-col gap-[2px] items-start text-left w-full"
+          className="flex flex-col gap-[2px] items-start text-start w-full"
           data-node-id="526:10330"
           data-name="OTC history heading"
         >
@@ -113,18 +144,18 @@ export function RecordsListPanel({
             className="text-[22px] font-bold text-[#01091e] dark:text-[#fbfeff] leading-[27px] font-sans"
             data-node-id="526:10331"
           >
-            OTC Dispensing History
+            {messages["OTC Dispensing History"]}
           </h2>
           <p
             className="text-[13px] font-normal text-[#41474f] dark:text-[#bacfd7] leading-[20px] font-sans"
             data-node-id="526:10332"
           >
-            Your OTC records only • Separate from prescribed medications
+            {messages["Your OTC records only • Separate from prescribed medications"]}
           </p>
         </div>
       ) : (
         <div
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left w-full"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-start w-full"
           data-node-id={header.nodeId}
           data-name="Category Header"
         >
@@ -162,7 +193,7 @@ export function RecordsListPanel({
             } rounded-[4px] text-[12px] sm:text-[13px] font-bold text-white transition-colors flex items-center gap-[6px] self-start sm:self-auto cursor-pointer shadow-xs shrink-0`}
           >
             {activeTab === "prescriptions" ? (
-              <span>＋ Add Prescription</span>
+              <span>{header.buttonLabel}</span>
             ) : (
               <>
                 <Image
@@ -199,13 +230,13 @@ export function RecordsListPanel({
                 type="text"
                 value={recordSearch}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search medications or pharmacy"
+                placeholder={messages["Search medications or pharmacy"]}
                 className="w-full bg-transparent text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff] placeholder-[#727272] dark:placeholder-[#8b8b8b] focus:outline-none"
               />
             </div>
             {editingDatePicker === "from" ? (
               <div className="bg-white dark:bg-[#3f4042] border border-[#078BDE] rounded-[8px] h-[40px] px-[12px] w-[204px] flex items-center justify-between gap-2 shrink-0">
-                <span className="text-[12px] font-bold text-[#02307D] dark:text-[#7cc1f3]">From:</span>
+                <span className="text-[12px] font-bold text-[#02307D] dark:text-[#7cc1f3]">{messages["From:"]}</span>
                 <input
                   type="date"
                   value={otcFromDate}
@@ -225,12 +256,12 @@ export function RecordsListPanel({
                 className="bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[40px] px-[16px] w-[204px] flex items-center justify-center text-[14px] font-semibold text-[#02307D] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors shrink-0 cursor-pointer"
                 data-node-id="526:10335"
               >
-                From: {otcFromDate || "Any date"}
+                {interpolate(messages["From: {date}"], { date: otcFromDate ? formatDate(otcFromDate, language) : messages["Any date"] })}
               </button>
             )}
             {editingDatePicker === "to" ? (
               <div className="bg-white dark:bg-[#3f4042] border border-[#078BDE] rounded-[8px] h-[40px] px-[12px] w-[204px] flex items-center justify-between gap-2 shrink-0">
-                <span className="text-[12px] font-bold text-[#02307D] dark:text-[#7cc1f3]">To:</span>
+                <span className="text-[12px] font-bold text-[#02307D] dark:text-[#7cc1f3]">{messages["To:"]}</span>
                 <input
                   type="date"
                   value={otcToDate}
@@ -250,7 +281,7 @@ export function RecordsListPanel({
                 className="bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[40px] px-[16px] w-[204px] flex items-center justify-center text-[14px] font-semibold text-[#02307D] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors shrink-0 cursor-pointer"
                 data-node-id="526:10336"
               >
-                To: {otcToDate || "Any date"}
+                {interpolate(messages["To: {date}"], { date: otcToDate ? formatDate(otcToDate, language) : messages["Any date"] })}
               </button>
             )}
           </div>
@@ -263,9 +294,15 @@ export function RecordsListPanel({
             <span>
               {isDemo
                 ? otcFromDate || otcToDate
-                  ? `Showing OTC preview filtered for ${otcFromDate || "earliest"} to ${otcToDate || "latest"}. No live OTC transaction feed connected.`
-                  : "No OTC transaction data supplied. The card below is a layout preview, not a patient record."
-                : "Over-the-counter pharmacy dispensations recorded for your account appear below."}
+                  ? interpolate(
+                      messages["Showing OTC preview filtered for {from} to {to}. No live OTC transaction feed connected."],
+                      {
+                        from: otcFromDate ? formatDate(otcFromDate, language) : messages.earliest,
+                        to: otcToDate ? formatDate(otcToDate, language) : messages.latest,
+                      },
+                    )
+                  : messages["No OTC transaction data supplied. The card below is a layout preview, not a patient record."]
+                : messages["Over-the-counter pharmacy dispensations recorded for your account appear below."]}
             </span>
             {(otcFromDate || otcToDate) && (
               <button
@@ -276,7 +313,7 @@ export function RecordsListPanel({
                 }}
                 className="text-[12px] font-bold text-[#078BDE] dark:text-[#34d8e1] hover:underline cursor-pointer"
               >
-                Reset dates
+                {messages["Reset dates"]}
               </button>
             )}
           </div>
@@ -284,7 +321,7 @@ export function RecordsListPanel({
       )}
 
       {/* 4. List of Records Cards matching exact Figma Nodes */}
-      <div className="flex flex-col gap-[16px] w-full text-left">
+      <div className="flex flex-col gap-[16px] w-full text-start">
         {isDemo && activeTab === "labs" ? (
           <>
             {/* Lab Test Card 1: Fasting Blood Glucose (Figma Node 568:3535) */}
@@ -330,12 +367,12 @@ export function RecordsListPanel({
                           className="text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-[16px]"
                           data-node-id="568:3545"
                         >
-                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Requested by: </span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{messages["Requested by:"]} </span>
                           <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Dr. Sherif Mansour</span>
-                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • Laboratory: `}</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • ${messages["Laboratory:"]} `}</span>
                           <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Al Borg Diagnostics, Maadi Branch</span>
                           <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • `}</span>
-                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Date: Aug 14, 2024</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{messages["Date:"]} {formatDate("2024-08-14", language)}</span>
                         </div>
                       </div>
                     </div>
@@ -350,7 +387,7 @@ export function RecordsListPanel({
                         className="font-bold text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal"
                         data-node-id="568:3548"
                       >
-                        Normal (94 mg/dL)
+                        {interpolate(messages["Normal ({value} mg/dL)"], { value: 94 })}
                       </span>
                     </div>
                     <button
@@ -395,19 +432,19 @@ export function RecordsListPanel({
                     className="font-medium text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal"
                     data-node-id="568:3556"
                   >
-                    Fasting Baseline: 70 mg/dL
+                    {interpolate(messages["Fasting Baseline: {value} mg/dL"], { value: 70 })}
                   </span>
                   <span
                     className="font-bold text-[12px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal"
                     data-node-id="568:3558"
                   >
-                    Patient: 94 mg/dL
+                    {interpolate(messages["Patient: {value} mg/dL"], { value: 94 })}
                   </span>
                   <span
                     className="font-medium text-[12px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal"
                     data-node-id="568:3560"
                   >
-                    Upper Normal: 99 mg/dL
+                    {interpolate(messages["Upper Normal: {value} mg/dL"], { value: 99 })}
                   </span>
                 </div>
 
@@ -448,13 +485,13 @@ export function RecordsListPanel({
                     className="font-normal text-[11px] text-[#41474f] dark:text-[#bacfd7] whitespace-nowrap leading-normal"
                     data-node-id="568:3568"
                   >
-                    Optimal Clinical Range
+                    {messages["Optimal Clinical Range"]}
                   </span>
                   <span
                     className="font-medium text-[11px] text-[#727272] dark:text-[#8b8b8b] whitespace-nowrap leading-normal"
                     data-node-id="568:3570"
                   >
-                    Within safe physiological threshold
+                    {messages["Within safe physiological threshold"]}
                   </span>
                 </div>
               </div>
@@ -503,12 +540,12 @@ export function RecordsListPanel({
                           className="text-[10px] text-[#41474f] dark:text-[#bacfd7] leading-[16px]"
                           data-node-id="568:3581"
                         >
-                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Requested by: </span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{messages["Requested by:"]} </span>
                           <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Dr. Mona El-Shazly</span>
-                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • Assigned Laboratory: `}</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • ${messages["Assigned Laboratory:"]} `}</span>
                           <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Al Borg Diagnostics, Maadi Branch</span>
                           <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • `}</span>
-                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Ordered: Today, 08:30 AM</span>
+                          <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{messages["Ordered:"]} {messages["Today, 08:30 AM"]}</span>
                         </div>
                       </div>
                     </div>
@@ -631,7 +668,7 @@ export function RecordsListPanel({
                     className="font-normal text-[10px] text-[#727272] dark:text-[#8b8b8b] text-center whitespace-nowrap leading-normal"
                     data-node-id="568:3610"
                   >
-                    {`Normal (<150)`}
+                    {interpolate(messages["Normal (<{value})"], { value: 150 })}
                   </span>
                 </div>
 
@@ -697,9 +734,9 @@ export function RecordsListPanel({
                       className="text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-[16px]"
                       data-node-id="568:3625"
                     >
-                      <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Requested by: </span>
+                      <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{messages["Requested by:"]} </span>
                       <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Dr. Sherif Mansour</span>
-                      <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • Laboratory: `}</span>
+                      <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • ${messages["Laboratory:"]} `}</span>
                       <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Al Borg Diagnostics</span>
                       <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • Verified through automated serum spectrometry • Ref: LP-90218`}</span>
                     </div>
@@ -731,7 +768,7 @@ export function RecordsListPanel({
                 >
                   <p className="leading-[1.55] mb-0">Hemoglobin: 14.8 g/dL (13.5–17.5) • WBC: 6.4 ×10⁹/L (4.0–11.0)</p>
                   <p className="leading-[1.55] mb-0">Platelets: 245 ×10⁹/L (150–450) • Hematocrit: 44% (41–53)</p>
-                  <p className="leading-[1.55]">Interpretation: No anemia, leukocytosis or platelet abnormality.</p>
+                  <p className="leading-[1.55]">{messages["Interpretation:"]} No anemia, leukocytosis or platelet abnormality.</p>
                 </div>
               </div>
 
@@ -820,11 +857,11 @@ export function RecordsListPanel({
                         className="text-[12px] text-[#41474f] dark:text-[#bacfd7] leading-[16px]"
                         data-node-id="568:3648"
                       >
-                        <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Requested by: </span>
+                        <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{messages["Requested by:"]} </span>
                         <span className="font-bold text-[#0a1a3a] dark:text-[#fbfeff]">Dr. Tarek Ezzat</span>
-                        <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • Imaging Center: Cairo Scan Diagnostic Imaging •`}</span>
+                        <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{` • ${messages["Imaging Center:"]} Cairo Scan Diagnostic Imaging •`}</span>
                         <br />
-                        <span className="font-normal text-[#404751] dark:text-[#bacfd7]">Study ID: XR-2024-884 • Radiologist: Dr. Nader Fouad</span>
+                        <span className="font-normal text-[#404751] dark:text-[#bacfd7]">{messages["Study ID:"]} XR-2024-884 • {messages["Radiologist:"]} Dr. Nader Fouad</span>
                       </div>
                     </div>
                     <div
@@ -837,7 +874,7 @@ export function RecordsListPanel({
                         data-node-id="568:3650"
                       >
                         <p className="mb-0">
-                          <span className="font-bold text-[#41474f] dark:text-[#bacfd7]">Radiologist Impression:</span>
+                          <span className="font-bold text-[#41474f] dark:text-[#bacfd7]">{messages["Radiologist Impression:"]}</span>
                           <span className="font-normal text-[#41474f] dark:text-[#bacfd7]">{` Lungs are clear of acute focal infiltrates, consolidation, or pleural effusion. Cardiothoracic ratio is normal. Skeletal thorax architecture intact.`}</span>
                         </p>
                       </div>
@@ -879,7 +916,7 @@ export function RecordsListPanel({
                       className="font-medium text-[12px] text-white text-center whitespace-nowrap leading-normal"
                       data-node-id="568:3656"
                     >
-                      Open DICOM Viewer
+                      {messages["Open DICOM Viewer"]}
                     </span>
                   </button>
                   <button
@@ -903,7 +940,7 @@ export function RecordsListPanel({
                       className="font-medium text-[12px] text-[#01091e] dark:text-[#fbfeff] text-center whitespace-nowrap leading-normal"
                       data-node-id="568:3661"
                     >
-                      Download Scan (42 MB)
+                      {interpolate(messages["Download Scan ({size} MB)"], { size: 42 })}
                     </span>
                   </button>
                 </div>
@@ -941,13 +978,13 @@ export function RecordsListPanel({
                     className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] font-sans leading-[20px]"
                     data-node-id="526:10348"
                   >
-                    Medication name &amp; brand: Not provided
+                    {messages["Medication name & brand: Not provided"]}
                   </h3>
                   <p
                     className="font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] font-sans leading-[20px]"
                     data-node-id="526:10349"
                   >
-                    Record layout preview • No dispensing data supplied
+                    {messages["Record layout preview • No dispensing data supplied"]}
                   </p>
                 </div>
               </div>
@@ -961,7 +998,7 @@ export function RecordsListPanel({
                   className="font-bold text-[12px] text-[#02307d] dark:text-[#7cc1f3] leading-[20px] whitespace-nowrap"
                   data-node-id="526:10351"
                 >
-                  OTC · Read-only
+                  {messages["OTC · Read-only"]}
                 </span>
               </div>
             </div>
@@ -976,7 +1013,7 @@ export function RecordsListPanel({
                 className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] leading-[20px]"
                 data-node-id="526:10353"
               >
-                Medication Information
+                {messages["Medication Information"]}
               </h4>
               <div
                 className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
@@ -984,10 +1021,10 @@ export function RecordsListPanel({
                 data-name="Dispensing detail row"
               >
                 <p className="flex-1 min-w-0" data-node-id="526:10355">
-                  Active ingredient: Not provided
+                  {messages["Active ingredient: Not provided"]}
                 </p>
                 <p className="flex-1 min-w-0" data-node-id="526:10356">
-                  Strength &amp; dosage form: Not provided
+                  {messages["Strength & dosage form: Not provided"]}
                 </p>
               </div>
               <div
@@ -996,10 +1033,10 @@ export function RecordsListPanel({
                 data-name="Dispensing detail row"
               >
                 <p className="flex-1 min-w-0" data-node-id="526:10358">
-                  Dispensed quantity: Not provided
+                  {messages["Dispensed quantity: Not provided"]}
                 </p>
                 <p className="flex-1 min-w-0" data-node-id="526:10359">
-                  Dosage instructions: Not provided
+                  {messages["Dosage instructions: Not provided"]}
                 </p>
               </div>
             </div>
@@ -1021,7 +1058,7 @@ export function RecordsListPanel({
                     className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] leading-[20px]"
                     data-node-id="526:10362"
                   >
-                    Pharmacy Information
+                    {messages["Pharmacy Information"]}
                   </h4>
                   <div
                     className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
@@ -1029,10 +1066,10 @@ export function RecordsListPanel({
                     data-name="Dispensing detail row"
                   >
                     <p className="flex-1 min-w-0" data-node-id="526:10364">
-                      Pharmacy name: Not provided
+                      {messages["Pharmacy name: Not provided"]}
                     </p>
                     <p className="flex-1 min-w-0" data-node-id="526:10365">
-                      Address / location: Not provided
+                      {messages["Address / location: Not provided"]}
                     </p>
                   </div>
                   <div
@@ -1041,10 +1078,10 @@ export function RecordsListPanel({
                     data-name="Dispensing detail row"
                   >
                     <p className="flex-1 min-w-0" data-node-id="526:10367">
-                      Dispensing date: Not provided
+                      {messages["Dispensing date: Not provided"]}
                     </p>
                     <p className="flex-1 min-w-0" data-node-id="526:10368">
-                      Dispensing time: Not provided
+                      {messages["Dispensing time: Not provided"]}
                     </p>
                   </div>
                 </div>
@@ -1059,7 +1096,7 @@ export function RecordsListPanel({
                     className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] leading-[20px]"
                     data-node-id="526:10370"
                   >
-                    Staff Information
+                    {messages["Staff Information"]}
                   </h4>
                   <div
                     className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
@@ -1067,17 +1104,17 @@ export function RecordsListPanel({
                     data-name="Dispensing detail row"
                   >
                     <p className="flex-1 min-w-0" data-node-id="526:10372">
-                      Dispensed by: Not provided
+                      {messages["Dispensed by: Not provided"]}
                     </p>
                     <p className="flex-1 min-w-0" data-node-id="526:10373">
-                      Staff role: Not provided
+                      {messages["Staff role: Not provided"]}
                     </p>
                   </div>
                   <p
                     className="text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-[20px]"
                     data-node-id="526:10375"
                   >
-                    Verification status: Not provided
+                    {messages["Verification status: Not provided"]}
                   </p>
                 </div>
 
@@ -1091,7 +1128,7 @@ export function RecordsListPanel({
                     className="font-bold text-[14px] text-[#01091e] dark:text-[#fbfeff] leading-[20px]"
                     data-node-id="526:10377"
                   >
-                    Additional Details
+                    {messages["Additional Details"]}
                   </h4>
                   <div
                     className="flex flex-col sm:flex-row gap-[10px] sm:gap-[20px] text-[13px] text-[#41474f] dark:text-[#bacfd7] w-full"
@@ -1099,23 +1136,23 @@ export function RecordsListPanel({
                     data-name="Dispensing detail row"
                   >
                     <p className="flex-1 min-w-0" data-node-id="526:10379">
-                      Reason for dispensing: Not provided
+                      {messages["Reason for dispensing: Not provided"]}
                     </p>
                     <p className="flex-1 min-w-0" data-node-id="526:10380">
-                      Patient symptoms: Not provided
+                      {messages["Patient symptoms: Not provided"]}
                     </p>
                   </div>
                   <p
                     className="text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-[20px]"
                     data-node-id="526:10382"
                   >
-                    Counseling &amp; usage instructions: Not provided
+                    {messages["Counseling & usage instructions: Not provided"]}
                   </p>
                   <p
                     className="text-[13px] text-[#41474f] dark:text-[#bacfd7] leading-[20px]"
                     data-node-id="526:10384"
                   >
-                    Transaction reference number: Not provided
+                    {messages["Transaction reference number: Not provided"]}
                   </p>
                 </div>
               </div>
@@ -1134,7 +1171,7 @@ export function RecordsListPanel({
                 data-node-id="526:10387"
                 data-name="Hide Details"
               >
-                {otcDetailsExpanded ? "Hide Details" : "Show Details"}
+                {otcDetailsExpanded ? messages["Hide Details"] : messages["Show Details"]}
               </button>
               <p
                 className="text-[12px] font-normal text-[#41474f] dark:text-[#bacfd7] leading-[20px]"
@@ -1146,7 +1183,7 @@ export function RecordsListPanel({
           </div>
         ) : !isDemo && isLoading ? (
           <div className="bg-white dark:bg-[#3f4042] rounded-[8px] p-8 border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] text-center text-[#02307D] dark:text-[#7cc1f3] text-sm font-medium">
-            Loading medical records from PulseID backend...
+            {messages["Loading medical records from PulseID backend..."]}
           </div>
         ) : !isDemo && liveError ? (
           <div className="bg-rose-50 dark:bg-rose-950/60 rounded-[8px] p-6 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-sm font-medium">
@@ -1155,8 +1192,8 @@ export function RecordsListPanel({
         ) : displayedRecords.length === 0 ? (
           <div className="bg-white dark:bg-[#3f4042] rounded-[8px] p-8 border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] text-center text-slate-500 dark:text-[#bacfd7] text-sm">
             {recordSearch
-              ? "No records found matching your search."
-              : "No medical records recorded yet in this category."}
+              ? messages["No records found matching your search."]
+              : messages["No medical records recorded yet in this category."]}
           </div>
         ) : (
           displayedRecords.map((item) => {
@@ -1183,7 +1220,7 @@ export function RecordsListPanel({
 
                     <div className="bg-[#e9effd] dark:bg-[#2b2b2b] px-[12px] py-[4px] rounded-[12px] shrink-0 self-start">
                       <span className="text-[10px] font-bold text-[#084d99] dark:text-[#7cc1f3] uppercase tracking-wider leading-normal whitespace-nowrap">
-                        {item.statusBadge.label}
+                        {translateStatus(item.statusBadge.label)}
                       </span>
                     </div>
                   </div>
@@ -1250,7 +1287,7 @@ export function RecordsListPanel({
                         {item.title}
                       </h3>
                       <p className="text-[12px] font-normal text-[#41474F] dark:text-[#bacfd7] font-sans mt-0.5">
-                        {item.subtitle || `${item.facility} • Date: ${item.date}`}
+                        {item.subtitle || `${item.facility} • ${messages["Date:"]} ${item.date}`}
                       </p>
                     </div>
                   </div>
@@ -1267,7 +1304,7 @@ export function RecordsListPanel({
                       }`}
                     >
                       <span className="text-[12px] font-bold leading-normal whitespace-nowrap">
-                        {item.statusBadge.label}
+                        {translateStatus(item.statusBadge.label)}
                       </span>
                     </div>
                   </div>
@@ -1280,7 +1317,7 @@ export function RecordsListPanel({
                       <div key={m.label} className="flex flex-col">
                         <span className="text-[11px] font-medium text-[#667085] dark:text-[#bacfd7] uppercase">{m.label}</span>
                         <span className="text-[14px] font-bold text-[#01091E] dark:text-[#fbfeff] mt-0.5">{m.value}</span>
-                        <span className="text-[11px] font-semibold text-[#16734E] dark:text-emerald-300">{m.note || (m.isAbnormal ? "Flagged" : "Normal")}</span>
+                        <span className="text-[11px] font-semibold text-[#16734E] dark:text-emerald-300">{m.note || (m.isAbnormal ? messages.Flagged : messages.Normal)}</span>
                       </div>
                     ))}
                   </div>
@@ -1313,7 +1350,7 @@ export function RecordsListPanel({
                           unoptimized
                           className="w-[13px] h-[9px]"
                         />
-                        <span>Open DICOM Viewer</span>
+                        <span>{messages["Open DICOM Viewer"]}</span>
                       </button>
                     )}
                     <button
@@ -1330,7 +1367,7 @@ export function RecordsListPanel({
                         unoptimized
                         className="w-[9px] h-[9px]"
                       />
-                      <span>Download Scan (42 MB)</span>
+                      <span>{interpolate(messages["Download Scan ({size} MB)"], { size: 42 })}</span>
                     </button>
                   </div>
                 ) : (activeTab === "history" || activeTab === "diagnoses") && item.pdfAvailable ? (

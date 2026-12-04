@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useAuth } from "@/lib/auth/auth-context";
 import { PatientInfoCardProps } from "../types/patient-card-types";
 import { getInitials, calculateAgeText } from "../utils/patient-mappers";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatNumber, interpolate, localizeBloodType } from "@/lib/i18n/formatters";
 
 /**
  * Subcomponent: 80x80 Avatar with graceful monogram fallback.
@@ -49,6 +51,12 @@ export function BloodGroupBadge({
   readonly bloodType?: string;
   readonly nodeId?: string;
 }) {
+  const { language, dict } = useLanguage();
+  const displayBloodType =
+    bloodType === "Not recorded"
+      ? dict.common.nav.mobileHeader.notRecorded
+      : localizeBloodType(bloodType.replace(/^Blood\s+/i, ""), language);
+
   return (
     <div
       className="content-stretch flex items-center relative shrink-0 self-start md:self-auto"
@@ -101,7 +109,7 @@ export function BloodGroupBadge({
               className="font-bold text-[11px] text-[#41474f] dark:text-[#bacfd7] uppercase whitespace-nowrap leading-normal"
               data-node-id="564:1824"
             >
-              PRIMARY GROUP
+              {dict.patient.messages["PRIMARY GROUP"]}
             </span>
           </div>
           <div className="flex flex-col items-start w-full" data-node-id="564:1825" data-name="Container">
@@ -109,7 +117,7 @@ export function BloodGroupBadge({
               className="font-bold text-[18px] text-[#02307d] dark:text-[#fbfeff] whitespace-nowrap leading-normal"
               data-node-id="564:1826"
             >
-              {bloodType}
+              <span dir="ltr">{displayBloodType}</span>
             </span>
           </div>
         </div>
@@ -128,6 +136,7 @@ export function VerifiedStatusBadge({
   readonly label?: string;
   readonly nodeId?: string;
 }) {
+  const { dict } = useLanguage();
   return (
     <div
       className="bg-white/10 border border-white/15 rounded-[8px] px-4 py-2.5 flex items-center gap-2 shadow-sm backdrop-blur-sm shrink-0 self-start md:self-auto"
@@ -144,7 +153,7 @@ export function VerifiedStatusBadge({
         className="size-[18px]"
       />
       <span className="font-semibold text-[13px] text-white whitespace-nowrap">
-        {label}
+        {label === "Verified" ? dict.patient.messages.Verified : label}
       </span>
     </div>
   );
@@ -166,14 +175,26 @@ export function PatientInfoCard({
   className = "",
   nodeId,
 }: PatientInfoCardProps) {
-  const { isDemo, userId, userName } = useAuth();
+  const { isDemo, userId, userName, userNameAr } = useAuth();
+  const { language, dict } = useLanguage();
   const useDemoDefaults = isDemoPreview ?? isDemo;
-  const displayName =
-    patient?.name || (useDemoDefaults ? "Ahmed Hassan" : userName || "Patient Account");
+  const displayName = patient?.name || (useDemoDefaults
+    ? language === "ar" ? "أحمد حسن" : "Ahmed Hassan"
+    : language === "ar"
+      ? userNameAr || userName || dict.patient.messages["Patient Account"]
+      : userName || userNameAr || dict.patient.messages["Patient Account"]);
   const displayId =
-    patient?.id || (useDemoDefaults ? "PID-8924-EGY" : userId || "Unassigned");
-  const ageText =
-    calculateAgeText(patient?.birthDate) || (useDemoDefaults ? "Adult • 34 Yrs" : "");
+    patient?.id || (useDemoDefaults ? "PID-8924-EGY" : userId || dict.patient.messages.Unassigned);
+  const rawAgeText = calculateAgeText(patient?.birthDate);
+  const ageYears = Number(rawAgeText.match(/\d+/)?.[0] || (useDemoDefaults ? 34 : 0));
+  const ageGroupKey = rawAgeText.startsWith("Minor")
+    ? "Minor • {age} Yrs"
+    : "Adult • {age} Yrs";
+  const ageText = ageYears
+    ? interpolate(dict.patient.messages[ageGroupKey], {
+        age: formatNumber(ageYears, language),
+      })
+    : "";
   const bloodType = patient?.bloodType || (useDemoDefaults ? "Blood O+" : "Not recorded");
   const avatarUrl =
     patient?.avatarUrl !== undefined
@@ -194,7 +215,7 @@ export function PatientInfoCard({
       data-name={variant === "profile" ? "Patient overview" : "Patient information"}
     >
       {/* Soft ambient background blur */}
-      <div className="absolute right-0 top-0 bottom-0 w-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute end-0 top-0 bottom-0 w-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
 
       {/* Left: Avatar & Patient Identity Details */}
       <div className="flex items-center gap-5 z-10">
@@ -217,15 +238,15 @@ export function PatientInfoCard({
           {variant === "profile" ? (
             /* Profile View (Node 299:6584): Single line Pulse ID, NO sync text */
             <div className="flex items-center gap-1.5 text-[13px]">
-              <span className="text-[#bacfd7] font-bold">Pulse ID:</span>
-              <span className="text-white font-normal font-mono">{displayId}</span>
+              <span className="text-[#bacfd7] font-bold">{dict.patient.messages["Pulse ID:"]}</span>
+              <span dir="ltr" className="text-white font-normal font-mono">{displayId}</span>
             </div>
           ) : (
             /* General View (Node 583:5018 / 299:1910): Horizontal inline row matching Figma */
             <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[13px]">
               <div className="flex items-center gap-1.5">
-                <span className="text-[#bacfd7] font-bold">Pulse ID:</span>
-                <span className="text-white font-normal font-mono">{displayId}</span>
+                <span className="text-[#bacfd7] font-bold">{dict.patient.messages["Pulse ID:"]}</span>
+                <span dir="ltr" className="text-white font-normal font-mono">{displayId}</span>
               </div>
               <span className="text-white/40 font-normal select-none">•</span>
               <div className="inline-flex items-center gap-1.5 text-white/90">
@@ -244,7 +265,7 @@ export function PatientInfoCard({
                   />
                 </svg>
                 <span>
-                  <span className="text-[#eaedf6]">Sync:</span> {syncText}
+                  <span className="text-[#eaedf6]">{dict.patient.messages["Sync:"]}</span> {syncText}
                 </span>
               </div>
             </div>

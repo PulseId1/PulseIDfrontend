@@ -66,7 +66,7 @@ export const BentoCard = ({
         )}
       >
         {Icon && (
-          <Icon className="h-5 w-5 sm:h-7 sm:w-7 origin-left transform-gpu text-[#02307d] dark:text-[#078bde] transition-all duration-300 ease-in-out sm:group-hover:scale-90 mb-0.5 sm:mb-1" />
+          <Icon className="h-5 w-5 sm:h-7 sm:w-7 origin-start transform-gpu text-[#02307d] dark:text-[#078bde] transition-all duration-300 ease-in-out sm:group-hover:scale-90 mb-0.5 sm:mb-1" />
         )}
         <h3 className="text-[16px] sm:text-[20px] font-bold text-[#02307d] dark:text-[#fbfeff] tracking-tight group-hover:text-[#078bde] dark:group-hover:text-[#7cc1f3] transition-colors leading-snug">
           {name}
@@ -83,7 +83,7 @@ export const BentoCard = ({
             className="inline-flex items-center text-[12px] font-bold text-[#078bde] dark:text-[#34d8e1]"
           >
             <span>{cta}</span>
-            <ArrowRight className="ml-1 size-3.5" />
+            <ArrowRight className="ms-1 size-3.5 rtl:rotate-180" />
           </Link>
         </div>
       </div>
@@ -100,7 +100,7 @@ export const BentoCard = ({
           className="pointer-events-auto inline-flex items-center text-[13px] font-bold text-[#078bde] dark:text-[#34d8e1] hover:text-[#02307d] dark:hover:text-[#7cc1f3] transition-colors group/link"
         >
           <span>{cta}</span>
-          <ArrowRight className="ml-1.5 size-4 transition-transform group-hover/link:translate-x-1" />
+          <ArrowRight className="ms-1.5 size-4 transition-transform group-hover/link:translate-x-1 rtl:rotate-180 rtl:group-hover/link:-translate-x-1" />
         </Link>
       </div>
 

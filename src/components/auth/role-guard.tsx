@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth, UserRole, getDashboardPathForRole } from "@/lib/auth/auth-context";
 import { DemoModeBanner } from "@/components/demo/DemoModeBanner";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 interface RoleGuardProps {
   allowedRoles: UserRole[];
@@ -13,6 +14,7 @@ interface RoleGuardProps {
 export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const router = useRouter();
   const { isAuthenticated, userRole, isLoading, status, mode, isDevPreview } = useAuth();
+  const { dict } = useLanguage();
 
   // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
   const isActiveDevPreview =
@@ -44,7 +46,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
       <div className="min-h-screen bg-[#FBFEFF] dark:bg-[#01091e] flex flex-col items-center justify-center p-6">
         <div className="w-12 h-12 border-4 border-[#078BDE]/20 border-t-[#078BDE] rounded-full animate-spin mb-4" />
         <p className="text-sm font-medium text-[#41474F] dark:text-[#bacfd7] font-sans">
-          Verifying healthcare credentials...
+          {dict.common.authGuard.verifyingCredentials}
         </p>
       </div>
     );
@@ -59,10 +61,10 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
             !
           </div>
           <h2 className="text-lg font-bold text-[#02307D] dark:text-[#fbfeff] mb-1 font-heading">
-            Access Authorization
+            {dict.common.authGuard.accessAuthorization}
           </h2>
           <p className="text-sm text-slate-600 dark:text-[#bacfd7] mb-4">
-            Redirecting to your authorized healthcare portal...
+            {dict.common.authGuard.redirectingPortal}
           </p>
         </div>
       </div>

@@ -13,6 +13,8 @@ import {
   DiagnosesService,
   OTCService,
 } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, interpolate } from "@/lib/i18n/formatters";
 
 export type RecordCategory =
   | "labs"
@@ -24,6 +26,7 @@ export type RecordCategory =
 
 export function useMedicalRecords() {
   const { isDemo, userId } = useAuth();
+  const { language, dict } = useLanguage();
   const [activeTab, setActiveTab] = useState<RecordCategory>(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -115,17 +118,17 @@ export function useMedicalRecords() {
           liveItems.push({
             id: `rx-${rx.id ?? Math.random()}`,
             category: "prescriptions",
-            title: rx.name || "Prescription",
-            subtitle: rx.description || "Active prescription",
-            date: rx.date ? new Date(rx.date).toLocaleDateString() : "Recent",
+            title: rx.name || dict.patient.messages.Prescription,
+            subtitle: rx.description || dict.patient.messages["Active prescription"],
+            date: rx.date ? formatDate(rx.date, language) : dict.patient.messages.Recent,
             facility: "PulseID Certified Clinic",
             doctor: rx.doctorId ? `Doctor #${rx.doctorId.slice(0, 8)}` : undefined,
-            statusBadge: { label: "Active", variant: "active" },
+            statusBadge: { label: dict.patient.messages.Active, variant: "active" },
             findings: rx.note || rx.results || "Take as directed by doctor.",
           });
         });
       } else {
-        errors.push("Prescriptions");
+        errors.push(dict.patient.messages.Prescriptions);
       }
 
       if (labRes.status === "fulfilled") {
@@ -133,17 +136,20 @@ export function useMedicalRecords() {
           liveItems.push({
             id: `lab-${lab.id ?? Math.random()}`,
             category: "labs",
-            title: lab.name || "Laboratory Test",
+            title: lab.name || dict.patient.messages["Laboratory Test"],
             subtitle: lab.labName || "Diagnostic Panel",
-            date: lab.date ? new Date(lab.date).toLocaleDateString() : "Recent",
+            date: lab.date ? formatDate(lab.date, language) : dict.patient.messages.Recent,
             facility: lab.labName || "Diagnostic Laboratory",
             doctor: lab.labDoctorName || undefined,
-            statusBadge: { label: lab.statusId === 2 ? "Final" : "Active", variant: "final" },
+            statusBadge: {
+              label: lab.statusId === 2 ? dict.patient.messages.Final : dict.patient.messages.Active,
+              variant: "final",
+            },
             findings: lab.results || lab.note || "Specimen processed.",
           });
         });
       } else {
-        errors.push("Lab Tests");
+        errors.push(dict.patient.messages["Lab Tests"]);
       }
 
       if (radRes.status === "fulfilled") {
@@ -151,17 +157,17 @@ export function useMedicalRecords() {
           liveItems.push({
             id: `rad-${rad.id ?? Math.random()}`,
             category: "radiology",
-            title: rad.name || "Radiology Imaging",
+            title: rad.name || dict.patient.messages["Radiology Imaging"],
             subtitle: rad.radiologyCenterName || "Imaging Center",
-            date: rad.date ? new Date(rad.date).toLocaleDateString() : "Recent",
+            date: rad.date ? formatDate(rad.date, language) : dict.patient.messages.Recent,
             facility: rad.radiologyCenterName || "Radiology Center",
             doctor: rad.radiologyDoctorName || undefined,
-            statusBadge: { label: "Final", variant: "final" },
+            statusBadge: { label: dict.patient.messages.Final, variant: "final" },
             findings: rad.results || rad.note || "Radiology report recorded.",
           });
         });
       } else {
-        errors.push("Radiology");
+        errors.push(dict.patient.messages["Radiology & X-rays"]);
       }
 
       if (diagRes.status === "fulfilled") {
@@ -169,16 +175,16 @@ export function useMedicalRecords() {
           liveItems.push({
             id: `diag-${diag.id ?? Math.random()}`,
             category: "diagnoses",
-            title: diag.name || "Clinical Diagnosis",
+            title: diag.name || dict.patient.messages["Clinical Diagnosis"],
             subtitle: diag.description || "Medical finding",
-            date: diag.date ? new Date(diag.date).toLocaleDateString() : "Recent",
+            date: diag.date ? formatDate(diag.date, language) : dict.patient.messages.Recent,
             facility: "PulseID Healthcare Network",
-            statusBadge: { label: "Active", variant: "active" },
+            statusBadge: { label: dict.patient.messages.Active, variant: "active" },
             findings: diag.note || diag.results || "Clinical impression noted.",
           });
         });
       } else {
-        errors.push("Diagnoses");
+        errors.push(dict.patient.messages["Medical Diagnoses"]);
       }
 
       if (otcRes.status === "fulfilled") {
@@ -186,17 +192,17 @@ export function useMedicalRecords() {
           liveItems.push({
             id: `otc-${otc.id ?? Math.random()}`,
             category: "otc",
-            title: otc.name || "OTC Dispensation",
+            title: otc.name || dict.patient.messages["OTC Dispensation"],
             subtitle: otc.pharmacyName || "Pharmacy Record",
-            date: otc.date ? new Date(otc.date).toLocaleDateString() : "Recent",
+            date: otc.date ? formatDate(otc.date, language) : dict.patient.messages.Recent,
             facility: otc.pharmacyName || "Community Pharmacy",
             doctor: otc.pharmacyDoctorName || undefined,
-            statusBadge: { label: "Active", variant: "active" },
+            statusBadge: { label: dict.patient.messages.Active, variant: "active" },
             findings: otc.note || otc.description || "Over-the-counter dispensation logged.",
           });
         });
       } else {
-        errors.push("OTC");
+        errors.push(dict.patient.messages["OTC Dispensing"]);
       }
 
       if (histRes.status === "fulfilled") {
@@ -206,9 +212,9 @@ export function useMedicalRecords() {
             category: "history",
             title: h.name || "Medical History Entry",
             subtitle: h.description || "Clinical event",
-            date: h.date ? new Date(h.date).toLocaleDateString() : "Recent",
+            date: h.date ? formatDate(h.date, language) : dict.patient.messages.Recent,
             facility: "PulseID Healthcare Network",
-            statusBadge: { label: "Resolved", variant: "resolved" },
+            statusBadge: { label: dict.patient.messages.Resolved, variant: "resolved" },
             findings: h.note || h.results || "Recorded medical history.",
           });
         });
@@ -221,15 +227,20 @@ export function useMedicalRecords() {
             category: "history",
             title: ph.name || "Past Medical Condition",
             subtitle: "Historical health entry",
-            date: ph.date ? new Date(ph.date).toLocaleDateString() : "Recorded",
+            date: ph.date ? formatDate(ph.date, language) : dict.patient.messages["Recorded"],
             facility: "Patient Medical History",
-            statusBadge: { label: "Resolved", variant: "resolved" },
+            statusBadge: { label: dict.patient.messages.Resolved, variant: "resolved" },
           });
         });
       }
 
       if (errors.length > 0 && liveItems.length === 0) {
-        setLiveError(`Failed to load live medical records (${errors.join(", ")}).`);
+        setLiveError(
+          interpolate(
+            dict.patient.messages["Failed to load live medical records ({categories})."],
+            { categories: errors.join(", ") },
+          ),
+        );
       }
 
       // Live mode NEVER mixes hardcoded demo records
@@ -241,7 +252,7 @@ export function useMedicalRecords() {
     return () => {
       cancelled = true;
     };
-  }, [isDemo, userId]);
+  }, [dict.patient.messages, isDemo, language, userId]);
 
   const displayedRecords = records.filter((r) => {
     const matchesCat = r.category === activeTab;

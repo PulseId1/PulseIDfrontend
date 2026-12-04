@@ -3,6 +3,8 @@
 import React from "react";
 import { Eye, X } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate } from "@/lib/i18n/formatters";
 
 export interface ReadonlyRecordItem {
   id: string;
@@ -36,15 +38,42 @@ export function ReadonlyRecordModal({
   patientId,
 }: ReadonlyRecordModalProps) {
   const { isDemo, userName, userId } = useAuth();
+  const { language, dict } = useLanguage();
+  const messages = dict.patient.messages;
   if (!isOpen || !item) return null;
 
+  const formatEmbeddedDates = (text: string) =>
+    text.replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\b/g, (match, day, month, year) => {
+      const monthIndex = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(month);
+      return monthIndex < 0
+        ? match
+        : formatDate(new Date(Number(year), monthIndex, Number(day), 12), language);
+    });
+  const formatDuration = (value?: string) => {
+    if (!value) return messages.Ongoing;
+    const ongoing = value.match(/^Ongoing • Reviewed (.+)$/);
+    if (ongoing) {
+      return `${messages.Ongoing} • ${messages.Reviewed} ${formatEmbeddedDates(ongoing[1])}`;
+    }
+    const throughDate = value.match(/^(\d+ weeks) • Through (.+)$/);
+    if (throughDate) {
+      return `${throughDate[1]} • ${messages.Through} ${formatEmbeddedDates(throughDate[2])}`;
+    }
+    return formatEmbeddedDates(value);
+  };
+  const formatFollowUpDate = (value?: string) => {
+    if (!value) return "—";
+    const prefixedDate = value.match(/^(By|Completed)\s+(.+)$/);
+    if (!prefixedDate) return formatEmbeddedDates(value);
+    return `${messages[prefixedDate[1] as "By" | "Completed"]} ${formatEmbeddedDates(prefixedDate[2])}`;
+  };
   const isPrescription = item.type === "prescription";
   const resolvedPatientName =
-    patientName || (isDemo ? "Ahmed Hassan" : userName || "Authenticated Patient");
+    patientName || (isDemo ? "Ahmed Hassan" : userName || messages["Authenticated Patient"]);
   const resolvedPatientId = patientId || (isDemo ? "PID-8924-EGY" : userId || "—");
   const facilityLine = isDemo
-    ? "Dar Al Fouad Hospital • Authorized clinical system"
-    : "PulseID Authorized Clinical Network";
+    ? `Dar Al Fouad Hospital • ${messages["Authorized clinical system"]}`
+    : `PulseID ${messages["Authorized Clinical Network"]}`;
 
   return (
     <div
@@ -53,19 +82,19 @@ export function ReadonlyRecordModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[540px] bg-white dark:bg-[#3f4042] rounded-[16px] p-6 sm:p-[28px] shadow-2xl border border-[#D8DFEB] dark:border-[#292b2f] animate-in fade-in zoom-in-95 duration-200 text-left flex flex-col gap-[18px]"
+        className="relative w-full max-w-[540px] bg-white dark:bg-[#3f4042] rounded-[16px] p-6 sm:p-[28px] shadow-2xl border border-[#D8DFEB] dark:border-[#292b2f] animate-in fade-in zoom-in-95 duration-200 text-start flex flex-col gap-[18px]"
         data-node-id="583:6486"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header matching Figma Node 583:6486 */}
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold text-[#02307D] dark:text-[#7cc1f3] tracking-wider uppercase">
-            CLINICAL RECORD • READ ONLY
+            {messages["CLINICAL RECORD • READ ONLY"]}
           </span>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={messages["Close modal"]}
             className="size-[28px] rounded-full hover:bg-slate-100 dark:hover:bg-[#2b2b2b] flex items-center justify-center text-slate-400 dark:text-[#8b8b8b] hover:text-slate-700 dark:hover:text-[#fbfeff] transition-colors cursor-pointer"
           >
             <X className="size-[16px]" />
@@ -89,7 +118,7 @@ export function ReadonlyRecordModal({
                   : "bg-[#FFF6DE] dark:bg-amber-950/60 text-[#966000] dark:text-amber-300"
               }`}
             >
-              {item.status}
+              {messages[item.status]}
             </span>
           </div>
         </div>
@@ -100,7 +129,7 @@ export function ReadonlyRecordModal({
             <>
               <div className="flex flex-col gap-[3px]">
                 <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                  DOSAGE &amp; FREQUENCY
+                  {messages["DOSAGE & FREQUENCY"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
                   {item.dosage || "500 mg • Twice daily"}
@@ -108,26 +137,26 @@ export function ReadonlyRecordModal({
               </div>
               <div className="flex flex-col gap-[3px]">
                 <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                  PRESCRIBED DATE
+                  {messages["PRESCRIBED DATE"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {item.prescribedDate || "8 Apr 2026"}
+                  {formatEmbeddedDates(item.prescribedDate || "8 Apr 2026")}
                 </span>
               </div>
               <div className="flex flex-col gap-[3px]">
                 <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                  DURATION
+                  {messages.DURATION}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {item.duration || "Ongoing"}
+                  {formatDuration(item.duration)}
                 </span>
               </div>
               <div className="flex flex-col gap-[3px]">
                 <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                  RELATED VISIT
+                  {messages["RELATED VISIT"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {item.relatedVisit || "VIS-0408"}
+                  {formatEmbeddedDates(item.relatedVisit || "VIS-0408")}
                 </span>
               </div>
             </>
@@ -135,7 +164,7 @@ export function ReadonlyRecordModal({
             <>
               <div className="flex flex-col gap-[3px]">
                 <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                  REQUEST TYPE
+                  {messages["REQUEST TYPE"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
                   {item.requestType || "Radiology & imaging"}
@@ -143,26 +172,26 @@ export function ReadonlyRecordModal({
               </div>
               <div className="flex flex-col gap-[3px]">
                 <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                  REQUEST DATE
+                  {messages["REQUEST DATE"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {item.prescribedDate || "15 Jul 2026"}
+                  {formatEmbeddedDates(item.prescribedDate || "15 Jul 2026")}
                 </span>
               </div>
               <div className="flex flex-col gap-[3px]">
                 <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                  RELATED VISIT
+                  {messages["RELATED VISIT"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {item.relatedVisit || "15 Jul 2026 • VIS-0715"}
+                  {formatEmbeddedDates(item.relatedVisit || "15 Jul 2026 • VIS-0715")}
                 </span>
               </div>
               <div className="flex flex-col gap-[3px]">
                 <span className="text-[10px] font-bold text-[#667085] dark:text-[#8b8b8b] uppercase tracking-wider">
-                  FOLLOW-UP DATE
+                  {messages["FOLLOW-UP DATE"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {item.followUpDate || "Completed 22 Jul 2026"}
+                  {formatFollowUpDate(item.followUpDate || "Completed 22 Jul 2026")}
                 </span>
               </div>
             </>
@@ -172,7 +201,7 @@ export function ReadonlyRecordModal({
         {/* Doctor's instructions soft-blue box matching Figma 583:6486 */}
         <div className="bg-[#EFF8FE] dark:bg-[#2b2b2b] rounded-[10px] p-[16px] flex flex-col gap-[6px] border border-transparent dark:border-[#292b2f]">
           <span className="text-[13px] font-bold text-[#02307D] dark:text-[#7cc1f3]">
-            Doctor&apos;s instructions
+            {messages["Doctor's instructions"]}
           </span>
           <p className="text-[13px] text-[#41474F] dark:text-[#bacfd7] leading-[1.6]">
             {item.instructions}
@@ -183,11 +212,11 @@ export function ReadonlyRecordModal({
         <div className="flex flex-col gap-[3px] text-[12px] text-[#41474F] dark:text-[#bacfd7]">
           <p>{item.authorText}</p>
           <p>{facilityLine}</p>
-          <p>Patient: {resolvedPatientName} • {resolvedPatientId}</p>
+          <p>{messages["Patient:"]} {resolvedPatientName} • {resolvedPatientId}</p>
         </div>
 
         <p className="text-[12px] text-[#667085] dark:text-[#8b8b8b] leading-[1.5]">
-          This record cannot be edited or deleted in the Patient App. Contact your care team if information appears incorrect.
+          {messages["This record cannot be edited or deleted in the Patient App. Contact your care team if information appears incorrect."]}
         </p>
 
         {/* Bottom-left primary Close record button matching Figma */}
@@ -195,10 +224,11 @@ export function ReadonlyRecordModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label={messages["Close record"]}
             className="h-[40px] px-[20px] rounded-[8px] bg-[#078BDE] hover:bg-[#0070C5] text-white text-[13px] font-bold transition-colors flex items-center justify-center gap-[8px] cursor-pointer shadow-xs"
           >
             <Eye className="size-[16px]" />
-            Close record
+            {messages["Close record"]}
           </button>
         </div>
       </div>

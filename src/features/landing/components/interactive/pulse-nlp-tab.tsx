@@ -4,6 +4,9 @@ import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { CheckIcon, PlayIcon, RefreshIcon } from "./icons";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { interpolate } from "@/lib/i18n/formatters";
+import { LtrText } from "@/components/ui/ltr-text";
 
 interface ExtractedMed {
   id: number;
@@ -70,6 +73,8 @@ const EXTRACTED_MEDS: readonly ExtractedMed[] = [
 ];
 
 export function PulseNlpTab() {
+  const { language, dict } = useLanguage();
+  const t = dict.landing.features.pulseNlp;
   const [scanState, setScanState] = useState<"idle" | "scanning" | "done">("done");
   const [activeScanStep, setActiveScanStep] = useState<number>(5);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -114,19 +119,19 @@ export function PulseNlpTab() {
             ========================================================= */}
         <div className="lg:col-span-5 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-[18px] p-4 sm:p-5 shadow-sm flex flex-col">
           <div className="flex items-center justify-between mb-3 text-[13px] font-bold text-[#02307d] dark:text-[#fbfeff]">
-            <span className="tracking-wide">1 &middot; PRESCRIPTION</span>
+            <span className="tracking-wide">{t.step1}</span>
             <span className="text-[11px] font-medium text-slate-500 dark:text-[#bacfd7] bg-slate-100 dark:bg-[#2b2b2b] px-2 py-0.5 rounded">
-              Original Rx
+              {t.originalRx}
             </span>
           </div>
 
-          {/* Full Prescription Image Container with natural image height: ZERO CROPPING, PROPORTIONALLY CONSTRAINED */}
-          <div className="w-full max-w-[310px] sm:max-w-[330px] mx-auto">
+          {/* Full Prescription Image Container */}
+          <div dir="ltr" className="w-full max-w-[310px] sm:max-w-[330px] mx-auto">
             <div className="relative w-full rounded-[10px] overflow-hidden bg-white border border-slate-200 dark:border-[#292b2f] shadow-sm">
-              {/* Next.js Image with exact natural dimensions: zero cropping, 100% visible */}
+              {/* Next.js Image with exact natural dimensions */}
               <Image
                 src="/IMG-20261120-WA0013.jpg"
-                alt="Handwritten prescription"
+                alt={t.rxAlt}
                 width={1128}
                 height={1505}
                 priority
@@ -183,12 +188,12 @@ export function PulseNlpTab() {
                 {scanState === "scanning" ? (
                   <>
                     <span className="size-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                    <span>Scanning {activeScanStep + 1} of 5...</span>
+                    <span>{interpolate(t.scanningProgress, { step: activeScanStep + 1 })}</span>
                   </>
                 ) : (
                   <>
-                    <PlayIcon className="size-3.5" />
-                    <span>Read prescription</span>
+                    <PlayIcon className="size-3.5 rtl:rotate-180" />
+                    <span>{t.readPrescription}</span>
                   </>
                 )}
               </button>
@@ -197,46 +202,44 @@ export function PulseNlpTab() {
                   type="button"
                   onClick={startSequentialScan}
                   className="py-2.5 px-3 rounded-[10px] border border-slate-200 dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-slate-700 dark:text-[#fbfeff] text-[12.5px] font-semibold transition-all cursor-pointer flex items-center gap-1.5"
-                  title="Scan again"
+                  title={t.reScanTitle}
                 >
                   <RefreshIcon className="size-3.5" />
-                  <span className="hidden sm:inline">Re-scan</span>
+                  <span className="hidden sm:inline">{t.reScan}</span>
                 </button>
               )}
             </div>
           </div>
         </div>
 
-        {/* =========================================================
-            COLUMN 2: EXTRACTED TEXT
-            ========================================================= */}
+        {/* COLUMN 2: EXTRACTED TEXT */}
         <div className="lg:col-span-7 bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] rounded-[18px] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3 text-[13px] font-bold text-[#02307d] dark:text-[#fbfeff]">
               <div className="flex items-center gap-2">
-                <span>2 &middot; EXTRACTED TEXT</span>
+                <span>{t.step2}</span>
                 <span className="text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 px-2 py-0.5 rounded">
-                  AI draft
+                  {t.aiDraft}
                 </span>
               </div>
               <span className="text-[11.5px] font-semibold text-emerald-600 dark:text-emerald-400">
                 {activeScanStep === 0 && scanState === "scanning"
-                  ? "Analyzing handwriting..."
-                  : `${Math.min(activeScanStep, 5)} / 5 identified`}
+                  ? t.analyzingHandwriting
+                  : interpolate(t.identifiedCount, { count: Math.min(activeScanStep, 5) })}
               </span>
             </div>
 
             {/* Extracted Fields Subhead */}
             <div className="mb-3 flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#292b2f]">
               <span className="text-[12px] font-mono font-bold uppercase tracking-wider text-[#078bde]">
-                EXTRACTED FIELDS
+                {t.extractedFields}
               </span>
               <span className="text-[11px] text-slate-400 dark:text-[#bacfd7]/70">
-                PulseNLP Clinical OCR Engine
+                {t.engineName}
               </span>
             </div>
 
-            {/* Medication Cards List matching Image 3 */}
+            {/* Medication Cards List */}
             <div className="space-y-3">
               {EXTRACTED_MEDS.map((med, idx) => {
                 const isRevealed = idx < activeScanStep || scanState === "done";
@@ -249,8 +252,8 @@ export function PulseNlpTab() {
                       key={med.id}
                       className="p-3 rounded-[10px] border border-dashed border-slate-200 dark:border-[#292b2f] bg-slate-50/50 dark:bg-[#2b2b2b]/50 flex items-center justify-between text-slate-400 dark:text-[#bacfd7]/60 text-[12px]"
                     >
-                      <span>Line #{idx + 1} &middot; Pending optical scan</span>
-                      <span className="text-[10px] uppercase font-mono">Waiting</span>
+                      <span>{interpolate(t.pendingLine, { num: idx + 1 })}</span>
+                      <span className="text-[10px] uppercase font-mono">{t.waiting}</span>
                     </div>
                   );
                 }
@@ -262,7 +265,7 @@ export function PulseNlpTab() {
                       className="p-3.5 rounded-[10px] border border-[#078bde] bg-blue-50/70 dark:bg-[#078bde]/15 flex items-center gap-2.5 text-[#078bde] dark:text-[#7cc1f3] text-[13px] font-semibold animate-pulse"
                     >
                       <span className="size-2 rounded-full bg-[#078bde]" />
-                      <span>Transcribing section #{idx + 1} with PulseNLP...</span>
+                      <span>{interpolate(t.transcribingLine, { num: idx + 1 })}</span>
                     </div>
                   );
                 }
@@ -283,7 +286,7 @@ export function PulseNlpTab() {
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className="font-bold text-[14.5px] text-[#02307d] dark:text-[#fbfeff]">
-                        {med.name}
+                        <LtrText>{med.name}</LtrText>
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded ${
@@ -294,18 +297,21 @@ export function PulseNlpTab() {
                       >
                         {med.badge === "Read" && <CheckIcon className="size-3" />}
                         {med.badge === "Best guess" && <span className="font-mono">&asymp;</span>}
-                        {med.badge}
+                        {med.badge === "Read" ? t.badgeRead : t.badgeGuess}
                       </span>
                     </div>
 
-                    <p className="text-[12px] text-slate-600 dark:text-[#bacfd7] line-clamp-1 mb-1.5 font-medium">
+                    <p dir="ltr" className="text-[12px] text-slate-600 dark:text-[#bacfd7] line-clamp-1 mb-1.5 font-medium text-start">
                       {med.active}
                     </p>
 
-                    <div className="text-[12px] text-[#078bde] dark:text-[#7cc1f3] flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-[#3f4042] font-medium">
-                      <span>Directions: {med.directionsEn}</span>
-                      <span className="text-slate-700 dark:text-[#eaedf6] font-sans font-semibold" dir="rtl">
-                        {med.directionsAr}
+                    <div className="text-[12px] text-[#078bde] dark:text-[#7cc1f3] flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-[#3f4042] font-medium">
+                      <span>
+                        {t.directionsLabel}{" "}
+                        {language === "ar" ? med.directionsAr : med.directionsEn}
+                      </span>
+                      <span className="text-slate-700 dark:text-[#eaedf6] font-sans font-semibold" dir={language === "ar" ? "ltr" : "rtl"}>
+                        {language === "ar" ? med.directionsEn : med.directionsAr}
                       </span>
                     </div>
                   </motion.div>
@@ -315,7 +321,7 @@ export function PulseNlpTab() {
           </div>
 
           {/* Confirm & Save Button */}
-          <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-[#292b2f] flex items-center justify-between">
+          <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-[#292b2f] flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               onClick={handleConfirmSave}
@@ -324,14 +330,14 @@ export function PulseNlpTab() {
               {savedSuccess ? (
                 <>
                   <CheckIcon className="size-3.5 text-white" />
-                  <span>Saved to patient profile!</span>
+                  <span>{t.savedToProfile}</span>
                 </>
               ) : (
-                <span>Confirm &amp; save</span>
+                <span>{t.confirmAndSave}</span>
               )}
             </button>
             <span className="text-[11.5px] text-slate-400 dark:text-[#bacfd7]/70 font-medium">
-              Verified by Clinical NLP Pipeline
+              {t.verifiedPipeline}
             </span>
           </div>
         </div>

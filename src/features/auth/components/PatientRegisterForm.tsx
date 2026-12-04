@@ -10,6 +10,8 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { isEgyptianMobile } from "../schemas/authValidation";
 import { StateCitySelector, StateCityLookupMeta } from "./StateCitySelector";
 import { Loader2, ArrowRight, UserCheck, LogIn, Sparkles } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { presentAuthError } from "../utils/present-auth-error";
 
 interface PatientRegisterFormProps {
   initialPhone?: string;
@@ -18,6 +20,10 @@ interface PatientRegisterFormProps {
 export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { dict, language } = useLanguage();
+  const t = dict.auth;
+  const registration = t.registration;
+  const patient = registration.patient;
   const { loginDemo, enterBackendMode } = useAuth();
 
   const [authTarget, setAuthTarget] = useState<"demo" | "live">(() =>
@@ -72,29 +78,29 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
     const newErrors: Record<string, string> = {};
 
     if (!fullName.trim()) {
-      newErrors.fullName = "Please enter your full legal name.";
+      newErrors.fullName = patient.requiredName;
     }
     if (!email.trim() || !email.includes("@")) {
-      newErrors.email = "Please enter a valid email address.";
+      newErrors.email = patient.invalidEmail;
     }
     if (!phone.trim() || !isEgyptianMobile(phone.trim())) {
-      newErrors.phone = "Please enter a valid 11-digit Egyptian mobile number (010, 011, 012, or 015).";
+      newErrors.phone = t.validation.invalidPhone;
     }
     if (!password.trim() || password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters.";
+      newErrors.password = t.validation.shortPassword;
     }
     if (!nationalId.trim() || nationalId.trim().length !== 14) {
-      newErrors.nationalId = "National ID must be exactly 14 digits.";
+      newErrors.nationalId = t.validation.invalidNationalId;
     }
     if (stateId !== null && lookupMeta.isLoadingCities) {
-      newErrors.city = "Please wait for cities to finish loading before submitting.";
+      newErrors.city = registration.waitForCities;
     } else if (
       cityId !== null &&
       (stateId === null ||
         lookupMeta.stateId !== stateId ||
         !lookupMeta.availableCityIds.includes(cityId))
     ) {
-      newErrors.city = "Selected city does not belong to the selected state. Please re-select.";
+      newErrors.city = registration.cityStateMismatch;
     } else if (
       stateId !== null &&
       !lookupMeta.isLoadingCities &&
@@ -102,10 +108,10 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
       lookupMeta.availableCityIds.length > 0 &&
       cityId === null
     ) {
-      newErrors.city = "Please select a city for the selected state.";
+      newErrors.city = registration.selectCity;
     }
     if (!agreedToTerms) {
-      newErrors.terms = "You must agree to the Terms & Conditions and Privacy Policy.";
+      newErrors.terms = registration.termsPatient;
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -158,7 +164,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
           setIsSuccess(true);
         } else {
           setErrors({
-            form: result.error || "Demo patient registration failed. Please review the details.",
+            form: result.error || patient.registrationFailedDemo,
           });
         }
       }, 250);
@@ -191,16 +197,15 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
         setIsSuccess(true);
       } else {
         setErrors({
-          form: result.error || "Patient registration failed on live backend.",
+          form: result.error
+            ? presentAuthError(result.error, language, t.errorHandling)
+            : patient.registrationFailedLive,
         });
       }
     } catch (err) {
       if (!isMountedRef.current) return;
       setErrors({
-        form:
-          err instanceof Error
-            ? err.message
-            : "An unexpected error occurred during patient registration.",
+        form: presentAuthError(err, language, t.errorHandling),
       });
     } finally {
       submitInFlightRef.current = false;
@@ -216,7 +221,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
       <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] mb-5">
         <span className="text-[11px] font-bold text-slate-600 dark:text-[#bacfd7] uppercase tracking-wider flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-          Environment:
+          {registration.environment}
         </span>
         <div className="flex items-center gap-1 bg-white dark:bg-[#3f4042] p-0.5 rounded-lg border border-slate-200 dark:border-[#292b2f]">
           <button
@@ -228,7 +233,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
                 : "text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff]"
             }`}
           >
-            Demo Sandbox
+            {registration.demo}
           </button>
           <button
             type="button"
@@ -239,7 +244,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
                 : "text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff]"
             }`}
           >
-            Live Cloud Run API
+            {registration.live}
           </button>
         </div>
       </div>
@@ -253,32 +258,32 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
             </div>
             <div>
               <h3 className="font-heading font-bold text-[18px] text-[#02307D] dark:text-[#fbfeff]">
-                Registration Complete!
+                {patient.complete}
               </h3>
               <p className="text-xs text-slate-600 dark:text-[#bacfd7]">
                 {registeredAccount
-                  ? "Your patient identity has been created and saved in demo storage."
-                  : "Your patient account has been registered on the PulseID backend. Sign in to load your live workspace."}
+                  ? patient.demoSuccess
+                  : patient.liveSuccess}
               </p>
             </div>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">Patient Name:</span>
+              <span className="text-slate-500 dark:text-[#bacfd7]">{patient.patientName}</span>
               <span className="font-bold text-slate-800 dark:text-[#fbfeff]">{registeredAccount?.fullName || fullName}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">National ID:</span>
+              <span className="text-slate-500 dark:text-[#bacfd7]">{patient.nationalId}</span>
               <span className="font-mono font-semibold text-slate-800 dark:text-[#fbfeff]">{registeredAccount?.nationalId || nationalId}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">Mobile Number:</span>
+              <span className="text-slate-500 dark:text-[#bacfd7]">{patient.mobile}</span>
               <span className="font-mono font-semibold text-slate-800 dark:text-[#fbfeff]">{registeredAccount?.phone || phone}</span>
             </div>
             {registeredAccount && (
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-[#bacfd7]">Demo Patient ID:</span>
+                <span className="text-slate-500 dark:text-[#bacfd7]">{patient.demoId}</span>
                 <span className="font-mono font-bold text-[#078BDE] dark:text-[#34d8e1]">{registeredAccount.id}</span>
               </div>
             )}
@@ -295,7 +300,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
               className="flex-1 h-[48px] rounded-xl border border-[#078BDE] text-[#078BDE] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all"
             >
               <LogIn className="w-4 h-4" />
-              <span>Log In With Your Account</span>
+              <span>{patient.logIn}</span>
             </button>
 
             {registeredAccount && (
@@ -307,7 +312,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
                 }}
                 className="flex-1 h-[48px] rounded-xl bg-[#078BDE] hover:bg-[#0070B8] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-all"
               >
-                <span>Launch Patient Portal</span>
+                <span>{patient.launchPortal}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
@@ -325,12 +330,12 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
       {/* Full Name */}
       <div className="flex flex-col gap-1.5 w-full">
         <label htmlFor="patient-name" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-          Full Legal Name (English)
+          {t.fields.englishName}
         </label>
         <input
           id="patient-name"
           type="text"
-          placeholder="Enter full legal name"
+          placeholder={t.placeholders.fullName}
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
@@ -344,12 +349,12 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
         <div className="flex flex-col gap-1.5 w-full">
           <label htmlFor="patient-email" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-            Email Address
+            {t.fields.email}
           </label>
           <input
             id="patient-email"
             type="email"
-            placeholder="e.g. name@example.com"
+            placeholder={t.placeholders.email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
@@ -361,12 +366,12 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
 
         <div className="flex flex-col gap-1.5 w-full">
           <label htmlFor="patient-phone" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-            Mobile Number
+            {t.fields.phone}
           </label>
           <input
             id="patient-phone"
             type="tel"
-            placeholder="e.g. 01012345678"
+            placeholder={t.placeholders.phone}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
@@ -381,13 +386,13 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
         <div className="flex flex-col gap-1.5 w-full">
           <label htmlFor="patient-national-id" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-            National ID Number (14 Digits)
+            {t.fields.nationalIdExample}
           </label>
           <input
             id="patient-national-id"
             type="text"
             maxLength={14}
-            placeholder="29501011234567"
+            placeholder={t.placeholders.nationalId}
             value={nationalId}
             onChange={(e) => setNationalId(e.target.value.replace(/\D/g, ""))}
             className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
@@ -399,7 +404,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
 
         <div className="flex flex-col gap-1.5 w-full">
           <label htmlFor="patient-dob" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-            Date of Birth
+            {t.fields.birthDate}
           </label>
           <input
             id="patient-dob"
@@ -414,13 +419,13 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
       {/* Password */}
       <div className="flex flex-col gap-1.5 w-full">
         <label htmlFor="patient-password" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-          Password
+          {t.fields.password}
         </label>
         <div className="relative">
           <input
             id="patient-password"
             type={showPassword ? "text" : "password"}
-            placeholder="Min. 6 characters"
+            placeholder={t.placeholders.password}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className={`w-full h-[46px] pl-3.5 pr-11 bg-white dark:bg-[#2b2b2b] border ${
@@ -432,7 +437,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
             onClick={() => setShowPassword(!showPassword)}
             className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#fbfeff] text-xs"
           >
-            {showPassword ? "Hide" : "Show"}
+            {showPassword ? registration.hide : registration.show}
           </button>
         </div>
         {errors.password && <p className="text-[11px] text-red-600 dark:text-rose-400">{errors.password}</p>}
@@ -440,10 +445,11 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
 
       {/* Gender Selection */}
       <div className="flex flex-col gap-1.5 w-full">
-        <span className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">Gender</span>
+        <span className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">{t.fields.gender}</span>
         <div className="grid grid-cols-2 gap-3 w-full">
           <button
             type="button"
+            aria-pressed={gender === "male"}
             onClick={() => setGender("male")}
             className={`h-[42px] rounded-xl text-[13px] font-medium flex items-center justify-center border transition-all ${
               gender === "male"
@@ -451,10 +457,11 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
                 : "bg-white dark:bg-[#2b2b2b] border-[#E1E6ED] dark:border-[#292b2f] text-[#41474F] dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#3f4042]"
             }`}
           >
-            Male
+            {t.fields.male}
           </button>
           <button
             type="button"
+            aria-pressed={gender === "female"}
             onClick={() => setGender("female")}
             className={`h-[42px] rounded-xl text-[13px] font-medium flex items-center justify-center border transition-all ${
               gender === "female"
@@ -462,7 +469,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
                 : "bg-white dark:bg-[#2b2b2b] border-[#E1E6ED] dark:border-[#292b2f] text-[#41474F] dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#3f4042]"
             }`}
           >
-            Female
+            {t.fields.female}
           </button>
         </div>
       </div>
@@ -500,12 +507,12 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
       {/* Residential Address */}
       <div className="flex flex-col gap-1.5 w-full">
         <label htmlFor="patient-address" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-          Street Address / District (Optional)
+          {t.fields.address}
         </label>
         <input
           id="patient-address"
           type="text"
-          placeholder="e.g. 14 El-Tahrir Street"
+          placeholder={t.placeholders.address}
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors"
@@ -522,13 +529,13 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
           className="mt-1 w-4 h-4 rounded border-[#E1E6ED] dark:border-[#292b2f] dark:bg-[#2b2b2b] text-[#078BDE] focus:ring-[#078BDE]"
         />
         <label htmlFor="patient-terms" className="text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-snug cursor-pointer select-none">
-          I agree to the{" "}
+          {t.fields.termsLead}{" "}
           <Link href="/terms" target="_blank" className="text-[#078BDE] dark:text-[#7cc1f3] underline hover:text-[#02307D] dark:hover:text-[#34d8e1]">
-            Terms &amp; Conditions
+            {t.fields.terms}
           </Link>{" "}
-          and{" "}
+          {t.fields.and}{" "}
           <Link href="/privacy" target="_blank" className="text-[#078BDE] dark:text-[#7cc1f3] underline hover:text-[#02307D] dark:hover:text-[#34d8e1]">
-            Privacy Policy
+            {t.fields.privacy}
           </Link>
           .
         </label>
@@ -544,10 +551,10 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
         {isSubmitting ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Creating Patient Account...</span>
+            <span>{registration.loadingPatient}</span>
           </>
         ) : (
-          <span>Create Patient Identity</span>
+          <span>{registration.submitPatient}</span>
         )}
       </button>
     </form>

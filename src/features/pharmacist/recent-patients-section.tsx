@@ -4,6 +4,8 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, formatTime } from "@/lib/i18n/formatters";
 
 export function RecentPatientsSection({
   livePatients,
@@ -20,6 +22,8 @@ export function RecentPatientsSection({
   }>;
 } = {}) {
   const { isDemo } = useAuth();
+  const { dict, dir, isRtl, language } = useLanguage();
+  const t = dict.pharmacist.recentPatients;
   const demoPatients = [
     {
       id: "PT-10482",
@@ -64,10 +68,24 @@ export function RecentPatientsSection({
   ];
 
   const recentPatients = isDemo ? demoPatients : livePatients || [];
+  const displayTimestamp = (value: string) => {
+    const relativeTime = value.match(/^(Today|Yesterday),\s*(\d{1,2}:\d{2})\s*(AM|PM)$/i);
+    if (!relativeTime) return formatDate(value, language);
+
+    const [, relativeDay, time, meridiem] = relativeTime;
+    const [hourText, minuteText] = time.split(":");
+    const hour = Number(hourText) % 12 + (meridiem.toUpperCase() === "PM" ? 12 : 0);
+    const date = new Date();
+    if (relativeDay.toLowerCase() === "yesterday") date.setDate(date.getDate() - 1);
+    date.setHours(hour, Number(minuteText), 0, 0);
+
+    return `${relativeDay.toLowerCase() === "today" ? t.today : t.yesterday}, ${formatTime(date, language)}`;
+  };
 
   return (
     <section
-      aria-label="Recently Served Patients"
+      dir={dir}
+      aria-label={t.ariaLabel}
       className="content-stretch flex flex-col gap-[16px] items-start relative w-full mb-12"
       data-node-id="609:12145"
       data-name="MyPatientsSection"
@@ -77,12 +95,12 @@ export function RecentPatientsSection({
         <div className="content-stretch flex flex-col gap-[2px] items-start relative shrink-0" data-node-id="609:12147">
           <div className="content-stretch flex flex-col items-start relative shrink-0 w-full" data-node-id="609:12148">
             <h2 className="[word-break:break-word] font-['Inter'] font-bold text-[24px] text-[#040a17] dark:text-[#fbfeff] tracking-[-0.6px] leading-[32px] whitespace-nowrap" data-node-id="609:12149">
-              Recently Served Patients
+              {t.title}
             </h2>
           </div>
           <div className="content-stretch flex flex-col items-start relative shrink-0 w-full" data-node-id="609:12150">
             <p className="[word-break:break-word] font-['Inter'] font-normal text-[14px] text-[#475569] dark:text-[#bacfd7] leading-[20px] whitespace-nowrap" data-node-id="609:12151">
-              Patients recently served through prescription and OTC dispensing.
+              {t.description}
             </p>
           </div>
         </div>
@@ -93,15 +111,15 @@ export function RecentPatientsSection({
           data-node-id="609:12152"
         >
           <span className="[word-break:break-word] font-['Inter'] font-semibold text-[14px] leading-[20px] whitespace-nowrap" data-node-id="609:12153">
-            See All Patients
+            {t.seeAll}
           </span>
           <div className="relative shrink-0 size-[16px] flex items-center justify-center" data-node-id="609:12154">
             <Image
               src="/assets/pharmacist/9dd5afa7a62830ceafc0c119c2c5edd40d41ee79.svg"
-              alt="Arrow right"
+              alt=""
               width={16}
               height={16}
-              className="size-full object-contain"
+              className={`size-full object-contain ${isRtl ? "rotate-180" : ""}`}
             />
           </div>
         </Link>
@@ -110,7 +128,7 @@ export function RecentPatientsSection({
       {/* 4 Patient Cards Grid matching Figma Node 609:12156 */}
       {recentPatients.length === 0 ? (
         <div className="bg-white dark:bg-[#3f4042] border border-dashed border-[#cbd5e1] dark:border-[#292b2f] rounded-[16px] p-8 w-full text-center text-sm text-[#64748b] dark:text-[#8b8b8b]">
-          No recently served patients loaded in this live session yet. Use Search Patient above to open a patient chart.
+          {t.empty}
         </div>
       ) : (
       <div className="content-stretch grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[20px] items-start justify-center relative shrink-0 w-full" data-node-id="609:12156">
@@ -143,7 +161,7 @@ export function RecentPatientsSection({
                   </div>
                   <div className="bg-[#f1f5f9] dark:bg-[#2b2b2b] content-stretch flex flex-col items-start px-[10px] py-[4px] relative rounded-[9999px] shrink-0">
                     <span className="[word-break:break-word] font-['Inter'] font-semibold text-[11px] text-[#64748b] dark:text-[#8b8b8b] leading-[16.5px] whitespace-nowrap">
-                      {patient.timestamp}
+                      {displayTimestamp(patient.timestamp)}
                     </span>
                   </div>
                 </div>
@@ -158,14 +176,20 @@ export function RecentPatientsSection({
                     </div>
                     <div className={`${patient.tagBg} content-stretch flex flex-col items-start px-[8px] py-[2px] relative rounded-[9999px] shrink-0`}>
                       <span className={`[word-break:break-word] font-['Inter'] font-bold text-[10px] ${patient.tagText} leading-[15px] whitespace-nowrap`}>
-                        {patient.tag}
+                        {patient.tag === "Dispensed"
+                          ? t.dispensed
+                          : patient.tag === "Refill"
+                            ? t.refill
+                            : patient.tag === "OTC"
+                              ? t.otc
+                              : patient.tag}
                       </span>
                     </div>
                   </div>
 
                   <div className="content-stretch flex flex-col items-start relative shrink-0 w-full">
                     <p className="[word-break:break-word] font-['Inter'] font-normal text-[12px] text-[#64748b] dark:text-[#8b8b8b] leading-[16px] w-full truncate mb-0">
-                      Recently dispensed
+                      {t.recentlyDispensed}
                     </p>
                     <p className="[word-break:break-word] font-['Inter'] font-normal text-[12px] text-[#64748b] dark:text-[#8b8b8b] leading-[16px] w-full truncate">
                       {patient.medication}
@@ -183,12 +207,12 @@ export function RecentPatientsSection({
                   className="content-stretch flex items-center justify-between relative size-full w-full group-hover:text-[#02307d] dark:group-hover:text-[#7cc1f3] cursor-pointer"
                 >
                   <span className="[word-break:break-word] font-['Inter'] font-semibold text-[12px] text-[#078bde] group-hover:underline whitespace-nowrap">
-                    View Medical Record
+                    {t.viewMedicalRecord}
                   </span>
                   <div className="relative shrink-0 size-[16px] flex items-center justify-center">
                     <Image
                       src="/assets/pharmacist/a23002a8097851deaef33a9edfa7edc0078808dc.svg"
-                      alt="Arrow"
+                      alt=""
                       width={16}
                       height={16}
                       className="size-full object-contain"

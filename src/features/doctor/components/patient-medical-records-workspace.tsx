@@ -22,6 +22,8 @@ import {
   RequestsService,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { formatDate, formatDateTime } from "@/lib/i18n/formatters";
 import {
   ReadonlyRecordModal,
   type ReadonlyRecordItem,
@@ -206,6 +208,7 @@ export function PatientMedicalRecordsWorkspace({
   onCloseExternalLabModal,
 }: PatientMedicalRecordsWorkspaceProps) {
   const { isDemo, userId, userName } = useAuth();
+  const { language } = useLanguage();
   const clinicianDisplay = userName || (isDemo ? "Dr. Tarek Al-Husseini" : "Attending Physician");
   const [accessGranted, setAccessGranted] = useState(true);
   const [activeCategory, setActiveCategory] = useState<RecordCategoryKey>("all");
@@ -403,7 +406,7 @@ export function PatientMedicalRecordsWorkspace({
   };
 
   const handleDownloadPdfSummary = (title: string, details: string) => {
-    const content = `PulseID Clinical Record Summary\nPatient: ${patientName} (${patientId})\nRecord: ${title}\n${details}\nGenerated: ${new Date().toLocaleString()}`;
+    const content = `PulseID Clinical Record Summary\nPatient: ${patientName} (${patientId})\nRecord: ${title}\n${details}\nGenerated: ${formatDateTime(new Date(), language)}`;
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -416,7 +419,7 @@ export function PatientMedicalRecordsWorkspace({
 
   const handleSubmitLabRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    const todayStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    const todayStr = formatDate(new Date(), language, { day: "2-digit", month: "short", year: "numeric" });
     try {
       await LabTestsService.create({
         patientId,
@@ -462,7 +465,7 @@ export function PatientMedicalRecordsWorkspace({
 
   const handleSubmitImagingRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    const todayStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    const todayStr = formatDate(new Date(), language, { day: "2-digit", month: "short", year: "numeric" });
     try {
       await RadiologyTestsService.create({
         patientId,
@@ -500,7 +503,7 @@ export function PatientMedicalRecordsWorkspace({
 
   const handleUploadRecord = (e: React.FormEvent) => {
     e.preventDefault();
-    const todayStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    const todayStr = formatDate(new Date(), language, { day: "2-digit", month: "short", year: "numeric" });
     const title = uploadForm.title.trim() || uploadForm.fileName || "Uploaded Clinical Document";
     if (uploadForm.category === "radiology") {
       setImaging((prev) => [
@@ -654,7 +657,7 @@ export function PatientMedicalRecordsWorkspace({
   // Render RESTRICTED VIEW matching Figma Node 423:6902
   if (!accessGranted) {
     return (
-      <div className="flex flex-col gap-5 text-left w-full" data-node-id="423:6902">
+      <div className="flex flex-col gap-5 text-start w-full" data-node-id="423:6902">
         <div className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <Lock className="size-4 text-[#078BDE] dark:text-[#34d8e1] mt-0.5 shrink-0" />
@@ -844,7 +847,7 @@ export function PatientMedicalRecordsWorkspace({
   }
 
   return (
-    <div className="flex flex-col gap-5 text-left w-full" data-node-id="526:10545">
+    <div className="flex flex-col gap-5 text-start w-full" data-node-id="526:10545">
       {/* Top Preview Banner matching Figma 526:10545 & 544:1433 */}
       <div className="bg-white dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] rounded-[10px] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-2.5">
@@ -954,7 +957,7 @@ export function PatientMedicalRecordsWorkspace({
                   key={item.key}
                   type="button"
                   onClick={() => setActiveCategory(item.key)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-[8px] text-[12px] font-semibold text-left transition-colors cursor-pointer ${
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-[8px] text-[12px] font-semibold text-start transition-colors cursor-pointer ${
                     active ? "bg-[#EFF8FE] dark:bg-[#078bde]/15 text-[#02307D] dark:text-[#7cc1f3] font-bold" : "text-[#41474F] dark:text-[#bacfd7] hover:bg-slate-50 dark:hover:bg-[#2b2b2b]"
                   }`}
                 >
@@ -977,14 +980,14 @@ export function PatientMedicalRecordsWorkspace({
             <button
               type="button"
               onClick={() => setInternalLabModalOpen(true)}
-              className="w-full py-2 px-3 rounded-lg border border-[#D0DEFF] dark:border-[#292b2f] bg-[#F8FAFD] dark:bg-[#2b2b2b] hover:bg-[#EFF8FE] dark:hover:bg-[#078bde]/20 text-[11px] font-bold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer text-left"
+              className="w-full py-2 px-3 rounded-lg border border-[#D0DEFF] dark:border-[#292b2f] bg-[#F8FAFD] dark:bg-[#2b2b2b] hover:bg-[#EFF8FE] dark:hover:bg-[#078bde]/20 text-[11px] font-bold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer text-start"
             >
               + New Lab Request
             </button>
             <button
               type="button"
               onClick={() => setShowImagingModal(true)}
-              className="w-full py-2 px-3 rounded-lg border border-[#D0DEFF] dark:border-[#292b2f] bg-[#F8FAFD] dark:bg-[#2b2b2b] hover:bg-[#EFF8FE] dark:hover:bg-[#078bde]/20 text-[11px] font-bold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer text-left"
+              className="w-full py-2 px-3 rounded-lg border border-[#D0DEFF] dark:border-[#292b2f] bg-[#F8FAFD] dark:bg-[#2b2b2b] hover:bg-[#EFF8FE] dark:hover:bg-[#078bde]/20 text-[11px] font-bold text-[#02307D] dark:text-[#7cc1f3] cursor-pointer text-start"
             >
               + New Imaging Request
             </button>
@@ -1016,23 +1019,23 @@ export function PatientMedicalRecordsWorkspace({
                     Blood chemistry, CBC and metabolic markers
                   </p>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-start border-collapse">
                       <thead>
                         <tr className="border-b border-[#E6ECF5] dark:border-[#292b2f] text-[10px] font-bold uppercase tracking-wider text-[#667085] dark:text-[#bacfd7]">
-                          <th className="py-2 pr-3">Test / Biomarker</th>
+                          <th className="py-2 pe-3">Test / Biomarker</th>
                           <th className="py-2 px-3">Result</th>
                           <th className="py-2 px-3">Reference Range</th>
-                          <th className="py-2 pl-3">Status</th>
+                          <th className="py-2 ps-3">Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#F1F5F9] text-[12px]">
                         {panel.markers.map((marker) => (
                           <tr key={marker.name}>
-                            <td className="py-2.5 pr-3 font-semibold text-[#01091E] dark:text-[#fbfeff]">{marker.name}</td>
+                            <td className="py-2.5 pe-3 font-semibold text-[#01091E] dark:text-[#fbfeff]">{marker.name}</td>
                             <td className="py-2.5 px-3 text-[#41474F] dark:text-[#bacfd7]">{marker.result}</td>
                             <td className="py-2.5 px-3 text-[#667085] dark:text-[#bacfd7]">{marker.reference}</td>
                             <td
-                              className={`py-2.5 pl-3 font-semibold ${
+                              className={`py-2.5 ps-3 font-semibold ${
                                 marker.flag === "Borderline" ? "text-[#DC2626] dark:text-rose-400" : "text-[#41474F] dark:text-[#bacfd7]"
                               }`}
                             >
@@ -1317,7 +1320,7 @@ export function PatientMedicalRecordsWorkspace({
         >
           <form
             onSubmit={handleSubmitLabRequest}
-            className="bg-white dark:bg-[#3f4042] rounded-[16px] w-full max-w-[660px] border border-[#D8DFEB] dark:border-[#292b2f] shadow-2xl p-6 sm:p-7 space-y-5 text-left"
+            className="bg-white dark:bg-[#3f4042] rounded-[16px] w-full max-w-[660px] border border-[#D8DFEB] dark:border-[#292b2f] shadow-2xl p-6 sm:p-7 space-y-5 text-start"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -1436,7 +1439,7 @@ export function PatientMedicalRecordsWorkspace({
         >
           <form
             onSubmit={handleSubmitImagingRequest}
-            className="bg-white dark:bg-[#3f4042] rounded-[16px] w-full max-w-[660px] border border-[#D8DFEB] dark:border-[#292b2f] shadow-2xl p-6 sm:p-7 space-y-5 text-left"
+            className="bg-white dark:bg-[#3f4042] rounded-[16px] w-full max-w-[660px] border border-[#D8DFEB] dark:border-[#292b2f] shadow-2xl p-6 sm:p-7 space-y-5 text-start"
           >
             <div className="flex items-start justify-between gap-4">
               <div>

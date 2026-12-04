@@ -4,9 +4,13 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function QuickActionsSection() {
   const router = useRouter();
+  const { dict, dir, isRtl } = useLanguage();
+  const t = dict.pharmacist.quickActions;
+  const common = dict.common;
   const [patientSearch, setPatientSearch] = useState("");
 
   const handlePatientSearchSubmit = (e: React.FormEvent) => {
@@ -20,7 +24,8 @@ export function QuickActionsSection() {
 
   return (
     <section
-      aria-label="Quick Actions"
+      dir={dir}
+      aria-label={t.ariaLabel}
       className="content-stretch flex flex-col gap-[16px] items-start relative w-full"
       data-node-id="609:11993"
       data-name="QuickActionsSection"
@@ -29,12 +34,12 @@ export function QuickActionsSection() {
       <div className="content-stretch flex flex-col gap-[2px] items-start relative shrink-0 w-full" data-node-id="609:11994">
         <div className="content-stretch flex flex-col items-start relative shrink-0 w-full" data-node-id="609:11995" data-name="Heading 2">
           <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[24px] text-[#078bde] tracking-[-0.6px] w-full" data-node-id="609:11996">
-            <p className="leading-[32px]">Quick Actions</p>
+            <p className="leading-[32px]">{t.title}</p>
           </div>
         </div>
         <div className="content-stretch flex flex-col items-start relative shrink-0 w-full" data-node-id="609:11997">
           <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="609:11998">
-            <p className="leading-[20px]">Direct access to patient lookup, prescription review, and safe medication dispensing.</p>
+            <p className="leading-[20px]">{t.description}</p>
           </div>
         </div>
       </div>
@@ -55,10 +60,10 @@ export function QuickActionsSection() {
                   <div className="relative shrink-0 size-[24px] flex items-center justify-center" data-node-id="609:12005">
                     <Image
                       src="/assets/pharmacist/38aeaad45a8148c71049cb40bfd845ffe5e101d0.svg"
-                      alt="Search"
+                      alt={t.searchIcon}
                       width={24}
                       height={24}
-                      className="size-full object-contain"
+                      className={`size-full object-contain ${isRtl ? "rotate-180" : ""}`}
                     />
                   </div>
                 </div>
@@ -66,7 +71,7 @@ export function QuickActionsSection() {
                   <div className="relative shrink-0 size-[20px] flex items-center justify-center" data-node-id="609:12008">
                     <Image
                       src="/assets/pharmacist/eccb1aea15133ce079fa3aa5d60cc86638d2d5f3.svg"
-                      alt="Arrow"
+                      alt=""
                       width={20}
                       height={20}
                       className="size-full object-contain"
@@ -77,13 +82,13 @@ export function QuickActionsSection() {
 
               <div className="content-stretch flex flex-col items-start pt-[13.1px] relative shrink-0 w-full" data-node-id="609:12010">
                 <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] dark:text-[#7cc1f3] w-full" data-node-id="609:12011">
-                  <p className="leading-normal">Find Patient</p>
+                  <p className="leading-normal">{t.findPatient}</p>
                 </div>
               </div>
 
               <div className="content-stretch flex flex-col items-start pb-[0.625px] relative shrink-0 w-full" data-node-id="609:12012">
                 <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="609:12013">
-                  <p className="leading-normal">Search for a patient using their National ID or full name.</p>
+                  <p className="leading-normal">{t.findPatientDescription}</p>
                 </div>
               </div>
             </div>
@@ -92,22 +97,22 @@ export function QuickActionsSection() {
           <div className="relative shrink-0 w-full pt-[24px]" data-node-id="609:12014">
             <div className="border-[#e9effd] dark:border-[#292b2f] border-solid border-t content-stretch flex flex-col items-start pt-[17px] relative shrink-0 w-full" data-node-id="609:12015">
               <form onSubmit={handlePatientSearchSubmit} className="relative w-full" data-node-id="609:12016">
-                <div className="bg-[rgba(192,202,227,0.1)] dark:bg-[#2b2b2b] border border-[#d0deff] dark:border-[#292b2f] border-solid content-stretch flex items-center overflow-hidden pl-[13px] pr-[76px] py-[6px] relative rounded-[8px] shrink-0 w-full" data-node-id="609:12017">
+                <div className="bg-[rgba(192,202,227,0.1)] dark:bg-[#2b2b2b] border border-[#d0deff] dark:border-[#292b2f] border-solid content-stretch flex items-center overflow-hidden ps-[13px] pe-[76px] py-[6px] relative rounded-[8px] shrink-0 w-full" data-node-id="609:12017">
                   <input
                     type="text"
                     value={patientSearch}
                     onChange={(e) => setPatientSearch(e.target.value)}
-                    placeholder="National ID or full name..."
+                    placeholder={t.patientSearchPlaceholder}
                     className="w-full bg-transparent font-['Inter'] font-normal text-[12px] text-[#41474f] dark:text-[#bacfd7] placeholder:text-[#41474f]/70 outline-none"
                     data-node-id="609:12019"
                   />
                   <button
                     type="submit"
-                    className="absolute right-[4px] top-1/2 -translate-y-1/2 bg-[#078bde] hover:bg-[#0677BF] transition-colors content-stretch flex items-center justify-center px-[12px] py-[6px] rounded-[6px] cursor-pointer"
+                    className="absolute end-[4px] top-1/2 -translate-y-1/2 bg-[#078bde] hover:bg-[#0677BF] transition-colors content-stretch flex items-center justify-center px-[12px] py-[6px] rounded-[6px] cursor-pointer"
                     data-node-id="609:12020"
                   >
                     <span className="font-['Inter'] font-semibold text-[12px] text-white text-center whitespace-nowrap" data-node-id="609:12021">
-                      Search
+                      {common.actions.search}
                     </span>
                   </button>
                 </div>
@@ -130,10 +135,10 @@ export function QuickActionsSection() {
                   <div className="relative shrink-0 size-[24px] flex items-center justify-center" data-node-id="609:12026">
                     <Image
                       src="/assets/pharmacist/660f97acf6e91b06429bf2985ae90c3971fdb649.svg"
-                      alt="Prescriptions"
+                      alt={t.prescriptionsIcon}
                       width={24}
                       height={24}
-                      className="size-full object-contain"
+                      className={`size-full object-contain ${isRtl ? "rotate-180" : ""}`}
                     />
                   </div>
                 </div>
@@ -141,10 +146,10 @@ export function QuickActionsSection() {
                   <div className="relative shrink-0 size-[20px] flex items-center justify-center" data-node-id="609:12029">
                     <Image
                       src="/assets/pharmacist/eccb1aea15133ce079fa3aa5d60cc86638d2d5f3.svg"
-                      alt="Arrow"
+                      alt=""
                       width={20}
                       height={20}
-                      className="size-full object-contain"
+                      className={`size-full object-contain ${isRtl ? "rotate-180" : ""}`}
                     />
                   </div>
                 </div>
@@ -152,13 +157,13 @@ export function QuickActionsSection() {
 
               <div className="content-stretch flex flex-col items-start pt-[13.1px] relative shrink-0 w-full" data-node-id="609:12031">
                 <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] dark:text-[#7cc1f3] w-full" data-node-id="609:12032">
-                  <p className="leading-normal">Manage Prescriptions</p>
+                  <p className="leading-normal">{t.managePrescriptions}</p>
                 </div>
               </div>
 
               <div className="content-stretch flex flex-col items-start pb-[0.625px] relative shrink-0 w-full" data-node-id="609:12033">
                 <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="609:12034">
-                  <p className="leading-normal">Review prescriptions, medication details, dosages, and dispensing status.</p>
+                  <p className="leading-normal">{t.managePrescriptionsDescription}</p>
                 </div>
               </div>
             </div>
@@ -167,12 +172,12 @@ export function QuickActionsSection() {
           <div className="relative shrink-0 w-full pt-[24px]" data-node-id="609:12035">
             <div className="border-[#e9effd] dark:border-[#292b2f] border-solid border-t content-stretch flex gap-[4px] items-center pt-[17px] relative shrink-0 w-full" data-node-id="609:12036">
               <div className="[word-break:break-word] flex flex-col font-['Inter'] font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[12px] text-[#078bde] group-hover:underline whitespace-nowrap" data-node-id="609:12037">
-                <p className="leading-normal">View Prescriptions</p>
+                <p className="leading-normal">{common.nav.pharmacistNav.prescriptions}</p>
               </div>
               <div className="relative shrink-0 size-[16px] flex items-center justify-center" data-node-id="609:12038">
                 <Image
                   src="/assets/pharmacist/814b5c82d3f0db55c1db56bbaac96c7f6eb56d24.svg"
-                  alt="Arrow right"
+                  alt=""
                   width={16}
                   height={16}
                   className="size-full object-contain"
@@ -196,7 +201,7 @@ export function QuickActionsSection() {
                   <div className="relative shrink-0 size-[24px] flex items-center justify-center" data-node-id="609:12044">
                     <Image
                       src="/assets/pharmacist/03e71ebf628db2c973816401e9371fc1f8fc17e5.svg"
-                      alt="OTC"
+                      alt={t.otcIcon}
                       width={24}
                       height={24}
                       className="size-full object-contain"
@@ -207,7 +212,7 @@ export function QuickActionsSection() {
                   <div className="relative shrink-0 size-[20px] flex items-center justify-center" data-node-id="609:12051">
                     <Image
                       src="/assets/pharmacist/eccb1aea15133ce079fa3aa5d60cc86638d2d5f3.svg"
-                      alt="Arrow"
+                      alt=""
                       width={20}
                       height={20}
                       className="size-full object-contain"
@@ -218,13 +223,13 @@ export function QuickActionsSection() {
 
               <div className="content-stretch flex flex-col items-start pt-[13.1px] relative shrink-0 w-full" data-node-id="609:12053">
                 <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] dark:text-[#7cc1f3] w-full" data-node-id="609:12054">
-                  <p className="leading-normal">OTC Dispensing</p>
+                  <p className="leading-normal">{t.otcDispensing}</p>
                 </div>
               </div>
 
               <div className="content-stretch flex flex-col items-start pb-[0.625px] relative shrink-0 w-full" data-node-id="609:12055">
                 <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="609:12056">
-                  <p className="leading-normal">Record over-the-counter medication dispensing and review patient safety information.</p>
+                  <p className="leading-normal">{t.otcDescription}</p>
                 </div>
               </div>
             </div>
@@ -233,12 +238,12 @@ export function QuickActionsSection() {
           <div className="relative shrink-0 w-full pt-[24px]" data-node-id="609:12057">
             <div className="border-[#e9effd] dark:border-[#292b2f] border-solid border-t content-stretch flex gap-[4px] items-center pt-[17px] relative shrink-0 w-full" data-node-id="609:12058">
               <div className="[word-break:break-word] flex flex-col font-['Inter'] font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[12px] text-[#078bde] group-hover:underline whitespace-nowrap" data-node-id="609:12059">
-                <p className="leading-normal">Start Dispensing</p>
+                <p className="leading-normal">{t.startDispensing}</p>
               </div>
               <div className="relative shrink-0 size-[16px] flex items-center justify-center" data-node-id="609:12060">
                 <Image
                   src="/assets/pharmacist/814b5c82d3f0db55c1db56bbaac96c7f6eb56d24.svg"
-                  alt="Arrow right"
+                  alt=""
                   width={16}
                   height={16}
                   className="size-full object-contain"
