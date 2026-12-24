@@ -2,6 +2,8 @@ import React from "react";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { DoctorLocalizationBridge } from "@/features/doctor/components/doctor-localization-bridge";
 
+export const instant = false;
+
 export const metadata = {
   title: "PulseID Doctor Portal — Clinical Consultations & Patient Care",
   description: "Authorized medical clinician dashboard for patient record lookups, electronic prescriptions, and clinical consultations.",
