@@ -13,7 +13,7 @@ interface RoleGuardProps {
 
 export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const router = useRouter();
-  const { isAuthenticated, userRole, isLoading, status, mode, isDevPreview } = useAuth();
+  const { isAuthenticated, userRole, isLoading, isLoggingOut, status, mode, isDevPreview } = useAuth();
   const { dict } = useLanguage();
 
   // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
@@ -25,20 +25,31 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const canAccessWorkspace = isAuthenticated || isActiveDevPreview;
 
   useEffect(() => {
-    if (isLoading || status === "initializing") return;
+    if (isLoading || isLoggingOut || status === "initializing") return;
 
     // 1. Unauthenticated users cannot access protected dashboards (unless local dev preview)
     if (!canAccessWorkspace) {
-      router.replace("/auth/login");
+      router.replace("/");
       return;
     }
 
-    // 2. Role-specific protection: redirect if user role does not match allowed roles
-    if (userRole && !allowedRoles.includes(userRole)) {
-      const targetDashboard = getDashboardPathForRole(userRole);
+    // 2. Role-specific protection: redirect if user role is missing or does not match allowed roles
+    if (!userRole || !allowedRoles.includes(userRole)) {
+      const targetDashboard = userRole ? getDashboardPathForRole(userRole) : "/";
       router.replace(targetDashboard);
     }
-  }, [canAccessWorkspace, userRole, isLoading, status, allowedRoles, router]);
+  }, [canAccessWorkspace, userRole, isLoading, isLoggingOut, status, allowedRoles, router]);
+
+  if (isLoggingOut) {
+    return (
+      <div className="min-h-screen bg-[#FBFEFF] dark:bg-[#01091e] flex flex-col items-center justify-center p-6">
+        <div className="w-10 h-10 border-4 border-[#078BDE]/20 border-t-[#078BDE] rounded-full animate-spin mb-3" />
+        <p className="text-sm font-medium text-[#41474F] dark:text-[#bacfd7] font-sans">
+          {dict.common.authGuard.signingOut}
+        </p>
+      </div>
+    );
+  }
 
   // Loading state matching PulseID UI system
   if (isLoading || status === "initializing") {
@@ -53,7 +64,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   }
 
   // If unauthenticated or role mismatch while redirect is in flight
-  if (!canAccessWorkspace || (userRole && !allowedRoles.includes(userRole))) {
+  if (!canAccessWorkspace || !userRole || !allowedRoles.includes(userRole)) {
     return (
       <div className="min-h-screen bg-[#FBFEFF] dark:bg-[#01091e] flex flex-col items-center justify-center p-6">
         <div className="max-w-md w-full bg-white dark:bg-[#3f4042] rounded-2xl p-6 border border-slate-200 dark:border-[#292b2f] shadow-sm text-center">

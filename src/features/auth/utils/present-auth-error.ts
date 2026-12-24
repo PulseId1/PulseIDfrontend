@@ -19,6 +19,11 @@ export function presentAuthError(
   messages: AuthErrorMessages
 ): string {
   const originalMessage = getErrorMessage(error);
+  const normalized = originalMessage.toLowerCase();
+
+  if (/object reference not set to an instance of an object/.test(normalized)) {
+    return messages.accountBackendError;
+  }
 
   if (language === "en") return originalMessage || messages.unknown;
   if (originalMessage && containsArabic(originalMessage)) return originalMessage;
@@ -38,8 +43,6 @@ export function presentAuthError(
         return messages.validation;
     }
   }
-
-  const normalized = originalMessage.toLowerCase();
   if (
     /authentication required|sign in to continue|no permission|not have permission|forbidden/.test(
       normalized

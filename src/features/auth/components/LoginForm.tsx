@@ -5,8 +5,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthCardShell } from "./AuthCardShell";
-import { useAuth, UserRole } from "@/lib/auth/auth-context";
-import { DemoService } from "@/lib/demo/demo-service";
+import { useAuth, UserRole, getDashboardPathForRole } from "@/lib/auth/auth-context";
+import { AuthService } from "@/lib/api/auth-service";
+import {
+  TokenStorage,
+  RefreshTokenStorage,
+  AUTH_ROLE_KEY,
+  AUTH_USER_ID_KEY,
+  AUTH_USER_NAME_KEY,
+  setStoredAppMode,
+  purgeAllDemoSessionData,
+  purgeUserSpecificCaches,
+} from "@/lib/api/client";
 import { User, Stethoscope, Sparkles, Pill } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { presentAuthError } from "../utils/present-auth-error";
@@ -20,16 +30,11 @@ export function LoginForm() {
   const initialRole = (searchParams.get("role") as UserRole) || "patient";
   const justRegistered = searchParams.get("registered") === "true";
   const isExpired = searchParams.get("expired") === "true";
-  const explicitTarget = searchParams.get("target");
-  const { login, loginDemo, enterDevPreview, enterBackendMode } = useAuth();
+  const { loginDemo, enterBackendMode } = useAuth();
 
   const [selectedRole, setSelectedRole] = useState<UserRole>(
     initialRole === "doctor" || initialRole === "pharmacist" ? initialRole : "patient"
   );
-  const [authTarget, setAuthTarget] = useState<"demo" | "live">(() => {
-    if (explicitTarget === "demo") return "demo";
-    return "live";
-  });
   const [activeTab, setActiveTab] = useState<"phone" | "email">(
     initialRole === "doctor" || initialRole === "pharmacist" ? "email" : "phone"
   );
@@ -60,53 +65,84 @@ export function LoginForm() {
 
     setIsLoading(true);
     setError(null);
+    enterBackendMode();
 
-    if (authTarget === "demo") {
-      // Offline Demo Sandbox credentials verification
-      setTimeout(() => {
-        setIsLoading(false);
-        const result = DemoService.authenticateDemo(identifier, password);
-        if (result.success && result.account) {
-          loginDemo(result.account.role as "patient" | "doctor" | "pharmacist", result.account);
-          if (result.account.role === "doctor") {
-            router.push("/doctor");
-          } else if (result.account.role === "pharmacist") {
-            router.push("/pharmacist");
-          } else {
-            router.push("/patient");
-          }
-        } else {
-          setError(result.error || t.demoFailure);
-        }
-      }, 300);
-      return;
-    }
-
-    // Live Cloud Run API
     try {
-      const result = await login({
+      const result = await AuthService.login({
         userName: identifier,
         password,
         role: selectedRole,
+        loginType: activeTab === "email" ? 2 : 1,
       });
 
-      setIsLoading(false);
-
-      if (result.success) {
-        if (result.role === "doctor") {
-          router.push("/doctor");
-        } else if (result.role === "pharmacist") {
-          router.push("/pharmacist");
-        } else {
-          router.push("/patient");
-        }
-      } else {
-        setError(
-          result.error
-            ? presentAuthError(result.error, language, auth.errorHandling)
-            : t.invalidCredentials
-        );
+      if (result.success && result.requiresOtp && result.userId) {
+        setIsLoading(false);
+        enterBackendMode();
+        const verifyQs = new URLSearchParams({
+          mode: "login",
+          userId: result.userId,
+          role: result.role || selectedRole,
+        });
+        const resolvedEmail =
+          activeTab === "email" ? identifier : result.user?.email || "";
+        if (resolvedEmail) verifyQs.set("email", resolvedEmail);
+        router.push(`/auth/verify?${verifyQs.toString()}`);
+        return;
       }
+
+      if (result.success && result.token) {
+        const confirmedRole = result.role || selectedRole;
+        const resolvedName =
+          result.user?.nameEn ||
+          result.user?.nameAr ||
+          result.user?.userName ||
+          null;
+        const resolvedNameAr = result.user?.nameAr || null;
+
+        TokenStorage.set(result.token);
+        RefreshTokenStorage.set(result.refreshToken ?? null);
+        setStoredAppMode("backend");
+        purgeAllDemoSessionData();
+        purgeUserSpecificCaches();
+
+        try {
+          sessionStorage.setItem(AUTH_ROLE_KEY, confirmedRole);
+          if (result.user?.id || result.userId) {
+            sessionStorage.setItem(
+              AUTH_USER_ID_KEY,
+              (result.user?.id || result.userId) as string
+            );
+          }
+          if (resolvedName) {
+            sessionStorage.setItem(AUTH_USER_NAME_KEY, resolvedName);
+          }
+          if (resolvedNameAr) {
+            sessionStorage.setItem("pulseid_auth_user_name_ar", resolvedNameAr);
+          } else {
+            sessionStorage.removeItem("pulseid_auth_user_name_ar");
+          }
+          localStorage.removeItem(AUTH_ROLE_KEY);
+          localStorage.removeItem(AUTH_USER_ID_KEY);
+          localStorage.removeItem(AUTH_USER_NAME_KEY);
+          localStorage.removeItem("pulseid_auth_user_name_ar");
+        } catch {}
+
+        setIsLoading(false);
+        const dashboardPath = getDashboardPathForRole(confirmedRole);
+        if (typeof window !== "undefined") {
+          window.location.assign(dashboardPath);
+        } else {
+          router.push(dashboardPath);
+        }
+        return;
+      }
+
+      setIsLoading(false);
+      setError(
+        result.error
+          ? presentAuthError(result.error, language, auth.errorHandling)
+          : t.invalidCredentials
+      );
     } catch (err) {
       setIsLoading(false);
       setError(presentAuthError(err, language, auth.errorHandling));
@@ -114,8 +150,9 @@ export function LoginForm() {
   };
 
   return (
-    <AuthCardShell heroImage="/assets/auth/auth-login-hero.png">
-      <div className="w-full flex flex-col items-start min-w-0" data-node-id="116:960">
+    <div className="w-full flex flex-col items-center gap-8">
+      <AuthCardShell heroImage="/assets/auth/auth-login-hero.png">
+        <div className="w-full flex flex-col items-start min-w-0" data-node-id="116:960">
         {/* Header Block matching Figma node 116:962 */}
         <div className="pb-4 w-full">
           <h1 className="text-[28px] sm:text-[30px] font-bold leading-tight text-[#02307D] dark:text-[#fbfeff] font-heading">
@@ -124,47 +161,6 @@ export function LoginForm() {
           <p className="mt-2 text-[14px] sm:text-[15px] text-[#41474F] dark:text-[#bacfd7] font-normal leading-normal">
             {t.subtitle}
           </p>
-        </div>
-
-        {/* Environment Target Toggle */}
-        <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] w-full mb-5">
-          <span className="text-[11px] font-bold text-slate-600 dark:text-[#bacfd7] uppercase tracking-wider flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            {t.environment}
-          </span>
-          <div className="flex items-center gap-1 bg-white dark:bg-[#3f4042] p-0.5 rounded-lg border border-slate-200 dark:border-[#292b2f]">
-            <button
-              type="button"
-              aria-pressed={authTarget === "demo"}
-              onClick={() => {
-                setAuthTarget("demo");
-                setError(null);
-              }}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
-                authTarget === "demo"
-                  ? "bg-[#078BDE] text-white shadow-xs"
-                  : "text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff]"
-              }`}
-            >
-              {t.demo}
-            </button>
-            <button
-              type="button"
-              aria-pressed={authTarget === "live"}
-              onClick={() => {
-                setAuthTarget("live");
-                enterBackendMode();
-                setError(null);
-              }}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
-                authTarget === "live"
-                  ? "bg-[#02307D] text-white shadow-xs"
-                  : "text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff]"
-              }`}
-            >
-              {t.live}
-            </button>
-          </div>
         </div>
 
         {/* Session expired notice */}
@@ -380,7 +376,7 @@ export function LoginForm() {
 
               <input
                 type={showPassword ? "text" : "password"}
-                aria-label={showPassword ? t.hidePassword : t.showPassword}
+                aria-label={t.passwordLabel}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -454,67 +450,37 @@ export function LoginForm() {
             </Link>
           </p>
         </div>
+        </div>
+      </AuthCardShell>
 
-        {/* TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX */}
-        {process.env.NODE_ENV === "development" && (
-          <div className="w-full mt-8 p-4 rounded-2xl border border-indigo-200 dark:border-[#292b2f] bg-indigo-50/70 dark:bg-[#2b2b2b] flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-xs font-bold text-indigo-950 dark:text-[#fbfeff] uppercase tracking-wider">
-                {t.developmentPreview}
-              </span>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800/60">
-                {t.devOnly}
-              </span>
-            </div>
-            <p className="text-[12px] text-slate-700 dark:text-[#bacfd7] leading-relaxed">
-              {t.devDescription}
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {(
-                [
-                  { role: "patient", name: "Ahmed Hassan" },
-                  { role: "doctor", name: "Dr. Tarek Al-Husseini" },
-                  { role: "pharmacist", name: "Pharmacist Mohamed Ali" },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.role}
-                  type="button"
-                  onClick={() => {
-                    enterDevPreview(item.role);
-                    router.push(`/${item.role}`);
-                  }}
-                  className="px-3 py-2.5 rounded-xl bg-white dark:bg-[#3f4042] hover:bg-indigo-100/70 dark:hover:bg-[#3f4042]/80 border border-indigo-200 dark:border-[#292b2f] text-left transition-colors cursor-pointer"
-                >
-                  <div className="text-xs font-bold text-[#02307D] dark:text-[#fbfeff]">
-                    {t.previewRole.replace("{role}", auth.roles[item.role])}
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-[#bacfd7] truncate mt-0.5">
-                    {item.name}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+      <section
+        aria-label={t.exploreDemo}
+        className="w-full max-w-[1100px] mx-auto px-6 sm:px-8 py-6 rounded-[24px] border border-[#DDE7FF] dark:border-[#292b2f] bg-white/95 dark:bg-[#232529] shadow-[0_8px_30px_rgba(2,48,125,0.06)] flex flex-col gap-6"
+      >
+       
 
         {/* Option B: Explore Demo Mode */}
-        <div className="w-full mt-8 pt-6 border-t border-[#DDE7FF] dark:border-[#292b2f] flex flex-col gap-3">
-          <div className="flex items-center justify-between">
+        <div
+          className={
+            process.env.NODE_ENV === "development"
+              ? "w-full pt-5 flex flex-col gap-3"
+              : "w-full flex flex-col gap-3"
+          }
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800/60 text-[11px] font-bold uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 {t.exploreDemo}
               </span>
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-[#bacfd7] font-medium">{t.noBackend}</span>
           </div>
 
           <p className="text-[13px] text-[#41474F] dark:text-[#bacfd7] leading-relaxed">
             {t.demoDescription}
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-1 w-full">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-1 w-full">
             {/* Option 1: Demo Patient Card */}
             <button
               type="button"
@@ -522,7 +488,7 @@ export function LoginForm() {
                 loginDemo("patient");
                 router.push("/patient");
               }}
-              className="p-3.5 rounded-xl border border-[#D0DEFF] dark:border-[#292b2f] bg-[#F8FAFF] dark:bg-[#2b2b2b] hover:bg-[#EFF5FF] dark:hover:bg-[#2b2b2b]/80 hover:border-[#078BDE] text-left transition-all cursor-pointer group flex flex-col justify-between gap-3 shadow-2xs hover:shadow-sm"
+              className="p-3.5 rounded-xl border border-[#D0DEFF] dark:border-[#292b2f] bg-[#F8FAFF] dark:bg-[#2b2b2b] hover:bg-[#EFF5FF] dark:hover:bg-[#2b2b2b]/80 hover:border-[#078BDE] text-left rtl:text-right transition-all cursor-pointer group flex flex-col justify-between gap-3 shadow-2xs hover:shadow-sm"
             >
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -550,7 +516,7 @@ export function LoginForm() {
                 loginDemo("doctor");
                 router.push("/doctor");
               }}
-              className="p-3.5 rounded-xl border border-[#D0DEFF] dark:border-[#292b2f] bg-[#F8FAFF] dark:bg-[#2b2b2b] hover:bg-[#EFF5FF] dark:hover:bg-[#2b2b2b]/80 hover:border-[#078BDE] text-left transition-all cursor-pointer group flex flex-col justify-between gap-3 shadow-2xs hover:shadow-sm"
+              className="p-3.5 rounded-xl border border-[#D0DEFF] dark:border-[#292b2f] bg-[#F8FAFF] dark:bg-[#2b2b2b] hover:bg-[#EFF5FF] dark:hover:bg-[#2b2b2b]/80 hover:border-[#078BDE] text-left rtl:text-right transition-all cursor-pointer group flex flex-col justify-between gap-3 shadow-2xs hover:shadow-sm"
             >
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -578,7 +544,7 @@ export function LoginForm() {
                 loginDemo("pharmacist");
                 router.push("/pharmacist");
               }}
-              className="p-3.5 rounded-xl border border-[#D0DEFF] dark:border-[#292b2f] bg-[#F8FAFF] dark:bg-[#2b2b2b] hover:bg-[#EFF5FF] dark:hover:bg-[#2b2b2b]/80 hover:border-[#078BDE] text-left transition-all cursor-pointer group flex flex-col justify-between gap-3 shadow-2xs hover:shadow-sm"
+              className="p-3.5 rounded-xl border border-[#D0DEFF] dark:border-[#292b2f] bg-[#F8FAFF] dark:bg-[#2b2b2b] hover:bg-[#EFF5FF] dark:hover:bg-[#2b2b2b]/80 hover:border-[#078BDE] text-left rtl:text-right transition-all cursor-pointer group flex flex-col justify-between gap-3 shadow-2xs hover:shadow-sm"
             >
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -600,7 +566,7 @@ export function LoginForm() {
             </button>
           </div>
         </div>
-      </div>
-    </AuthCardShell>
+      </section>
+    </div>
   );
 }

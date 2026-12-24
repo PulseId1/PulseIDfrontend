@@ -17,9 +17,11 @@ export interface StateCityLookupMeta {
 
 interface StateCitySelectorProps {
   mode?: "live" | "demo";
+  variant?: "default" | "figma";
   onStateChange: (stateId: number | null, stateName: string) => void;
   onCityChange: (cityId: number | null, cityName: string) => void;
   onLookupStateChange?: (meta: StateCityLookupMeta) => void;
+  selectedCountryId?: number | null;
   selectedStateId?: number | null;
   selectedCityId?: number | null;
   errors?: {
@@ -30,9 +32,11 @@ interface StateCitySelectorProps {
 
 export function StateCitySelector({
   mode = "live",
+  variant = "default",
   onStateChange,
   onCityChange,
   onLookupStateChange,
+  selectedCountryId = null,
   selectedStateId: propStateId,
   selectedCityId: propCityId,
   errors,
@@ -52,7 +56,7 @@ export function StateCitySelector({
     refetchCities,
     selectedCityId,
     setSelectedCityId,
-  } = useReferenceData({ mode });
+  } = useReferenceData({ mode, countryId: selectedCountryId });
 
   const activeStateId = propStateId !== undefined ? propStateId : selectedStateId;
   const activeCityId = propCityId !== undefined ? propCityId : selectedCityId;
@@ -84,8 +88,9 @@ export function StateCitySelector({
     cities,
   ]);
 
-  // Clear parent form selections when switching between live and demo lookup datasets
+  // Clear parent form selections when switching between live/demo or changing country
   const prevModeRef = React.useRef(mode);
+  const prevCountryRef = React.useRef(selectedCountryId);
   const onStateChangeRef = React.useRef(onStateChange);
   const onCityChangeRef = React.useRef(onCityChange);
 
@@ -95,12 +100,15 @@ export function StateCitySelector({
   }, [onStateChange, onCityChange]);
 
   useEffect(() => {
-    if (prevModeRef.current !== mode) {
+    const modeChanged = prevModeRef.current !== mode;
+    const countryChanged = mode === "live" && prevCountryRef.current !== selectedCountryId;
+    if (modeChanged || countryChanged) {
       prevModeRef.current = mode;
+      prevCountryRef.current = selectedCountryId;
       onStateChangeRef.current(null, "");
       onCityChangeRef.current(null, "");
     }
-  }, [mode]);
+  }, [mode, selectedCountryId]);
 
   const handleStateSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
@@ -158,16 +166,21 @@ export function StateCitySelector({
     Boolean(citiesError) ||
     cities.length === 0;
 
+  const isFigma = variant === "figma";
+  const selectBaseClass = isFigma
+    ? "w-full h-[56px] ps-4 pe-10 bg-[#c0cae31a] dark:bg-[#2b2b2b] border-[0.5px] rounded-[8px] text-[15px] text-[#040A17] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+    : "w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+    <div className={isFigma ? "grid grid-cols-1 sm:grid-cols-2 gap-[16px] w-full" : "grid grid-cols-1 sm:grid-cols-2 gap-4 w-full"}>
       {/* State / Governorate Field */}
       <div className="flex flex-col gap-1.5 w-full">
         <div className="flex items-center justify-between">
           <label
             htmlFor="registration-state"
-            className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block"
+            className={isFigma ? "text-[14px] font-medium text-[#41474F] dark:text-[#bacfd7] block" : "text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block"}
           >
-            {labels.state}
+            {isFigma ? dict.auth.clinicianWizard.state : labels.state}
           </label>
           {isLoadingStates ? (
             <span className="text-[11px] text-[#078BDE] dark:text-[#34d8e1] flex items-center gap-1">
@@ -192,9 +205,13 @@ export function StateCitySelector({
             value={activeStateId !== null && activeStateId !== undefined ? activeStateId : ""}
             onChange={handleStateSelect}
             disabled={isLoadingStates || Boolean(statesError) || states.length === 0}
-            className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
-              errors?.state || statesError ? "border-red-500 dark:border-rose-500" : "border-[#E1E6ED] dark:border-[#292b2f]"
-            } rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
+            className={`${selectBaseClass} ${
+              errors?.state || statesError
+                ? "border-red-500 dark:border-rose-500"
+                : isFigma
+                ? "border-[#d0deff] dark:border-[#292b2f]"
+                : "border-[#E1E6ED] dark:border-[#292b2f]"
+            }`}
           >
             <option value="">
               {isLoadingStates
@@ -203,6 +220,8 @@ export function StateCitySelector({
                 ? labels.failedStates
                 : states.length === 0
                 ? labels.noStates
+                : isFigma
+                ? dict.auth.clinicianWizard.state
                 : labels.selectState}
             </option>
             {states.map((st) => (
@@ -234,9 +253,9 @@ export function StateCitySelector({
         <div className="flex items-center justify-between">
           <label
             htmlFor="registration-city"
-            className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block"
+            className={isFigma ? "text-[14px] font-medium text-[#41474F] dark:text-[#bacfd7] block" : "text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block"}
           >
-            {labels.city}
+            {isFigma ? dict.auth.clinicianWizard.city : labels.city}
           </label>
           {isLoadingCities ? (
             <span className="text-[11px] text-[#078BDE] dark:text-[#34d8e1] flex items-center gap-1">
@@ -261,9 +280,13 @@ export function StateCitySelector({
             value={activeCityId !== null && activeCityId !== undefined ? activeCityId : ""}
             onChange={handleCitySelect}
             disabled={isCitySelectDisabled}
-            className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
-              errors?.city || citiesError ? "border-red-500 dark:border-rose-500" : "border-[#E1E6ED] dark:border-[#292b2f]"
-            } rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
+            className={`${selectBaseClass} ${
+              errors?.city || citiesError
+                ? "border-red-500 dark:border-rose-500"
+                : isFigma
+                ? "border-[#d0deff] dark:border-[#292b2f]"
+                : "border-[#E1E6ED] dark:border-[#292b2f]"
+            }`}
           >
             <option value="">
               {activeStateId === null || activeStateId === undefined
@@ -274,6 +297,8 @@ export function StateCitySelector({
                 ? labels.failedCities
                 : cities.length === 0
                 ? labels.noCities
+                : isFigma
+                ? dict.auth.clinicianWizard.city
                 : labels.selectCity}
             </option>
             {cities.map((ct) => (

@@ -1,36 +1,50 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthService } from "@/lib/api/auth-service";
+import { ReferenceService } from "@/lib/api/reference-service";
+import type { CountriesDTO } from "@/lib/api/types";
 import { DemoService } from "@/lib/demo/demo-service";
-import { DemoAccount } from "@/lib/demo/demo-data";
 import { useAuth } from "@/lib/auth/auth-context";
 import { isEgyptianMobile } from "../schemas/authValidation";
 import { StateCitySelector, StateCityLookupMeta } from "./StateCitySelector";
-import { Loader2, ArrowRight, UserCheck, LogIn, Sparkles } from "lucide-react";
+import { Loader2, Camera, X } from "lucide-react";
+import Image from "next/image";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { getLocalizedName } from "@/lib/i18n/formatters";
 import { presentAuthError } from "../utils/present-auth-error";
+
+const emptySubscribe = () => () => {};
 
 interface PatientRegisterFormProps {
   initialPhone?: string;
+  initialEmail?: string;
 }
 
-export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormProps) {
+export function PatientRegisterForm({
+  initialPhone = "",
+  initialEmail = "",
+}: PatientRegisterFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { dict, language } = useLanguage();
   const t = dict.auth;
   const registration = t.registration;
   const patient = registration.patient;
-  const { loginDemo, enterBackendMode } = useAuth();
+  const { enterBackendMode } = useAuth();
 
-  const [authTarget, setAuthTarget] = useState<"demo" | "live">(() =>
-    searchParams.get("target") === "demo" ? "demo" : "live"
+  const authTarget: "demo" | "live" =
+    searchParams.get("target") === "demo" ? "demo" : "live";
+  const storedRegisterEmail = useSyncExternalStore(
+    emptySubscribe,
+    () => localStorage.getItem("pulseid_register_email") || "",
+    () => ""
   );
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const [emailInput, setEmailInput] = useState<string | null>(null);
+  const email = emailInput ?? (initialEmail || searchParams.get("email") || storedRegisterEmail);
   const [phone, setPhone] = useState(initialPhone);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -38,6 +52,9 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
   const [birthDate, setBirthDate] = useState("1995-06-15");
   const [gender, setGender] = useState<"male" | "female">("male");
   const [address, setAddress] = useState("");
+  const [countries, setCountries] = useState<CountriesDTO[]>([]);
+  const [countryId, setCountryId] = useState<number | undefined>(undefined);
+  const [countryName, setCountryName] = useState("Egypt");
   const [stateName, setStateName] = useState("");
   const [cityName, setCityName] = useState("");
   const [stateId, setStateId] = useState<number | null>(null);
@@ -51,11 +68,11 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
     availableCityIds: [],
   });
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
+  const [profilePreviewUrl, setProfilePreviewUrl] = useState<string | null>(null);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [registeredAccount, setRegisteredAccount] = useState<DemoAccount | null>(null);
 
   const submitInFlightRef = useRef(false);
   const demoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -71,9 +88,58 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (profilePreviewUrl) {
+        URL.revokeObjectURL(profilePreviewUrl);
+      }
+    };
+  }, [profilePreviewUrl]);
+
+  useEffect(() => {
+    if (authTarget === "demo") {
+      return;
+    }
+    let cancelled = false;
+    ReferenceService.getCountries()
+      .then((countryList) => {
+        if (cancelled || countryList.length === 0) return;
+        setCountries(countryList);
+        const defaultCountry =
+          countryList.find((c) => /egypt|مصر/i.test(`${c.nameEn ?? ""} ${c.nameAr ?? ""}`)) ??
+          countryList[0];
+        setCountryId((prev) => prev ?? defaultCountry.id);
+        setCountryName((prev) => prev || defaultCountry.nameEn || defaultCountry.nameAr || "Egypt");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [authTarget]);
+
+  const handleProfilePhotoChange = (file: File | null) => {
+    if (!file) return;
+    const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+    if (!allowedTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setErrors((prev) => ({
+        ...prev,
+        profileImage: dict.patient.messages["Please choose a PNG, JPG, or WebP image under 5 MB."],
+      }));
+      return;
+    }
+    if (profilePreviewUrl) URL.revokeObjectURL(profilePreviewUrl);
+    setProfileImageFile(file);
+    setProfilePreviewUrl(URL.createObjectURL(file));
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.profileImage;
+      return next;
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitInFlightRef.current || isSuccess) return;
+    if (submitInFlightRef.current) return;
 
     const newErrors: Record<string, string> = {};
 
@@ -91,6 +157,9 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
     }
     if (!nationalId.trim() || nationalId.trim().length !== 14) {
       newErrors.nationalId = t.validation.invalidNationalId;
+    }
+    if (stateId !== null && authTarget === "live" && !countryId) {
+      newErrors.state = t.clinicianWizard.selectCountry;
     }
     if (stateId !== null && lookupMeta.isLoadingCities) {
       newErrors.city = registration.waitForCities;
@@ -135,7 +204,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
       address.trim(),
       cityName.trim(),
       stateName.trim(),
-      "Egypt",
+      countryName.trim() || "Egypt",
     ]
       .filter(Boolean)
       .join(", ");
@@ -160,8 +229,19 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
         });
 
         if (result.success && result.account) {
-          setRegisteredAccount(result.account);
-          setIsSuccess(true);
+          const accountId = result.account.id;
+          if (profileImageFile && typeof FileReader !== "undefined") {
+            const reader = new FileReader();
+            reader.onload = () => {
+              if (typeof reader.result === "string") {
+                DemoService.updatePatientAvatar(reader.result, accountId);
+              }
+            };
+            reader.readAsDataURL(profileImageFile);
+          }
+          router.push(
+            `/auth/verify?mode=register&email=${encodeURIComponent(email.trim())}&role=patient&demo=1`
+          );
         } else {
           setErrors({
             form: result.error || patient.registrationFailedDemo,
@@ -181,20 +261,23 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
         phone: phone.trim(),
         birthDate,
         gender,
-        country: "Egypt",
+        country: countryName || "Egypt",
+        countryId,
         state: stateName,
         city: cityName,
         address: fullAddressString,
         stateId: stateId || undefined,
         cityId: validCityId,
+        profileImageFile: profileImageFile || undefined,
       });
 
       if (!isMountedRef.current) return;
 
       if (result.success) {
         enterBackendMode();
-        setRegisteredAccount(null);
-        setIsSuccess(true);
+        router.push(
+          `/auth/verify?mode=register&email=${encodeURIComponent(email.trim())}&userId=${encodeURIComponent(result.userId || "")}&role=patient`
+        );
       } else {
         setErrors({
           form: result.error
@@ -217,108 +300,6 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
 
   return (
     <div className="w-full">
-      {/* Environment Target Toggle */}
-      <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] mb-5">
-        <span className="text-[11px] font-bold text-slate-600 dark:text-[#bacfd7] uppercase tracking-wider flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-          {registration.environment}
-        </span>
-        <div className="flex items-center gap-1 bg-white dark:bg-[#3f4042] p-0.5 rounded-lg border border-slate-200 dark:border-[#292b2f]">
-          <button
-            type="button"
-            onClick={() => setAuthTarget("demo")}
-            className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
-              authTarget === "demo"
-                ? "bg-[#078BDE] text-white shadow-xs"
-                : "text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff]"
-            }`}
-          >
-            {registration.demo}
-          </button>
-          <button
-            type="button"
-            onClick={() => setAuthTarget("live")}
-            className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
-              authTarget === "live"
-                ? "bg-[#02307D] text-white shadow-xs"
-                : "text-slate-600 dark:text-[#bacfd7] hover:text-slate-900 dark:hover:text-[#fbfeff]"
-            }`}
-          >
-            {registration.live}
-          </button>
-        </div>
-      </div>
-
-      {/* Success Confirmation Modal / Card */}
-      {isSuccess ? (
-        <div className="w-full p-6 rounded-2xl bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] shadow-md flex flex-col gap-5 animate-in fade-in">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-xl shrink-0">
-              <UserCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="font-heading font-bold text-[18px] text-[#02307D] dark:text-[#fbfeff]">
-                {patient.complete}
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-[#bacfd7]">
-                {registeredAccount
-                  ? patient.demoSuccess
-                  : patient.liveSuccess}
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f] space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">{patient.patientName}</span>
-              <span className="font-bold text-slate-800 dark:text-[#fbfeff]">{registeredAccount?.fullName || fullName}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">{patient.nationalId}</span>
-              <span className="font-mono font-semibold text-slate-800 dark:text-[#fbfeff]">{registeredAccount?.nationalId || nationalId}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#bacfd7]">{patient.mobile}</span>
-              <span className="font-mono font-semibold text-slate-800 dark:text-[#fbfeff]">{registeredAccount?.phone || phone}</span>
-            </div>
-            {registeredAccount && (
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-[#bacfd7]">{patient.demoId}</span>
-                <span className="font-mono font-bold text-[#078BDE] dark:text-[#34d8e1]">{registeredAccount.id}</span>
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                router.push(
-                  `/auth/login?registered=true&target=${registeredAccount ? "demo" : "live"}&phone=${encodeURIComponent(phone.trim())}&email=${encodeURIComponent(email.trim())}&role=patient`
-                );
-              }}
-              className="flex-1 h-[48px] rounded-xl border border-[#078BDE] text-[#078BDE] dark:text-[#7cc1f3] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>{patient.logIn}</span>
-            </button>
-
-            {registeredAccount && (
-              <button
-                type="button"
-                onClick={() => {
-                  loginDemo("patient", registeredAccount);
-                  router.push("/patient");
-                }}
-                className="flex-1 h-[48px] rounded-xl bg-[#078BDE] hover:bg-[#0070B8] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-all"
-              >
-                <span>{patient.launchPortal}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full" noValidate>
           {/* Form Error Banner */}
           {errors.form && (
@@ -356,7 +337,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
             type="email"
             placeholder={t.placeholders.email}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => setEmailInput(e.target.value)}
             className={`w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border ${
               errors.email ? "border-red-500 dark:border-rose-500" : "border-[#E1E6ED] dark:border-[#292b2f]"
             } rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors`}
@@ -474,9 +455,51 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
         </div>
       </div>
 
-      {/* Dynamic API Reference Data: State & City */}
+      {/* Dynamic API Reference Data: Country, State & City */}
+      {authTarget === "live" && countries.length > 0 && (
+        <div className="flex flex-col gap-1.5 w-full">
+          <label
+            htmlFor="patient-country"
+            className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block"
+          >
+            {t.clinicianWizard.country}
+          </label>
+          <select
+            id="patient-country"
+            value={countryId ?? ""}
+            onChange={(e) => {
+              const val = e.target.value ? Number(e.target.value) : undefined;
+              setCountryId(val);
+              const matched = countries.find((c) => c.id === val);
+              setCountryName(
+                matched ? getLocalizedName(matched, language, t.clinicianWizard.egypt) : t.clinicianWizard.egypt
+              );
+              setStateId(null);
+              setStateName("");
+              setCityId(null);
+              setCityName("");
+              setErrors((prev) => {
+                const next = { ...prev };
+                delete next.state;
+                delete next.city;
+                return next;
+              });
+            }}
+            className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors cursor-pointer"
+          >
+            <option value="">{t.clinicianWizard.selectCountry}</option>
+            {countries.map((c) => (
+              <option key={c.id} value={c.id}>
+                {getLocalizedName(c, language, `Country ${c.id}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <StateCitySelector
         mode={authTarget}
+        selectedCountryId={countryId ?? null}
         selectedStateId={stateId}
         selectedCityId={cityId}
         onStateChange={(id, name) => {
@@ -519,6 +542,63 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
         />
       </div>
 
+      {/* Optional Profile Photo */}
+      <div className="flex flex-col gap-1.5 w-full">
+        <span className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
+          {t.fields.profilePhotoLabel}
+        </span>
+        <div className="flex items-center gap-3.5 p-3 rounded-xl border border-dashed border-[#CBD5E1] dark:border-[#4b5563] bg-slate-50/70 dark:bg-[#2b2b2b]">
+          <div className="size-12 rounded-full overflow-hidden bg-[#02307D]/10 dark:bg-[#078bde]/20 border border-[#D0DEFF] dark:border-[#292b2f] flex items-center justify-center shrink-0 relative">
+            {profilePreviewUrl ? (
+              <Image
+                src={profilePreviewUrl}
+                alt={t.fields.profilePhotoLabel}
+                fill
+                unoptimized
+                className="object-cover"
+              />
+            ) : (
+              <Camera className="w-5 h-5 text-[#078BDE] dark:text-[#34d8e1]" />
+            )}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-medium text-[#01091E] dark:text-[#fbfeff] truncate">
+              {profileImageFile ? profileImageFile.name : t.fields.profilePhotoHint}
+            </p>
+            <div className="flex items-center gap-2 mt-1">
+              <label className="text-xs font-semibold text-[#078BDE] dark:text-[#7cc1f3] hover:underline cursor-pointer">
+                <span>{t.fields.uploadProfilePhoto}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleProfilePhotoChange(e.target.files?.[0] || null);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {profileImageFile && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (profilePreviewUrl) URL.revokeObjectURL(profilePreviewUrl);
+                    setProfileImageFile(null);
+                    setProfilePreviewUrl(null);
+                  }}
+                  className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                >
+                  <X className="w-3 h-3" /> {t.fields.remove}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+        {errors.profileImage && (
+          <p className="text-[11px] text-red-600 dark:text-rose-400">{errors.profileImage}</p>
+        )}
+      </div>
+
       {/* Terms & Conditions */}
       <div className="flex items-start gap-2.5 pt-1">
         <input
@@ -530,11 +610,11 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
         />
         <label htmlFor="patient-terms" className="text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-snug cursor-pointer select-none">
           {t.fields.termsLead}{" "}
-          <Link href="/terms" target="_blank" className="text-[#078BDE] dark:text-[#7cc1f3] underline hover:text-[#02307D] dark:hover:text-[#34d8e1]">
+          <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-[#078BDE] dark:text-[#7cc1f3] underline hover:text-[#02307D] dark:hover:text-[#34d8e1]">
             {t.fields.terms}
           </Link>{" "}
           {t.fields.and}{" "}
-          <Link href="/privacy" target="_blank" className="text-[#078BDE] dark:text-[#7cc1f3] underline hover:text-[#02307D] dark:hover:text-[#34d8e1]">
+          <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-[#078BDE] dark:text-[#7cc1f3] underline hover:text-[#02307D] dark:hover:text-[#34d8e1]">
             {t.fields.privacy}
           </Link>
           .
@@ -545,7 +625,7 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
       {/* Submit Button */}
       <button
         type="submit"
-        disabled={isSubmitting || isSuccess}
+        disabled={isSubmitting}
         className="w-full h-[50px] mt-2 bg-[#078BDE] hover:bg-[#0677BE] active:bg-[#02307D] text-white font-semibold text-[15px] rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
       >
         {isSubmitting ? (
@@ -558,7 +638,6 @@ export function PatientRegisterForm({ initialPhone = "" }: PatientRegisterFormPr
         )}
       </button>
     </form>
-    )}
   </div>
   );
 }
