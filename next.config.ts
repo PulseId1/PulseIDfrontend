@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  allowedDevOrigins: ["192.168.169.1", "127.0.0.1", "localhost"],
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
@@ -15,6 +16,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     agentUpgrade: "security",
+    instantInsights: {
+      validationLevel: "manual-warning",
+    },
   },
 };
 

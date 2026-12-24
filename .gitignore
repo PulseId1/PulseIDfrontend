@@ -67,3 +67,5 @@ scripts/*
 !scripts/generate-previews.mjs
 !scripts/test-demo-e2e.mjs
 !scripts/verify-http-routes.mjs
+todo
+/admin-console/
