@@ -21,9 +21,9 @@ export function PulseLogo({
   theme = "light",
 }: LogoProps) {
   const dimensions = {
-    sm: { width: 28, height: 26 },
-    md: { width: 32, height: 30 },
-    lg: { width: 40, height: 38 },
+    sm: { width: 23, height: 26 },
+    md: { width: 27, height: 30 },
+    lg: { width: 34, height: 38 },
   }[size];
 
   const textClasses = {
@@ -46,7 +46,7 @@ export function PulseLogo({
           width={dimensions.width}
           height={dimensions.height}
           priority
-          className="w-auto h-auto"
+          className="h-auto w-auto object-contain"
         />
       </div>
 

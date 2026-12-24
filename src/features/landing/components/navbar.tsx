@@ -3,13 +3,23 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const pathname = usePathname();
   const { dict } = useLanguage();
+
+  const isHomeActive = pathname === "/";
+  const isAboutActive = pathname === "/about" || pathname?.startsWith("/about/");
+
+  const activeNavClass =
+    "flex items-center gap-[6px] bg-[#078bde] text-[#eaedf6] font-medium px-[16px] py-[7px] rounded-[10px] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] transition-colors whitespace-nowrap";
+  const inactiveNavClass =
+    "text-[#eaedf6] hover:text-white hover:bg-white/10 px-[14px] py-[7px] rounded-[10px] transition-colors whitespace-nowrap";
 
   return (
     <header className="sticky top-0 left-0 right-0 z-50 w-full h-[81px] bg-[#02307d] border-b border-[rgba(255,255,255,0.1)] pb-px" data-node-id="665:3519">
@@ -19,13 +29,13 @@ export function Navbar() {
           href="/"
           className="flex items-center gap-[12px] group focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded-lg shrink-0"
         >
-          <div className="w-[32px] h-[30px] relative shrink-0">
+          <div className="w-[32px] h-[30px] relative shrink-0 flex items-center justify-center">
             <Image
               src="/favicon.svg"
               alt=""
-              width={32}
+              width={27}
               height={30}
-              className="size-full object-contain"
+              className="h-[30px] w-auto object-contain"
               priority
             />
           </div>
@@ -41,9 +51,10 @@ export function Navbar() {
         >
           <Link
             href="/"
-            className="flex items-center gap-[6px] bg-[#078bde] text-[#eaedf6] font-medium px-[16px] py-[7px] rounded-[10px] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] transition-colors whitespace-nowrap"
+            aria-current={isHomeActive ? "page" : undefined}
+            className={isHomeActive ? activeNavClass : inactiveNavClass}
           >
-            <span className="size-[6px] rounded-full bg-cyan-300" />
+            {isHomeActive && <span className="size-[6px] rounded-full bg-cyan-300" />}
             <span>{dict.common.nav.home}</span>
           </Link>
           <Link
@@ -72,9 +83,11 @@ export function Navbar() {
           </Link>
           <Link
             href="/about"
-            className="text-[#eaedf6] hover:text-white hover:bg-white/10 px-[14px] py-[7px] rounded-[10px] transition-colors whitespace-nowrap"
+            aria-current={isAboutActive ? "page" : undefined}
+            className={isAboutActive ? activeNavClass : inactiveNavClass}
           >
-            {dict.common.nav.about}
+            {isAboutActive && <span className="size-[6px] rounded-full bg-cyan-300" />}
+            <span>{dict.common.nav.about}</span>
           </Link>
         </nav>
 
@@ -145,7 +158,8 @@ export function Navbar() {
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}
-            className="text-white py-2 font-medium"
+            aria-current={isHomeActive ? "page" : undefined}
+            className={`py-2 ${isHomeActive ? "text-white font-semibold" : "text-slate-300 hover:text-white"}`}
           >
             {dict.common.nav.home}
           </Link>
@@ -180,7 +194,8 @@ export function Navbar() {
           <Link
             href="/about"
             onClick={() => setMobileMenuOpen(false)}
-            className="text-slate-300 hover:text-white py-2"
+            aria-current={isAboutActive ? "page" : undefined}
+            className={`py-2 ${isAboutActive ? "text-white font-semibold" : "text-slate-300 hover:text-white"}`}
           >
             {dict.common.nav.about}
           </Link>

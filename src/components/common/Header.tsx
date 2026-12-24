@@ -3,9 +3,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
+import { NotificationsService } from "@/lib/api/notifications-service";
+import type { NotificationDTO } from "@/lib/api/types";
+import { Sparkles } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { LanguageToggle } from "@/components/ui/language-toggle";
@@ -17,12 +20,12 @@ interface HeaderProps {
 
 export function Header({ role, onOpenAiAssistant }: HeaderProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { logout, userId, userName, userNameAr, isDemo } = useAuth();
+  const { logout, userId, userName, userNameAr, profileImageUrl, isDemo } = useAuth();
   const { language, dict } = useLanguage();
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(() => (isDemo ? 2 : 0));
+  const [liveNotifications, setLiveNotifications] = useState<NotificationDTO[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
@@ -31,7 +34,34 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
   if (prevResetKey !== resetKey) {
     setPrevResetKey(resetKey);
     setUnreadCount(isDemo ? 2 : 0);
+    setLiveNotifications([]);
   }
+
+  useEffect(() => {
+    if (isDemo || !userId) return;
+    let active = true;
+    NotificationsService.getUnreadCount()
+      .then((count) => {
+        if (active) setUnreadCount(count);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isDemo, userId]);
+
+  useEffect(() => {
+    if (!notifDropdownOpen || isDemo || !userId) return;
+    let active = true;
+    NotificationsService.getAll(false, 1, 10)
+      .then((res) => {
+        if (active) setLiveNotifications(res.result || []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [notifDropdownOpen, isDemo, userId]);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -51,8 +81,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
   const isDoctor = !isPharmacist && (role === "doctor" || pathname.startsWith("/doctor"));
 
   const handleLogout = () => {
-    logout();
-    router.replace(`/auth/login${isPharmacist ? "?role=pharmacist" : isDoctor ? "?role=doctor" : ""}`);
+    logout("/");
   };
 
   const activeAccount = isDemo && typeof window !== "undefined" ? DemoService.getActiveAccount() : null;
@@ -120,6 +149,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
         { label: dict.common.nav.pharmacistNav.patients, href: "/pharmacist/patient" },
         { label: dict.common.nav.pharmacistNav.prescriptions, href: "/pharmacist/prescriptions" },
         { label: dict.common.nav.pharmacistNav.dispensingHistory, href: "/pharmacist/dispense" },
+        { label: language === "ar" ? "الأدوية بدون وصفة" : "OTC", href: "/pharmacist/otc" },
       ]
     : isDoctor
     ? [
@@ -161,13 +191,13 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
           {/* Brand Logo & Name matching Figma Node 353:10101 */}
           <div className="content-stretch flex gap-[12px] items-center justify-center relative shrink-0 w-auto sm:w-[198px]" data-node-id="353:10101">
             <Link href={brandHref} className="flex items-center gap-[12px]">
-              <div className="h-[30px] relative shrink-0 w-[32px]" data-node-id="353:10102">
+              <div className="h-[30px] relative shrink-0 w-[32px] flex items-center justify-center" data-node-id="353:10102">
                 <Image
                   src="/favicon.svg"
                   alt=""
-                  width={32}
+                  width={27}
                   height={30}
-                  className="absolute block inset-0 max-w-none size-full"
+                  className="h-[30px] w-auto object-contain"
                   priority
                 />
               </div>
@@ -286,6 +316,13 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                             alt={displayName}
                             width={40}
                             height={40}
+                            className="absolute inset-0 max-w-none object-cover pointer-events-none rounded-[40px] size-full"
+                          />
+                        ) : profileImageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={profileImageUrl}
+                            alt={displayName}
                             className="absolute inset-0 max-w-none object-cover pointer-events-none rounded-[40px] size-full"
                           />
                         ) : (
@@ -442,21 +479,28 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
               </div>
             </Link>
 
+            {/* Dedicated AI Assistant Trigger (does not hijack Notifications bell) */}
+            {onOpenAiAssistant && (
+              <button
+                type="button"
+                onClick={onOpenAiAssistant}
+                className="bg-[rgba(7,139,222,0.2)] border border-[#078bde] content-stretch flex items-center justify-center rounded-[12px] shrink-0 size-[40px] hover:bg-[#078bde]/40 transition-colors cursor-pointer text-white"
+                title={dict.common.nav.notifications.aiAssistantOrNotif}
+                aria-label={dict.common.nav.notifications.aiAssistantOrNotif}
+              >
+                <Sparkles className="size-4 text-[#7cc1f3]" />
+              </button>
+            )}
+
             {/* Notifications Button matching Figma Node 353:10137 */}
             <div className="relative" ref={notifRef}>
               <button
                 type="button"
-                onClick={() => {
-                  if (onOpenAiAssistant) {
-                    onOpenAiAssistant();
-                  } else {
-                    setNotifDropdownOpen((prev) => !prev);
-                  }
-                }}
+                onClick={() => setNotifDropdownOpen((prev) => !prev)}
                 className="bg-[rgba(192,202,227,0.1)] border-[0.5px] border-[#078bde] border-solid content-stretch flex flex-col items-center justify-center p-[0.5px] relative rounded-[12px] shrink-0 size-[40px] hover:bg-white/10 transition-colors cursor-pointer"
                 data-node-id="353:10137"
                 data-name="Button - Toggle navigation drawer"
-                title={onOpenAiAssistant ? dict.common.nav.notifications.aiAssistantOrNotif : dict.common.nav.notifications.label}
+                title={dict.common.nav.notifications.label}
                 aria-label={dict.common.nav.notifications.label}
               >
                 <div className="relative shrink-0 size-[24px]" data-node-id="I353:10137;226:8047" data-name="ic:outline-notifications">
@@ -468,7 +512,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                     className="absolute block inset-0 max-w-none size-full object-contain"
                   />
                 </div>
-                {unreadCount > 0 && !onOpenAiAssistant && (
+                {unreadCount > 0 && (
                   <span className="absolute -top-1 -end-1 size-4 rounded-full bg-[#078bde] text-white text-[10px] font-bold flex items-center justify-center">
                     {unreadCount}
                   </span>
@@ -476,18 +520,26 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
               </button>
 
               {notifDropdownOpen && (
-                <div className="absolute end-0 mt-2 w-72 bg-white dark:bg-[#3f4042] rounded-xl shadow-2xl border border-[#D0DEFF] dark:border-[#292b2f] overflow-hidden z-50 text-start animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="absolute end-0 mt-2 w-80 bg-white dark:bg-[#3f4042] rounded-xl shadow-2xl border border-[#D0DEFF] dark:border-[#292b2f] overflow-hidden z-50 text-start animate-in fade-in slide-in-from-top-2 duration-150">
                   <div className="px-4 py-3 bg-[#F8FAFD] dark:bg-[#2b2b2b] border-b border-[#E6ECF5] dark:border-[#292b2f] flex items-center justify-between">
                     <span className="text-xs font-bold text-[#02307D] dark:text-[#fbfeff]">{dict.common.nav.notifications.clinicalNotifications}</span>
                     <button
                       type="button"
-                      onClick={() => setUnreadCount(0)}
+                      onClick={() => {
+                        setUnreadCount(0);
+                        if (!isDemo && userId) {
+                          setLiveNotifications((prev) =>
+                            prev.map((n) => ({ ...n, isRead: true }))
+                          );
+                          void NotificationsService.markAllRead();
+                        }
+                      }}
                       className="text-[11px] font-semibold text-[#078bde] hover:underline cursor-pointer"
                     >
                       {dict.common.nav.notifications.markAllRead}
                     </button>
                   </div>
-                  <div className="divide-y divide-slate-100 dark:divide-[#292b2f]">
+                  <div className="divide-y divide-slate-100 dark:divide-[#292b2f] max-h-80 overflow-y-auto">
                     {isDemo ? (
                       <>
                         <div className="px-4 py-3 text-xs">
@@ -499,6 +551,40 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                           <p className="text-[#41474F] dark:text-[#bacfd7] mt-0.5">{dict.common.nav.notifications.consentVerifiedDesc}</p>
                         </div>
                       </>
+                    ) : liveNotifications.length > 0 ? (
+                      liveNotifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            if (!n.isRead) {
+                              setLiveNotifications((prev) =>
+                                prev.map((item) =>
+                                  item.id === n.id ? { ...item, isRead: true } : item
+                                )
+                              );
+                              setUnreadCount((c) => Math.max(0, c - 1));
+                              void NotificationsService.markRead(n.id);
+                            }
+                          }}
+                          className={`w-full text-start px-4 py-3 text-xs transition-colors cursor-pointer ${
+                            n.isRead
+                              ? "opacity-75"
+                              : "bg-sky-50/50 dark:bg-[#078bde]/10"
+                          }`}
+                        >
+                          <p className="font-bold text-[#01091E] dark:text-[#fbfeff]">
+                            {language === "ar"
+                              ? n.titleAr || n.titleEn
+                              : n.titleEn || n.titleAr}
+                          </p>
+                          <p className="text-[#41474F] dark:text-[#bacfd7] mt-0.5">
+                            {language === "ar"
+                              ? n.bodyAr || n.bodyEn
+                              : n.bodyEn || n.bodyAr}
+                          </p>
+                        </button>
+                      ))
                     ) : (
                       <div className="px-4 py-5 text-xs text-center text-[#64748b] dark:text-[#bacfd7]">
                         {dict.common.nav.notifications.noLiveNotifications}

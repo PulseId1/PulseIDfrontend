@@ -79,8 +79,7 @@ export function DemoModeBanner() {
   };
 
   const handleExitDemo = () => {
-    logout();
-    router.push("/auth/login");
+    logout("/");
   };
 
   return (

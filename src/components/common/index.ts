@@ -7,4 +7,5 @@ export {
   DEFAULT_LANDING_HERO_SLIDES,
   DEFAULT_PHARMACIST_HERO_SLIDES,
 } from "./HeroBackgroundSlider";
+export { ClientTodayDate } from "./client-today-date";
 

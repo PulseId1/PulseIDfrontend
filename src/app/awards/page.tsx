@@ -7,8 +7,6 @@ export const metadata = {
     "Honors, hackathon achievements, and healthcare innovation recognitions awarded to the PulseID team.",
 };
 
-export function AwardsPage() {
+export default function AwardsPage() {
   return <AwardsView />;
 }
-
-export default AwardsPage;
