@@ -1,42 +1,46 @@
 "use client";
 
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   PatientNavbar,
   PatientFooter,
   MobilePatientHeader,
-  MobileBottomNav,
+  isPatientHealthProfileIncomplete,
 } from "@/features/patient";
 import { PatientService, EMPTY_PATIENT_PROFILE } from "@/lib/api/patient-service";
-import { getScopedStorageKey } from "@/lib/api/client";
-import { UserAddUpdateDTO, UIPatientProfile, BloodTypeDTO } from "@/lib/api/patient-types";
+import { MedicalService } from "@/lib/api/medical-service";
+import { ReferenceService } from "@/lib/api/reference-service";
+import { UIPatientProfile, BloodTypeDTO, MedicalHistoryDTO } from "@/lib/api/patient-types";
+import { syncPatientMedicalInfo, MedicalCollectionBaseline } from "@/features/patient/utils/sync-medical-profile";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { getLocalizedName } from "@/lib/i18n/formatters";
-
-const emptySubscribe = () => () => {};
 
 function PatientHealthInfoEditContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [profile, setProfile] = useState<UIPatientProfile>(EMPTY_PATIENT_PROFILE);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const { isDemo, userId } = useAuth();
   const { language, dict } = useLanguage();
   const [bloodTypes, setBloodTypes] = useState<BloodTypeDTO[]>([]);
+  const [isLoadingBloodTypes, setIsLoadingBloodTypes] = useState(!isDemo);
+  const [bloodTypesError, setBloodTypesError] = useState<string | null>(null);
+  const activeBloodTypes = isDemo
+    ? ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES
+    : bloodTypes;
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const redirectTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
 
   const isFirstTimeQuery = searchParams.get("first_time") === "true";
-  const completedStorageKey = getScopedStorageKey("pulseid_patient_profile_completed", userId);
-  const isCompletedStore = useSyncExternalStore(
-    emptySubscribe,
-    () => (isDemo ? true : localStorage.getItem(completedStorageKey) === "true"),
-    () => true
-  );
-  const isFirstTime = (isFirstTimeQuery || !isCompletedStore) && !profileSaved;
+  const isFirstTime =
+    (isFirstTimeQuery ||
+      (!isDemo && profileLoaded && isPatientHealthProfileIncomplete(profile))) &&
+    !profileSaved;
 
   // Individual tag input fields
   const [chronicInput, setChronicInput] = useState("");
@@ -44,127 +48,274 @@ function PatientHealthInfoEditContent() {
   const [medicationInput, setMedicationInput] = useState("");
   const [medicalHistoryText, setMedicalHistoryText] = useState("");
 
+  const tempIdRef = useRef(-1);
+  const nextTempId = () => {
+    const val = tempIdRef.current;
+    tempIdRef.current -= 1;
+    return val;
+  };
+
+  const baselineRef = useRef<MedicalCollectionBaseline>({
+    allergyIds: [],
+    chronicIds: [],
+    medicationIds: [],
+    medicalHistory: [],
+  });
+
   useEffect(() => {
-    PatientService.getPatientProfile()
-      .then((data) => {
-        setProfile(data);
-        if (data.pastMedicalHistory && data.pastMedicalHistory.length > 0) {
+    let active = true;
+
+    async function loadInitial() {
+      try {
+        const data = await PatientService.getPatientProfile();
+        if (!active) return;
+
+        let loadedHistory: MedicalHistoryDTO[] = data.medicalHistory || [];
+        const pid = (data.id || userId || "").trim();
+        if (!isDemo && pid) {
+          const [mhRes, alRes, chRes, cmRes] = await Promise.allSettled([
+            MedicalService.getMedicalHistory(pid, 1, 50),
+            (!data.allergyMenu || data.allergyMenu.length === 0)
+              ? MedicalService.getAllergies(pid, 1, 50)
+              : Promise.resolve(null),
+            (!data.chronicDiseases || data.chronicDiseases.length === 0)
+              ? MedicalService.getChronicDiseases(pid, 1, 50)
+              : Promise.resolve(null),
+            (!data.currentMedications || data.currentMedications.length === 0)
+              ? MedicalService.getCurrentMedications(pid, 1, 50)
+              : Promise.resolve(null),
+          ]);
+          if (mhRes.status === "fulfilled" && mhRes.value.result.length > 0) {
+            loadedHistory = mhRes.value.result;
+          }
+          if (alRes.status === "fulfilled" && alRes.value?.result) {
+            data.allergyMenu = alRes.value.result;
+          }
+          if (chRes.status === "fulfilled" && chRes.value?.result) {
+            data.chronicDiseases = chRes.value.result;
+          }
+          if (cmRes.status === "fulfilled" && cmRes.value?.result) {
+            data.currentMedications = cmRes.value.result;
+          }
+        }
+
+        if (!active) return;
+
+        setProfile({ ...data, medicalHistory: loadedHistory });
+        baselineRef.current = {
+          allergyIds: (data.allergyMenu || [])
+            .map((a) => a.id)
+            .filter((id): id is number => typeof id === "number" && id > 0),
+          chronicIds: (data.chronicDiseases || [])
+            .map((c) => c.id)
+            .filter((id): id is number => typeof id === "number" && id > 0),
+          medicationIds: (data.currentMedications || [])
+            .map((m) => m.id)
+            .filter((id): id is number => typeof id === "number" && id > 0),
+          medicalHistory: loadedHistory,
+        };
+
+        if (isDemo && data.pastMedicalHistory && data.pastMedicalHistory.length > 0) {
           setMedicalHistoryText(
-            data.pastMedicalHistory.map((h) => h.name || h.conditionDescription).filter(Boolean).join("\n")
+            data.pastMedicalHistory
+              .map((h) => h.name || h.conditionDescription)
+              .filter(Boolean)
+              .join("\n")
           );
+        } else if (loadedHistory.length > 0) {
+          setMedicalHistoryText(
+            loadedHistory
+              .map((h) => h.name || h.description)
+              .filter(Boolean)
+              .join("\n")
+          );
+        } else {
+          setMedicalHistoryText("");
         }
-      })
-      .catch((err) => {
-        if (err?.kind === "UNAUTHENTICATED" || err?.statusCode === 401) {
+        setProfileLoaded(true);
+      } catch (err: unknown) {
+        if (!active) return;
+        const apiErr = err as { kind?: string; statusCode?: number; message?: string };
+        if (apiErr?.kind === "UNAUTHENTICATED" || apiErr?.statusCode === 401) {
           router.replace("/auth/login?role=patient&expired=true");
+        } else if (!isDemo && err instanceof Error) {
+          setSaveError(err.message);
         }
-      });
-    PatientService.getBloodTypes().then(setBloodTypes);
-  }, [router]);
+      }
+    }
+
+    void loadInitial();
+
+    if (!isDemo) {
+      ReferenceService.getBloodTypesWithStatus({ allowDemoFallback: false })
+        .then((res) => {
+          if (!active) return;
+          setBloodTypes(res.items);
+          setBloodTypesError(res.error ?? null);
+        })
+        .catch((err) => {
+          if (!active) return;
+          setBloodTypes([]);
+          setBloodTypesError(
+            err instanceof Error
+              ? err.message
+              : dict.patient.messages["Blood types unavailable from server"]
+          );
+        })
+        .finally(() => {
+          if (active) setIsLoadingBloodTypes(false);
+        });
+    }
+
+    return () => {
+      active = false;
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+    };
+  }, [isDemo, userId, router, dict.patient.messages]);
 
   const handleAddChronic = () => {
-    if (!chronicInput.trim()) return;
+    const val = chronicInput.trim();
+    if (!val) return;
     const current = profile.chronicDiseases || [];
+    if (current.some((c) => (c.name || "").trim().toLowerCase() === val.toLowerCase())) {
+      setChronicInput("");
+      return;
+    }
     setProfile({
       ...profile,
       chronicDiseases: [
         ...current,
-        { id: Date.now(), name: chronicInput.trim(), status: "Active Follow-up", date: "Recent" },
+        { id: nextTempId(), name: val, date: new Date().toISOString() },
       ],
     });
     setChronicInput("");
   };
 
-  const handleRemoveChronic = (id?: number) => {
+  const handleRemoveChronic = (id?: number, name?: string | null) => {
     setProfile({
       ...profile,
-      chronicDiseases: (profile.chronicDiseases || []).filter((c) => c.id !== id),
+      chronicDiseases: (profile.chronicDiseases || []).filter((c) =>
+        typeof id === "number" ? c.id !== id : c.name !== name
+      ),
     });
   };
 
   const handleAddAllergy = () => {
-    if (!allergyInput.trim()) return;
+    const val = allergyInput.trim();
+    if (!val) return;
     const current = profile.allergyMenu || [];
+    if (current.some((a) => (a.name || "").trim().toLowerCase() === val.toLowerCase())) {
+      setAllergyInput("");
+      return;
+    }
     setProfile({
       ...profile,
       allergyMenu: [
         ...current,
-        { id: Date.now(), name: allergyInput.trim(), severity: "Moderate", date: "Recent" },
+        { id: nextTempId(), name: val, date: new Date().toISOString() },
       ],
     });
     setAllergyInput("");
   };
 
-  const handleRemoveAllergy = (id?: number) => {
+  const handleRemoveAllergy = (id?: number, name?: string | null) => {
     setProfile({
       ...profile,
-      allergyMenu: (profile.allergyMenu || []).filter((a) => a.id !== id),
+      allergyMenu: (profile.allergyMenu || []).filter((a) =>
+        typeof id === "number" ? a.id !== id : a.name !== name
+      ),
     });
   };
 
   const handleAddMedication = () => {
-    if (!medicationInput.trim()) return;
+    const val = medicationInput.trim();
+    if (!val) return;
     const current = profile.currentMedications || [];
+    if (current.some((m) => (m.name || "").trim().toLowerCase() === val.toLowerCase())) {
+      setMedicationInput("");
+      return;
+    }
     setProfile({
       ...profile,
       currentMedications: [
         ...current,
-        { id: Date.now(), name: medicationInput.trim(), status: "Active", date: "Recent" },
+        { id: nextTempId(), name: val, date: new Date().toISOString() },
       ],
     });
     setMedicationInput("");
   };
 
-  const handleRemoveMedication = (id?: number) => {
+  const handleRemoveMedication = (id?: number, name?: string | null) => {
     setProfile({
       ...profile,
-      currentMedications: (profile.currentMedications || []).filter((m) => m.id !== id),
+      currentMedications: (profile.currentMedications || []).filter((m) =>
+        typeof id === "number" ? m.id !== id : m.name !== name
+      ),
     });
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    if (isSubmitting) return;
+
     setSaveSuccess(false);
     setSaveError(null);
 
-    const validBloodType =
-      bloodTypes.length === 0 ||
-      !profile.bloodTypeId ||
-      bloodTypes.some((bt) => Number(bt.id) === Number(profile.bloodTypeId));
-
-    // Prepare updated payload
-    const updatedPayload: UserAddUpdateDTO = {
-      ...profile,
-      bloodTypeId: validBloodType ? profile.bloodTypeId : bloodTypes[0]?.id,
-      pastMedicalHistory: medicalHistoryText
-        .split("\n")
-        .filter((line) => line.trim())
-        .map((line, idx) => ({
-          id: idx + 1,
-          name: line.trim(),
-          date: "Documented history",
-        })),
-    };
-
-    try {
-      await PatientService.updatePatientProfile(updatedPayload);
-      if (!isDemo && typeof window !== "undefined") {
-        localStorage.setItem(completedStorageKey, "true");
+    if (profile.birthDate) {
+      const birthDateObj = new Date(profile.birthDate.split("T")[0]);
+      if (isNaN(birthDateObj.getTime()) || birthDateObj >= new Date()) {
+        setSaveError(dict.patient.messages["Please select a valid date of birth in the past."]);
+        return;
       }
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await syncPatientMedicalInfo({
+        isDemo,
+        patientId: userId || profile.id || "",
+        profile,
+        medicalHistoryText,
+        baseline: baselineRef.current,
+      });
+
+      if (result.updatedProfile) {
+        const refreshed = result.updatedProfile;
+        const refreshedHistory = result.updatedMedicalHistory || refreshed.medicalHistory || [];
+        setProfile({ ...refreshed, medicalHistory: refreshedHistory });
+        baselineRef.current = {
+          allergyIds: (refreshed.allergyMenu || [])
+            .map((a) => a.id)
+            .filter((id): id is number => typeof id === "number" && id > 0),
+          chronicIds: (refreshed.chronicDiseases || [])
+            .map((c) => c.id)
+            .filter((id): id is number => typeof id === "number" && id > 0),
+          medicationIds: (refreshed.currentMedications || [])
+            .map((m) => m.id)
+            .filter((id): id is number => typeof id === "number" && id > 0),
+          medicalHistory: refreshedHistory,
+        };
+      }
+
+      if (!result.success) {
+        setSaveError(result.errors[0] || dict.patient.messages["Failed to save health information."]);
+        return;
+      }
+
       setSaveSuccess(true);
       setProfileSaved(true);
+      if (!isDemo) {
+        void PatientService.completeProfile();
+      }
 
-      setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
         router.push("/patient/profile");
       }, 1200);
     } catch (err) {
       setSaveError(
-        isDemo
-          ? "Failed to update demo profile."
-          : err instanceof Error
+        !isDemo && err instanceof Error && err.message
           ? err.message
-          : "Failed to save profile to PulseID backend."
+          : dict.patient.messages["Failed to save health information."]
       );
     } finally {
       setIsSubmitting(false);
@@ -196,7 +347,7 @@ function PatientHealthInfoEditContent() {
         )}
 
         {/* Page Introduction matching Figma Node 299:5299 */}
-        <div className="flex flex-col gap-1.5 text-left">
+        <div className="flex flex-col gap-1.5 text-start">
           <h1 className="text-2xl sm:text-3xl lg:text-[36px] font-bold text-[#01091E] dark:text-[#fbfeff] tracking-tight font-heading">
             {dict.patient.messages["Patient Health Information"]}
           </h1>
@@ -227,15 +378,137 @@ function PatientHealthInfoEditContent() {
           className="bg-white dark:bg-[#3f4042] rounded-[24px] p-6 sm:p-10 border border-[#E9EFFD] dark:border-[#292b2f] shadow-[0px_1px_3px_rgba(0,0,0,0.05)] flex flex-col gap-7"
           data-node-id="299:5306"
         >
+          {/* Section 1: Personal & Contact Information */}
+          <div id="personal-info" className="flex flex-col gap-5 pb-6 border-b border-[#F0F4FA] dark:border-[#292b2f]">
+            <h2 className="text-[18px] font-bold text-[#02307D] dark:text-[#fbfeff] font-heading">
+              {dict.patient.messages["Personal & Contact Information"]}
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full">
+              {/* Full Name (English) */}
+              <div className="flex flex-col gap-2">
+                <label htmlFor="edit-name-en" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {dict.patient.messages["Full Name (English)"]}
+                </label>
+                <input
+                  id="edit-name-en"
+                  type="text"
+                  value={profile.nameEn || ""}
+                  onChange={(e) => setProfile({ ...profile, nameEn: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans"
+                />
+              </div>
+
+              {/* Full Name (Arabic) */}
+              <div className="flex flex-col gap-2">
+                <label htmlFor="edit-name-ar" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {dict.patient.messages["Full Name (Arabic)"]}
+                </label>
+                <input
+                  id="edit-name-ar"
+                  type="text"
+                  dir="rtl"
+                  value={profile.nameAr || ""}
+                  onChange={(e) => setProfile({ ...profile, nameAr: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans"
+                />
+              </div>
+
+              {/* Gender */}
+              <div className="flex flex-col gap-2">
+                <label htmlFor="edit-gender" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {dict.patient.messages.Gender}
+                </label>
+                <select
+                  id="edit-gender"
+                  value={profile.genderTypeId || 1}
+                  onChange={(e) => setProfile({ ...profile, genderTypeId: Number(e.target.value) })}
+                  className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans cursor-pointer"
+                >
+                  <option value={1}>{dict.patient.messages.Male}</option>
+                  <option value={2}>{dict.patient.messages.Female}</option>
+                </select>
+              </div>
+
+              {/* National ID */}
+              <div className="flex flex-col gap-2">
+                <label htmlFor="edit-national-id" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {dict.patient.messages["National ID"]}
+                </label>
+                <input
+                  id="edit-national-id"
+                  type="text"
+                  dir="ltr"
+                  maxLength={14}
+                  value={profile.nationalId || ""}
+                  onChange={(e) =>
+                    setProfile({ ...profile, nationalId: e.target.value.replace(/\D/g, "") })
+                  }
+                  className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-mono text-start"
+                />
+              </div>
+
+              {/* Phone Number */}
+              <div id="contact-info" className="flex flex-col gap-2">
+                <label htmlFor="edit-phone" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {dict.patient.messages["Phone Number"]}
+                </label>
+                <input
+                  id="edit-phone"
+                  type="tel"
+                  dir="ltr"
+                  value={profile.phone || ""}
+                  onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-mono text-start"
+                />
+              </div>
+
+              {/* Email Address */}
+              <div className="flex flex-col gap-2">
+                <label htmlFor="edit-email" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                  {dict.patient.messages["Email Address"]}
+                </label>
+                <input
+                  id="edit-email"
+                  type="email"
+                  dir="ltr"
+                  value={profile.email || ""}
+                  onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans text-start"
+                />
+              </div>
+            </div>
+
+            {/* Address */}
+            <div className="flex flex-col gap-2">
+              <label htmlFor="edit-address" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                {dict.patient.messages.Address}
+              </label>
+              <input
+                id="edit-address"
+                type="text"
+                value={profile.address || ""}
+                onChange={(e) => setProfile({ ...profile, address: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans"
+              />
+            </div>
+          </div>
+
+          {/* Section 2: Health Information */}
+          <h2 className="text-[18px] font-bold text-[#02307D] dark:text-[#fbfeff] font-heading -mb-2">
+            {dict.patient.messages["Health Information"]}
+          </h2>
+
           {/* Row 1: Date of Birth & Blood Type matching Node 299:5309 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full">
             {/* Date of Birth */}
             <div className="flex flex-col gap-2">
-              <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Date of Birth"]}</label>
+              <label htmlFor="edit-birth-date" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Date of Birth"]}</label>
               <div className="relative">
                 <input
+                  id="edit-birth-date"
                   type="date"
-                  value={profile.birthDate || ""}
+                  value={profile.birthDate ? profile.birthDate.split("T")[0] : ""}
                   onChange={(e) => setProfile({ ...profile, birthDate: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] focus:border-transparent font-sans"
                 />
@@ -244,29 +517,27 @@ function PatientHealthInfoEditContent() {
 
             {/* Blood Type */}
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Blood Type"]}</label>
-                {bloodTypes.length === 0 && (
-                  <span className="text-[11px] font-medium text-amber-600 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800/60">
-                    {dict.patient.messages["Backend reference unseeded"]}
-                  </span>
-                )}
-              </div>
+              <label htmlFor="edit-blood-type" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
+                {dict.patient.messages["Blood Type"]}
+              </label>
               <select
+                id="edit-blood-type"
                 value={profile.bloodTypeId || ""}
-                disabled={bloodTypes.length === 0}
+                disabled={!isDemo && (isLoadingBloodTypes || activeBloodTypes.length === 0)}
                 onChange={(e) => {
                   const val = e.target.value ? Number(e.target.value) : undefined;
                   setProfile({ ...profile, bloodTypeId: val });
                 }}
                 className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] focus:border-transparent bg-white dark:bg-[#2b2b2b] font-sans cursor-pointer disabled:bg-slate-50 dark:disabled:bg-[#2b2b2b]/60 disabled:text-slate-400 dark:disabled:text-[#8b8b8b]"
               >
-                {bloodTypes.length === 0 ? (
+                {!isDemo && isLoadingBloodTypes ? (
+                  <option value="">{dict.patient.messages["Loading blood types..."]}</option>
+                ) : activeBloodTypes.length === 0 ? (
                   <option value="">{dict.patient.messages["Blood types unavailable from server"]}</option>
                 ) : (
                   <>
                     <option value="">{dict.common.referenceData.selectBloodType}</option>
-                    {bloodTypes.map((bt) => (
+                    {activeBloodTypes.map((bt) => (
                       <option key={bt.id} value={bt.id}>
                         {getLocalizedName(bt, language, `Blood Group #${bt.id}`)}
                       </option>
@@ -274,14 +545,18 @@ function PatientHealthInfoEditContent() {
                   </>
                 )}
               </select>
+              {bloodTypesError && (
+                <p className="text-xs text-rose-600 dark:text-rose-400">{bloodTypesError}</p>
+              )}
             </div>
           </div>
 
           {/* Row 2: Chronic Conditions matching Node 299:5321 */}
           <div className="flex flex-col gap-2.5">
-            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Chronic Conditions"]}</label>
+            <label htmlFor="edit-chronic-input" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Chronic Conditions"]}</label>
             <div className="flex items-center gap-3">
               <input
+                id="edit-chronic-input"
                 type="text"
                 placeholder={dict.patient.messages["Enter a condition"]}
                 value={chronicInput}
@@ -292,7 +567,7 @@ function PatientHealthInfoEditContent() {
                     handleAddChronic();
                   }
                 }}
-                className="flex-1 px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans"
+                className="flex-1 min-w-0 px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans"
               />
               <button
                 type="button"
@@ -313,7 +588,7 @@ function PatientHealthInfoEditContent() {
                   <span>{c.name}</span>
                   <button
                     type="button"
-                    onClick={() => handleRemoveChronic(c.id)}
+                    onClick={() => handleRemoveChronic(c.id, c.name)}
                     className="text-slate-400 dark:text-[#8b8b8b] hover:text-red-500 dark:hover:text-rose-400 font-bold transition-colors cursor-pointer"
                     aria-label={`${dict.patient.messages.Remove} ${c.name}`}
                   >
@@ -326,9 +601,10 @@ function PatientHealthInfoEditContent() {
 
           {/* Row 3: Allergies matching Node 299:5337 */}
           <div className="flex flex-col gap-2.5">
-            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages.Allergies}</label>
+            <label htmlFor="edit-allergy-input" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages.Allergies}</label>
             <div className="flex items-center gap-3">
               <input
+                id="edit-allergy-input"
                 type="text"
                 placeholder={dict.patient.messages["Enter an allergy"]}
                 value={allergyInput}
@@ -339,7 +615,7 @@ function PatientHealthInfoEditContent() {
                     handleAddAllergy();
                   }
                 }}
-                className="flex-1 px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans"
+                className="flex-1 min-w-0 px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans"
               />
               <button
                 type="button"
@@ -360,7 +636,7 @@ function PatientHealthInfoEditContent() {
                   <span>{a.name}</span>
                   <button
                     type="button"
-                    onClick={() => handleRemoveAllergy(a.id)}
+                    onClick={() => handleRemoveAllergy(a.id, a.name)}
                     className="text-slate-400 dark:text-[#8b8b8b] hover:text-red-500 dark:hover:text-rose-400 font-bold transition-colors cursor-pointer"
                     aria-label={`${dict.patient.messages.Remove} ${a.name}`}
                   >
@@ -373,9 +649,10 @@ function PatientHealthInfoEditContent() {
 
           {/* Row 4: Current Medications matching Node 299:5353 */}
           <div className="flex flex-col gap-2.5">
-            <label className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Current Medications"]}</label>
+            <label htmlFor="edit-med-input" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Current Medications"]}</label>
             <div className="flex items-center gap-3">
               <input
+                id="edit-med-input"
                 type="text"
                 placeholder={dict.patient.messages["Enter a medication"]}
                 value={medicationInput}
@@ -386,7 +663,7 @@ function PatientHealthInfoEditContent() {
                     handleAddMedication();
                   }
                 }}
-                className="flex-1 px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans"
+                className="flex-1 min-w-0 px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:ring-2 focus:ring-[#0080DF] font-sans"
               />
               <button
                 type="button"
@@ -407,7 +684,7 @@ function PatientHealthInfoEditContent() {
                   <span>{m.name}</span>
                   <button
                     type="button"
-                    onClick={() => handleRemoveMedication(m.id)}
+                    onClick={() => handleRemoveMedication(m.id, m.name)}
                     className="text-slate-400 dark:text-[#8b8b8b] hover:text-red-500 dark:hover:text-rose-400 font-bold transition-colors cursor-pointer"
                     aria-label={`${dict.patient.messages.Remove} ${m.name}`}
                   >
@@ -454,7 +731,6 @@ function PatientHealthInfoEditContent() {
       </main>
 
       <PatientFooter />
-      <MobileBottomNav />
     </div>
   );
 }

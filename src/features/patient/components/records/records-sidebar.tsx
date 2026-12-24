@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import { RecordCategory } from "../../hooks/use-medical-records";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { interpolate } from "@/lib/i18n/formatters";
 
 export interface CategoryMeta {
   readonly id: RecordCategory;
@@ -88,7 +89,16 @@ export function RecordsSidebar({
   onSelectTab,
   categoryCounts,
   isDemo = false,
-}: RecordsSidebarProps) {
+  categoryHeaderLabel,
+  scopeFooter,
+}: {
+  readonly activeTab: RecordCategory;
+  readonly onSelectTab: (tab: RecordCategory) => void;
+  readonly categoryCounts?: Record<RecordCategory, number>;
+  readonly isDemo?: boolean;
+  readonly categoryHeaderLabel?: string;
+  readonly scopeFooter?: React.ReactNode;
+}) {
   const { dict } = useLanguage();
   const messages = dict.patient.messages;
   const categoryName = (category: RecordCategory) => {
@@ -121,7 +131,7 @@ export function RecordsSidebar({
           className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] uppercase tracking-wider font-sans select-none"
           data-node-id="299:3847"
         >
-          {messages["DIAGNOSTICS SUBCATEGORIES"]}
+          {categoryHeaderLabel || messages["DIAGNOSTICS SUBCATEGORIES"]}
         </span>
         <div className="h-[11px] w-[8.17px] relative shrink-0" data-node-id="299:3848" title={messages.Diagnostics}>
           <Image
@@ -180,7 +190,13 @@ export function RecordsSidebar({
                       isActive ? "text-[#41474F] dark:text-[#bacfd7]" : "text-[#404751] dark:text-[#bacfd7]"
                     }`}
                   >
-                    {cat.subtitle}
+                    {isDemo
+                      ? cat.subtitle
+                      : (categoryCounts?.[cat.id] ?? 0) > 0
+                      ? interpolate(messages["{count} Records"], {
+                          count: categoryCounts?.[cat.id] ?? 0,
+                        })
+                      : messages["Not recorded"]}
                   </span>
                 </div>
               </div>
@@ -200,6 +216,8 @@ export function RecordsSidebar({
           );
         })}
       </div>
+
+      {scopeFooter}
     </aside>
   );
 }

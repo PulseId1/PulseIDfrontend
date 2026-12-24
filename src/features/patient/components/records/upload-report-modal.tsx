@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLockBodyScroll } from "@/components/ui/modal-shell";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 interface UploadReportModalProps {
@@ -11,6 +12,7 @@ interface UploadReportModalProps {
 export function UploadReportModal({ isOpen, onClose }: UploadReportModalProps) {
   const { dict } = useLanguage();
   const messages = dict.patient.messages;
+  useLockBodyScroll(isOpen);
   if (!isOpen) return null;
 
   return (

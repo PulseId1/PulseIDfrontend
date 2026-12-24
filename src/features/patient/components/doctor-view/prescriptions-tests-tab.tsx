@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Pill, FlaskConical, Eye } from "lucide-react";
 import { ReadonlyRecordModal, ReadonlyRecordItem } from "./readonly-record-modal";
 import { PrescriptionService, LabTestsService } from "@/lib/api";
+import { DemoService } from "@/lib/demo/demo-service";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate } from "@/lib/i18n/formatters";
 
@@ -80,28 +81,84 @@ const DEFAULT_REQUESTS: ReadonlyRecordItem[] = [
   },
 ];
 
+function getDemoDoctorRecords(doctorId?: string, doctorName?: string): {
+  prescriptions: ReadonlyRecordItem[];
+  requests: ReadonlyRecordItem[];
+} {
+  if (!doctorId || doctorId.toLowerCase() === "dr-laila-mostafa") {
+    return { prescriptions: DEFAULT_PRESCRIPTIONS, requests: DEFAULT_REQUESTS };
+  }
+
+  const visits = DemoService.getDoctorVisits(doctorId);
+  const rxFromVisits: ReadonlyRecordItem[] = visits.flatMap((v) =>
+    v.medications.map((m, idx) => ({
+      id: `RX-${v.visitCode}-${idx + 1}`,
+      title: m.name,
+      status: "Active" as const,
+      type: "prescription" as const,
+      dosage: [m.dosage, m.frequency].filter(Boolean).join(" • "),
+      prescribedDate: v.dateTime.split("•")[0]?.trim(),
+      duration: m.duration,
+      relatedVisit: v.visitCode,
+      instructions: v.followUpRecommendations || v.clinicalNotes,
+      authorText: v.doctorName,
+    }))
+  );
+
+  const medicalRecords = DemoService.getMedicalRecords().filter(
+    (r) =>
+      r.doctorId?.toLowerCase() === doctorId.toLowerCase() ||
+      (doctorName && r.doctor?.toLowerCase().includes(doctorName.toLowerCase()))
+  );
+
+  const requestsFromRecords: ReadonlyRecordItem[] = medicalRecords
+    .filter((r) => r.category === "labs" || r.category === "radiology")
+    .map((r) => ({
+      id: r.id,
+      title: r.title,
+      status: "Completed" as const,
+      type: "test" as const,
+      requestType: r.category === "radiology" ? "Radiology & Imaging" : "Laboratory Test",
+      prescribedDate: r.date,
+      followUpDate: r.followUp || r.date,
+      relatedVisit: r.studyCode || "—",
+      instructions: r.findings || r.description || "—",
+      authorText: r.doctor || doctorName || "—",
+    }));
+
+  return { prescriptions: rxFromVisits, requests: requestsFromRecords };
+}
+
 export function PrescriptionsTestsTab({
   patientId,
+  doctorId,
+  doctorName,
   isDemo = false,
-}: { patientId?: string; isDemo?: boolean } = {}) {
+}: {
+  patientId?: string;
+  doctorId?: string;
+  doctorName?: string;
+  isDemo?: boolean;
+} = {}) {
   const { language, dict } = useLanguage();
   const [selectedRecord, setSelectedRecord] = useState<ReadonlyRecordItem | null>(null);
   const [prescriptionsList, setPrescriptionsList] = useState<ReadonlyRecordItem[]>(() =>
-    isDemo ? DEFAULT_PRESCRIPTIONS : []
+    isDemo ? getDemoDoctorRecords(doctorId, doctorName).prescriptions : []
   );
   const [requestsList, setRequestsList] = useState<ReadonlyRecordItem[]>(() =>
-    isDemo ? DEFAULT_REQUESTS : []
+    isDemo ? getDemoDoctorRecords(doctorId, doctorName).requests : []
   );
   const [liveError, setLiveError] = useState<string | null>(null);
 
-  const resetKey = `${isDemo}:${patientId ?? ""}`;
+  const resetKey = `${isDemo}:${patientId ?? ""}:${doctorId ?? ""}`;
   const [prevResetKey, setPrevResetKey] = useState(resetKey);
   if (prevResetKey !== resetKey) {
     setPrevResetKey(resetKey);
     setLiveError(null);
     if (isDemo) {
-      setPrescriptionsList(DEFAULT_PRESCRIPTIONS);
-      setRequestsList(DEFAULT_REQUESTS);
+      const demoData = getDemoDoctorRecords(doctorId, doctorName);
+      setPrescriptionsList(demoData.prescriptions);
+      setRequestsList(demoData.requests);
     } else {
       setPrescriptionsList([]);
       setRequestsList([]);
@@ -114,13 +171,20 @@ export function PrescriptionsTestsTab({
     async function loadLiveData() {
       try {
         const [rxRes, labRes] = await Promise.all([
-          PrescriptionService.getAllPrescriptions(patientId),
-          LabTestsService.getAll(patientId),
+          PrescriptionService.getAllPrescriptions(patientId!),
+          LabTestsService.getAll(patientId!),
         ]);
 
         if (!isMounted) return;
 
-        const liveRx: ReadonlyRecordItem[] = (rxRes.result || []).map((item, idx) => ({
+        const filteredRx = (rxRes.result || []).filter(
+          (item) =>
+            !doctorId ||
+            !item.doctorId ||
+            item.doctorId.toLowerCase() === doctorId.toLowerCase()
+        );
+
+        const liveRx: ReadonlyRecordItem[] = filteredRx.map((item, idx) => ({
           id: `RX-${item.id || idx + 1}`,
           title: item.name || dict.patient.messages.Prescription,
           status: "Active",
@@ -128,12 +192,22 @@ export function PrescriptionsTestsTab({
           dosage: item.description || dict.patient.messages["As prescribed"],
           prescribedDate: item.date ? formatDate(item.date, language) : dict.patient.messages.Recent,
           duration: dict.patient.messages["Course of therapy"],
-          instructions: item.note || item.description || dict.patient.messages["Follow clinical directions."],
-          authorText: `${dict.patient.messages["Author:"]} Doctor ID #${item.doctorId || "Current"}`,
+          instructions:
+            item.note || item.description || dict.patient.messages["Follow clinical directions."],
+          authorText: `${dict.patient.messages["Author:"]} ${
+            doctorName || (item.doctorId ? `#${item.doctorId}` : dict.patient.messages["Attending Doctor"])
+          }`,
         }));
         setPrescriptionsList(liveRx);
 
-        const liveLabs: ReadonlyRecordItem[] = (labRes.result || []).map((item, idx) => ({
+        const filteredLabs = (labRes.result || []).filter(
+          (item) =>
+            !doctorId ||
+            !item.doctorId ||
+            item.doctorId.toLowerCase() === doctorId.toLowerCase()
+        );
+
+        const liveLabs: ReadonlyRecordItem[] = filteredLabs.map((item, idx) => ({
           id: `REQ-${item.id || idx + 1}`,
           title: item.name || dict.patient.messages["Diagnostic Lab Test"],
           status: item.statusId === 2 ? "Completed" : "Pending",
@@ -141,8 +215,11 @@ export function PrescriptionsTestsTab({
           requestType: item.labName || dict.patient.messages["Laboratory Diagnostic Panel"],
           prescribedDate: item.date ? formatDate(item.date, language) : dict.patient.messages.Recent,
           followUpDate: dict.patient.messages["Routine follow-up"],
-          instructions: item.description || item.note || dict.patient.messages["Standard diagnostic protocol."],
-          authorText: `${dict.patient.messages["Lab:"]} ${item.labName || dict.patient.messages["Diagnostic Center"]}`,
+          instructions:
+            item.description || item.note || dict.patient.messages["Standard diagnostic protocol."],
+          authorText: `${dict.patient.messages["Lab:"]} ${
+            item.labName || dict.patient.messages["Diagnostic Center"]
+          }`,
         }));
         setRequestsList(liveLabs);
       } catch (err) {
@@ -150,7 +227,9 @@ export function PrescriptionsTestsTab({
           setPrescriptionsList([]);
           setRequestsList([]);
           setLiveError(
-            err instanceof Error ? err.message : dict.patient.messages["Failed to load prescriptions and tests."]
+            err instanceof Error
+              ? err.message
+              : dict.patient.messages["Failed to load prescriptions and tests."]
           );
         }
       }
@@ -159,10 +238,11 @@ export function PrescriptionsTestsTab({
     return () => {
       isMounted = false;
     };
-  }, [dict.patient.messages, isDemo, language, patientId]);
+  }, [dict.patient.messages, doctorId, doctorName, isDemo, language, patientId]);
 
-  const activePrescriptions = isDemo && prescriptionsList.length === 0 ? DEFAULT_PRESCRIPTIONS : prescriptionsList;
-  const activeRequests = isDemo && requestsList.length === 0 ? DEFAULT_REQUESTS : requestsList;
+  const activePrescriptions = prescriptionsList;
+  const activeRequests = requestsList;
+
   const formatDisplayDate = (value?: string) => {
     if (!value) return "—";
     const prefixedDate = value.match(/^(By|Completed)\s+(.+)$/);
@@ -258,13 +338,13 @@ export function PrescriptionsTestsTab({
                       {dict.patient.messages.DURATION}
                     </span>
                     <span className="text-[12px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                      {rx.duration}
+                      {rx.duration || "—"}
                     </span>
                   </div>
                 </div>
 
                 <p className="text-[12px] text-[#667085] dark:text-[#8b8b8b]">
-                  {dict.patient.messages["Related visit:"]} {rx.relatedVisit || "VIS-0408"}
+                  {dict.patient.messages["Related visit:"]} {rx.relatedVisit || "—"}
                 </p>
               </div>
 
@@ -352,7 +432,7 @@ export function PrescriptionsTestsTab({
                     {dict.patient.messages["RELATED VISIT"]}
                   </span>
                   <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                    {req.relatedVisit || "VIS-1028"}
+                    {req.relatedVisit || "—"}
                   </span>
                 </div>
                 <div className="flex flex-col gap-0.5">

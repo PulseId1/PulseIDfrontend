@@ -1,33 +1,54 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import {
   PatientNavbar,
   PatientFooter,
   PatientInfoCard,
   mapProfileToPatientIdentity,
 } from "@/features/patient";
+import { DICOMViewerModal } from "@/features/patient/components/dicom-viewer-modal";
 import { useMedicalRecords } from "@/features/patient/hooks/use-medical-records";
 import {
   RecordsSidebar,
   RecordsListPanel,
-  DicomViewerModal,
   UploadReportModal,
 } from "@/features/patient/components/records";
+import { AddLabTestModal } from "@/features/patient/components/records/add-lab-test-modal";
+import { AddRadiologyModal } from "@/features/patient/components/records/add-radiology-modal";
+import { AddDiagnosisModal } from "@/features/patient/components/records/add-diagnosis-modal";
+import { CreatePrescriptionModal } from "@/features/patient/components/records/create-prescription-modal";
+import { MedicalRecordItem } from "@/lib/api/patient-types";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 export default function MedicalRecordsPage() {
   const { dict, language } = useLanguage();
+  const messages = dict.patient.messages;
   const {
     isDemo,
+    userId,
     activeTab,
     setActiveTab,
     dicomModalItem,
     setDicomModalItem,
+    pdfPreviewItem,
+    setPdfPreviewItem,
     uploadModalOpen,
     setUploadModalOpen,
+    addLabModalOpen,
+    setAddLabModalOpen,
+    addRadiologyModalOpen,
+    setAddRadiologyModalOpen,
+    addDiagnosisModalOpen,
+    setAddDiagnosisModalOpen,
+    createPrescriptionModalOpen,
+    setCreatePrescriptionModalOpen,
     shareToast,
     setShareToast,
+    actionNotice,
+    setActionNotice,
+    showNotice,
     recordSearch,
     setRecordSearch,
     profile,
@@ -36,9 +57,74 @@ export default function MedicalRecordsPage() {
     isLoading,
     liveError,
     handleShare,
+    handleOpenAddForTab,
+    refreshRecords,
+    syncRecords,
+    lastSyncedAt,
+    isSyncing,
+    syncError,
   } = useMedicalRecords();
 
   const patientIdentity = mapProfileToPatientIdentity(profile, isDemo, language);
+
+  const handleDownloadStudy = (item: MedicalRecordItem) => {
+    const safeSlug = item.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
+    if (item.fileUrl) {
+      const link = document.createElement("a");
+      link.href = item.fileUrl;
+      link.download = item.fileName || `${safeSlug || "study-report"}.pdf`;
+      link.click();
+      return;
+    }
+
+    const lines = [
+      `PulseID Clinical Record Export`,
+      `==============================`,
+      `Title: ${item.title}`,
+      `Category: ${item.category}`,
+      `Date: ${item.date}`,
+      `Facility: ${item.facility}`,
+      item.requestedBy ? `Requested by: ${item.requestedBy}` : "",
+      item.performedBy ? `Performed by: ${item.performedBy}` : "",
+      item.doctor ? `Doctor: ${item.doctor}` : "",
+      item.studyCode ? `Study Code: ${item.studyCode}` : "",
+      `Status: ${item.severity || item.statusBadge.label}`,
+      item.description ? `Description: ${item.description}` : "",
+      item.treatment ? `Treatment: ${item.treatment}` : "",
+      item.followUp ? `Follow-up: ${item.followUp}` : "",
+      item.findings ? `Findings / Notes: ${item.findings}` : "",
+      item.instructions ? `Instructions: ${item.instructions}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${safeSlug || "clinical-record"}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+
+    if (!isDemo) {
+      showNotice(
+        language === "ar"
+          ? "لا يوجد ملف مرفق على الخادم لهذا السجل؛ تم تنزيل ملخص نصي منظم للبيانات المسجلة."
+          : "No binary file is attached on the backend for this record; downloaded a structured clinical summary instead.",
+      );
+    }
+  };
+
+  const handleModalSaved = (notice?: string) => {
+    refreshRecords();
+    if (notice) {
+      showNotice(notice);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBFEFF] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] selection:bg-[#0080DF]/30 selection:text-[#0080DF] transition-colors">
@@ -49,10 +135,14 @@ export default function MedicalRecordsPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-start">
           <div className="flex flex-col gap-1.5">
             <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#01091E] dark:text-[#fbfeff] tracking-tight font-heading">
-              {dict.patient.messages["Medical Records"]}
+              {messages["Medical Records"]}
             </h1>
             <p className="text-sm sm:text-base text-[#41474F] dark:text-[#bacfd7] leading-normal font-sans max-w-2xl">
-              {dict.patient.messages["Review and manage your authenticated personal health data and diagnostic reports securely anchored with PulseID biometric telemetry."]}
+              {
+                messages[
+                  "Review and manage your authenticated personal health data and diagnostic reports securely anchored with PulseID biometric telemetry."
+                ]
+              }
             </p>
           </div>
 
@@ -65,7 +155,7 @@ export default function MedicalRecordsPage() {
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
               </svg>
-              <span>{dict.patient.messages["Share Record"]}</span>
+              <span>{messages["Share Record"]}</span>
             </button>
             <button
               type="button"
@@ -75,7 +165,7 @@ export default function MedicalRecordsPage() {
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
               </svg>
-              <span>{dict.patient.messages["Export PDF"]}</span>
+              <span>{messages["Export PDF"]}</span>
             </button>
           </div>
         </div>
@@ -83,28 +173,47 @@ export default function MedicalRecordsPage() {
         {/* Share toast */}
         {shareToast && (
           <div className="p-3.5 rounded-xl bg-sky-50 dark:bg-[#078bde]/15 border border-sky-200 dark:border-[#078bde]/30 text-[#0080DF] dark:text-[#7cc1f3] text-xs font-semibold flex items-center justify-between animate-in fade-in">
-            <span>{dict.patient.messages["Encrypted QR link copied to clipboard for authorized doctor consultation!"]}</span>
+            <span>{messages["Encrypted QR link copied to clipboard for authorized doctor consultation!"]}</span>
             <button
               type="button"
               onClick={() => setShareToast(false)}
               aria-label={dict.common.actions.close}
+              className="cursor-pointer"
             >
               ✕
             </button>
           </div>
         )}
 
-        {/* Unified Authoritative Patient Information Card (Desktop Figma 299:3287) */}
+        {/* Action / Backend Honesty Notice */}
+        {actionNotice && (
+          <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs font-medium flex items-center justify-between gap-3 animate-in fade-in">
+            <span>{actionNotice}</span>
+            <button
+              type="button"
+              onClick={() => setActionNotice(null)}
+              aria-label={dict.common.actions.close}
+              className="cursor-pointer shrink-0 font-bold"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {/* Unified Authoritative Patient Information Card */}
         <PatientInfoCard
           patient={patientIdentity}
           variant="general"
           isDemoPreview={isDemo}
+          lastSyncedAt={lastSyncedAt}
+          onSync={syncRecords}
+          isSyncing={isSyncing}
+          syncError={syncError}
           nodeId="299:3287"
         />
 
-        {/* 2-Column Responsive Layout matching Figma Node 299:3288 */}
+        {/* 2-Column Responsive Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start w-full">
-          {/* Left Column: Diagnostics Subcategories (4 cols) matching Node 299:3289 */}
           <RecordsSidebar
             activeTab={activeTab}
             onSelectTab={setActiveTab}
@@ -112,14 +221,16 @@ export default function MedicalRecordsPage() {
             isDemo={isDemo}
           />
 
-          {/* Right Column: Records Content (8 cols) matching Figma Node 299:3330 */}
           <RecordsListPanel
             activeTab={activeTab}
             displayedRecords={displayedRecords}
             recordSearch={recordSearch}
             onSearchChange={setRecordSearch}
-            onOpenUpload={() => setUploadModalOpen(true)}
+            onOpenUpload={handleOpenAddForTab}
+            onOpenCreatePrescription={() => setCreatePrescriptionModalOpen(true)}
             onOpenDicom={(item) => setDicomModalItem(item)}
+            onOpenPdf={(item) => setPdfPreviewItem(item)}
+            onDownloadStudy={handleDownloadStudy}
             isDemo={isDemo}
             isLoading={isLoading}
             liveError={liveError}
@@ -127,13 +238,173 @@ export default function MedicalRecordsPage() {
         </div>
       </main>
 
-      {/* DICOM Radiographic Viewer Modal */}
-      <DicomViewerModal
-        item={dicomModalItem}
+      {/* Rich Interactive DICOM Radiographic Viewer Modal */}
+      <DICOMViewerModal
+        isOpen={Boolean(dicomModalItem)}
         onClose={() => setDicomModalItem(null)}
+        studyId={dicomModalItem?.studyCode || dicomModalItem?.id || "RAD-VIEW"}
+        patientName={patientIdentity.name}
+        patientId={patientIdentity.id}
       />
 
-      {/* Upload Report Modal */}
+      {/* Clinical PDF / Report Preview Modal */}
+      {pdfPreviewItem && (
+        <div
+          className="fixed inset-0 z-[120] bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+          onClick={() => setPdfPreviewItem(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="w-full max-w-2xl bg-white dark:bg-[#3f4042] border border-[#bfc7d3b3] dark:border-[#292b2f] rounded-[12px] overflow-hidden shadow-2xl my-auto text-start"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-[#078bde] h-[4px] w-full" />
+            <div className="px-6 py-4 border-b border-[#bfc7d34d] dark:border-[#292b2f] flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-[18px] font-bold text-[#01091e] dark:text-[#fbfeff]">
+                  {pdfPreviewItem.title}
+                </h2>
+                <p className="text-[12px] text-[#41474f] dark:text-[#bacfd7] mt-0.5">
+                  {pdfPreviewItem.facility} • {pdfPreviewItem.date}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPdfPreviewItem(null)}
+                aria-label={dict.common.actions.close}
+                className="bg-[#f1f3ff] dark:bg-[#2b2b2b] hover:bg-slate-200 dark:hover:bg-[#4b5563] size-[32px] rounded-[4px] flex items-center justify-center text-[20px] text-[#01091e] dark:text-[#fbfeff] cursor-pointer shrink-0"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+              {pdfPreviewItem.fileUrl ? (
+                pdfPreviewItem.fileUrl.startsWith("data:image/") ? (
+                  <div className="rounded-[8px] overflow-hidden border border-[#bfc7d34d] dark:border-[#292b2f] bg-slate-50 dark:bg-[#2b2b2b] flex justify-center p-2">
+                    <Image
+                      src={pdfPreviewItem.fileUrl}
+                      alt={pdfPreviewItem.fileName || pdfPreviewItem.title}
+                      width={800}
+                      height={420}
+                      unoptimized
+                      className="max-h-[420px] w-auto object-contain rounded"
+                    />
+                  </div>
+                ) : (
+                  <iframe
+                    src={pdfPreviewItem.fileUrl}
+                    title={pdfPreviewItem.fileName || pdfPreviewItem.title}
+                    className="w-full h-[420px] rounded-[8px] border border-[#bfc7d34d] dark:border-[#292b2f]"
+                  />
+                )
+              ) : (
+                <div className="bg-[#f1f3ff] dark:bg-[#2b2b2b] rounded-[8px] p-4 space-y-2.5 text-[13px] text-[#41474f] dark:text-[#bacfd7]">
+                  {!isDemo && (
+                    <p className="text-[12px] text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 rounded-[4px] p-2.5">
+                      {language === "ar"
+                        ? "لا يوجد ملف PDF مرفق لهذا السجل على الخادم؛ يتم عرض ملخص التقرير السريري الموثق."
+                        : "No binary PDF file is attached on the backend for this record. Displaying structured clinical report summary."}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12px]">
+                    <p>
+                      <strong className="text-[#01091e] dark:text-[#fbfeff]">{messages["Patient:"]}</strong>{" "}
+                      {patientIdentity.name}
+                    </p>
+                    <p>
+                      <strong className="text-[#01091e] dark:text-[#fbfeff]">{messages["Status:"]}</strong>{" "}
+                      {pdfPreviewItem.severity || pdfPreviewItem.statusBadge.label}
+                    </p>
+                    {(pdfPreviewItem.requestedBy || pdfPreviewItem.doctor) && (
+                      <p>
+                        <strong className="text-[#01091e] dark:text-[#fbfeff]">{messages["Physician:"]}</strong>{" "}
+                        {pdfPreviewItem.requestedBy || pdfPreviewItem.doctor}
+                      </p>
+                    )}
+                    {pdfPreviewItem.studyCode && (
+                      <p>
+                        <strong className="text-[#01091e] dark:text-[#fbfeff]">{messages["Study ID:"]}</strong>{" "}
+                        {pdfPreviewItem.studyCode}
+                      </p>
+                    )}
+                  </div>
+                  {(pdfPreviewItem.description || pdfPreviewItem.findings) && (
+                    <p className="pt-2 border-t border-[#bfc7d34d] dark:border-[#3f4042] leading-relaxed">
+                      {pdfPreviewItem.description || pdfPreviewItem.findings}
+                    </p>
+                  )}
+                  {pdfPreviewItem.treatment && (
+                    <p className="leading-relaxed">
+                      <strong className="text-[#01091e] dark:text-[#fbfeff]">{messages["TREATMENT PLAN"]}:</strong>{" "}
+                      {pdfPreviewItem.treatment}
+                    </p>
+                  )}
+                  {pdfPreviewItem.followUp && (
+                    <p className="leading-relaxed">
+                      <strong className="text-[#01091e] dark:text-[#fbfeff]">{messages["Follow-up"]}:</strong>{" "}
+                      {pdfPreviewItem.followUp}
+                    </p>
+                  )}
+                  {pdfPreviewItem.instructions && (
+                    <p className="leading-relaxed">
+                      <strong className="text-[#01091e] dark:text-[#fbfeff]">{messages.Instructions}:</strong>{" "}
+                      {pdfPreviewItem.instructions}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 border-t border-[#bfc7d34d] dark:border-[#292b2f] flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => handleDownloadStudy(pdfPreviewItem)}
+                className="px-4 py-2 rounded-[4px] border border-[#bfc7d3] dark:border-[#292b2f] text-[13px] font-semibold text-[#01091e] dark:text-[#fbfeff] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] cursor-pointer"
+              >
+                {messages["Download Study"]}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPdfPreviewItem(null)}
+                className="px-4 py-2 rounded-[4px] bg-[#02307d] hover:bg-[#01225c] text-white text-[13px] font-semibold cursor-pointer"
+              >
+                {messages.Close}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Creation Modals per Tab */}
+      <AddLabTestModal
+        isOpen={addLabModalOpen}
+        onClose={() => setAddLabModalOpen(false)}
+        onSaved={handleModalSaved}
+      />
+
+      <AddRadiologyModal
+        isOpen={addRadiologyModalOpen}
+        onClose={() => setAddRadiologyModalOpen(false)}
+        onSaved={handleModalSaved}
+      />
+
+      <AddDiagnosisModal
+        isOpen={addDiagnosisModalOpen}
+        onClose={() => setAddDiagnosisModalOpen(false)}
+        onSaved={handleModalSaved}
+      />
+
+      <CreatePrescriptionModal
+        isOpen={createPrescriptionModalOpen}
+        patientId={profile?.id || userId}
+        isDemo={isDemo}
+        onClose={() => setCreatePrescriptionModalOpen(false)}
+        onCreated={() => handleModalSaved()}
+      />
+
+      {/* Fallback Upload Report Modal (History / OTC) */}
       <UploadReportModal
         isOpen={uploadModalOpen}
         onClose={() => setUploadModalOpen(false)}

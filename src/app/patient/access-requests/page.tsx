@@ -1,9 +1,11 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { PatientNavbar } from "@/features/patient/components/patient-navbar";
 import { PatientFooter } from "@/features/patient/components/patient-footer";
 import { PatientInfoCard } from "@/features/patient/components/patient-info-card";
+import { mapProfileToPatientIdentity } from "@/features/patient/utils/patient-mappers";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useAccessRequests } from "@/features/patient/hooks/use-access-requests";
 import { AccessSummaryCards } from "@/features/patient/components/access-requests/access-summary-cards";
@@ -11,17 +13,25 @@ import { AccessRequestCard } from "@/features/patient/components/access-requests
 import { ReviewApproveModal } from "@/features/patient/components/access-requests/review-approve-modal";
 import { RejectRequestModal } from "@/features/patient/components/access-requests/reject-request-modal";
 import { RevokeAccessModal } from "@/features/patient/components/access-requests/revoke-access-modal";
-import { ShieldCheck, Clock3, History } from "lucide-react";
+import { ShieldCheck, Clock3, History, ArrowRight } from "lucide-react";
+import { ClientTodayDate } from "@/components/common";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { formatDate } from "@/lib/i18n/formatters";
 
 export default function AccessRequestsPage() {
   const { isDemo, userName } = useAuth();
   const { language, dict } = useLanguage();
   const {
+    profile,
     pendingList,
     activeList,
     historyList,
+    pendingCount,
+    activeCount,
+    historyCount,
+    lastSyncedAt,
+    isSyncing,
+    syncError,
+    syncRequests,
     selectedRequest,
     modalType,
     actionNotice,
@@ -30,7 +40,10 @@ export default function AccessRequestsPage() {
     closeModal,
     handleConfirmAction,
   } = useAccessRequests();
-  const modalPatientName = isDemo ? "Ahmed Hassan" : userName || dict.patient.messages["Authenticated Patient"];
+  const patientIdentity = mapProfileToPatientIdentity(profile, isDemo, language);
+  const modalPatientName = isDemo
+    ? "Ahmed Hassan"
+    : userName || dict.patient.messages["Authenticated Patient"];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFD] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] selection:bg-[#0A7DC5]/30 selection:text-[#0A7DC5] transition-colors">
@@ -38,7 +51,7 @@ export default function AccessRequestsPage() {
 
       <main className="flex-1 w-full max-w-[1360px] xl:max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 flex flex-col gap-6 lg:gap-8">
         {/* 1. PAGE INTRODUCTION — Figma Node 583:5013 & 583:5016 */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-start">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-start">
           <div className="flex flex-col gap-1.5 max-w-[820px]">
             <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#0F172A] dark:text-[#fbfeff] tracking-tight font-heading">
               {dict.patient.messages["Access Requests"]}
@@ -47,9 +60,17 @@ export default function AccessRequestsPage() {
               {dict.patient.messages["Review who can access your health records. Approve only what you're comfortable sharing, and revoke access at any time."]}
             </p>
           </div>
-          <span className="text-xs font-semibold text-[#94A3B8] dark:text-[#8b8b8b] font-mono shrink-0">
-            {formatDate("2026-11-03", language)}
-          </span>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <ClientTodayDate className="text-xs font-semibold text-[#94A3B8] dark:text-[#8b8b8b] font-mono" />
+            <Link
+              href="/patient/access-requests/history"
+              className="inline-flex items-center gap-2 h-[38px] px-4 rounded-[8px] bg-white dark:bg-[#3f4042] border border-[#D0DEFF] dark:border-[#292b2f] hover:border-[#078BDE] dark:hover:border-[#34d8e1] text-[13px] font-semibold text-[#02307D] dark:text-[#7cc1f3] transition-colors shadow-xs"
+            >
+              <History className="size-[16px] text-[#078BDE] dark:text-[#34d8e1]" />
+              <span>{dict.patient.messages["View Full Request History"]}</span>
+              <ArrowRight className="size-[14px] rtl:rotate-180" />
+            </Link>
+          </div>
         </div>
 
         {actionNotice && (
@@ -67,16 +88,21 @@ export default function AccessRequestsPage() {
 
         {/* 2. REUSABLE PATIENT INFORMATION CARD — Figma Node 583:5018 & 299:1910 */}
         <PatientInfoCard
+          patient={patientIdentity}
           variant="general"
           isDemoPreview={isDemo}
+          lastSyncedAt={lastSyncedAt}
+          onSync={syncRequests}
+          isSyncing={isSyncing}
+          syncError={syncError}
           nodeId="583:5018"
         />
 
         {/* 3. ACCESS SUMMARY CARDS — Figma Node 583:5053 */}
         <AccessSummaryCards
-          pendingCount={pendingList.length}
-          activeCount={activeList.length}
-          historyCount={historyList.length}
+          pendingCount={pendingCount}
+          activeCount={activeCount}
+          historyCount={historyCount}
         />
 
         {/* 4. PATIENT CONTROL NOTICE — Figma Node 583:5078 */}
@@ -194,10 +220,18 @@ export default function AccessRequestsPage() {
                   </p>
                 </div>
               </div>
-              <div className="bg-[#EFF8FE] dark:bg-[#078bde]/15 px-[12px] py-[5px] rounded-[100px] shrink-0" data-node-id="583:5185">
-                <span className="text-[13px] font-bold text-[#02307D] dark:text-[#7cc1f3] leading-normal" data-node-id="583:5186">
-                  {historyList.length}
-                </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  href="/patient/access-requests/history"
+                  className="text-[13px] font-semibold text-[#078BDE] dark:text-[#34d8e1] hover:underline whitespace-nowrap"
+                >
+                  {dict.patient.messages["View Full Request History"]}
+                </Link>
+                <div className="bg-[#EFF8FE] dark:bg-[#078bde]/15 px-[12px] py-[5px] rounded-[100px]" data-node-id="583:5185">
+                  <span className="text-[13px] font-bold text-[#02307D] dark:text-[#7cc1f3] leading-normal" data-node-id="583:5186">
+                    {historyList.length}
+                  </span>
+                </div>
               </div>
             </div>
 

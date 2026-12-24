@@ -1,3 +1,5 @@
-import PatientDoctorProfilePage from "../doctors/[id]/page";
+import { redirect } from "next/navigation";
 
-export default PatientDoctorProfilePage;
+export default function PatientDoctorRedirectPage() {
+  redirect("/patient/doctors");
+}

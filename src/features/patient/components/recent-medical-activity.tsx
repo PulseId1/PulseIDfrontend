@@ -4,9 +4,16 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/auth-context";
-import { PatientService } from "@/lib/api";
+import {
+  DiagnosesService,
+  LabTestsService,
+  OTCService,
+  PatientService,
+  PrescriptionService,
+  RadiologyTestsService,
+} from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { formatDate, getLocalizedName } from "@/lib/i18n/formatters";
+import { formatDate, isMeaningfulText } from "@/lib/i18n/formatters";
 
 interface ActivityItem {
   readonly id: string;
@@ -36,7 +43,7 @@ const RECENT_ACTIVITIES: readonly ActivityItem[] = [
   },
   {
     id: "act-lab",
-    title: "Lab Results",
+    title: "Lab Tests",
     subtitle: "Comprehensive Metabolic Panel & CBC",
     time: "Yesterday, 04:15 PM",
     provider: "Cairo Clinical Labs",
@@ -89,45 +96,210 @@ export function RecentMedicalActivity() {
   useEffect(() => {
     if (isDemo || !userId) return;
     let active = true;
-    PatientService.getMedicalActivityDashboard(userId)
-      .then((res) => {
-        if (!active || !res) return;
-        setActivityError(null);
-        const rows = Array.isArray(res) ? res : [];
-        setLiveActivities(
-          rows.slice(0, 4).map((entry, idx) => ({
-            id: `live-act-${idx}`,
-            title: String(entry.type || entry.title || dict.patient.messages["Clinical Record"]),
-            subtitle: String(
-              entry.name ||
-                entry.description ||
-                dict.patient.messages["Recent health update"]
-            ),
-            time: entry.date ? formatDate(String(entry.date), language) : dict.patient.messages.Recent,
-            provider: getLocalizedName(
-              entry,
-              language,
-              String(entry.doctorName || entry.facility || "PulseID Network")
-            ),
-            iconSrc: "/assets/patient-home/activity-prescription.svg",
-            iconWidth: 21,
-            iconHeight: 23,
-            href: "/patient/records",
-            nodeId: `live-act-${idx}`,
-          }))
+
+    const extractRows = (payload: unknown): Record<string, unknown>[] => {
+      if (Array.isArray(payload)) {
+        return payload.filter(
+          (item): item is Record<string, unknown> =>
+            Boolean(item) && typeof item === "object"
         );
-      })
-      .catch((err) => {
-        if (active) {
-          setActivityError(
-            err instanceof Error ? err.message : "Unable to load recent medical activity."
+      }
+      if (!payload || typeof payload !== "object") return [];
+      const obj = payload as Record<string, unknown>;
+      for (const key of ["recentActivity", "result", "activities", "recentActivities", "items", "data"]) {
+        if (Array.isArray(obj[key])) {
+          return (obj[key] as unknown[]).filter(
+            (item): item is Record<string, unknown> =>
+              Boolean(item) && typeof item === "object"
           );
         }
-      });
+      }
+      const combined: Record<string, unknown>[] = [];
+      const categoryMap: Array<[string, string]> = [
+        ["prescriptions", "Prescription"],
+        ["labTests", "Lab Tests"],
+        ["diagnoses", "Diagnosis"],
+        ["medicalDiagnoses", "Diagnosis"],
+        ["radiologyTests", "Radiology"],
+        ["otc", "OTC"],
+      ];
+      for (const [bucket, label] of categoryMap) {
+        if (Array.isArray(obj[bucket])) {
+          for (const raw of obj[bucket] as unknown[]) {
+            if (raw && typeof raw === "object") {
+              combined.push({ type: label, ...(raw as Record<string, unknown>) });
+            }
+          }
+        }
+      }
+      return combined;
+    };
+
+    const resolveVisuals = (rawType: string) => {
+      const lower = rawType.toLowerCase();
+      if (lower.includes("lab")) {
+        return {
+          iconSrc: "/assets/patient-home/activity-lab-results.svg",
+          iconWidth: 21,
+          iconHeight: 21,
+          href: "/patient/records?tab=labs",
+        };
+      }
+      if (lower.includes("diag")) {
+        return {
+          iconSrc: "/assets/patient-home/activity-diagnosis.svg",
+          iconWidth: 23,
+          iconHeight: 23,
+          href: "/patient/records?tab=diagnoses",
+        };
+      }
+      if (lower.includes("rad") || lower.includes("imag") || lower.includes("xray")) {
+        return {
+          iconSrc: "/assets/patient-home/activity-imaging.svg",
+          iconWidth: 21,
+          iconHeight: 21,
+          href: "/patient/records?tab=radiology",
+        };
+      }
+      if (lower.includes("otc")) {
+        return {
+          iconSrc: "/assets/patient-home/activity-prescription.svg",
+          iconWidth: 21,
+          iconHeight: 23,
+          href: "/patient/records?tab=otc",
+        };
+      }
+      return {
+        iconSrc: "/assets/patient-home/activity-prescription.svg",
+        iconWidth: 21,
+        iconHeight: 23,
+        href: "/patient/records?tab=prescriptions",
+      };
+    };
+
+    async function loadRecentActivities() {
+      let rows: Record<string, unknown>[] = [];
+      let dashboardFailed = false;
+
+      try {
+        const res = await PatientService.getMedicalActivityDashboard(userId!);
+        if (!active) return;
+        rows = extractRows(res);
+      } catch {
+        dashboardFailed = true;
+      }
+
+      // If PatientMedicalActivityDashBoard returned empty placeholder shell (0 arrays),
+      // aggregate live activities cleanly from Swagger domain record endpoints.
+      if (rows.length === 0) {
+        const [rxRes, labRes, radRes, diagRes, otcRes] = await Promise.allSettled([
+          PrescriptionService.getAllPrescriptions(userId!, undefined, 1, 10),
+          LabTestsService.getAll(userId!, undefined, 1, 10),
+          RadiologyTestsService.getAll(userId!, undefined, 1, 10),
+          DiagnosesService.getAll(userId!, undefined, 1, 10),
+          OTCService.getAll(userId!, undefined, 1, 10),
+        ]);
+
+        if (!active) return;
+
+        const allDomainFailed =
+          rxRes.status === "rejected" &&
+          labRes.status === "rejected" &&
+          radRes.status === "rejected" &&
+          diagRes.status === "rejected" &&
+          otcRes.status === "rejected";
+
+        if (allDomainFailed && dashboardFailed) {
+          setActivityError("Unable to load recent medical activity.");
+          return;
+        }
+
+        const aggregated: Record<string, unknown>[] = [];
+        if (rxRes.status === "fulfilled") {
+          for (const item of rxRes.value.result || []) {
+            aggregated.push({ type: "Prescription", ...item });
+          }
+        }
+        if (labRes.status === "fulfilled") {
+          for (const item of labRes.value.result || []) {
+            aggregated.push({ type: "Lab Tests", ...item });
+          }
+        }
+        if (radRes.status === "fulfilled") {
+          for (const item of radRes.value.result || []) {
+            aggregated.push({ type: "Radiology", ...item });
+          }
+        }
+        if (diagRes.status === "fulfilled") {
+          for (const item of diagRes.value.result || []) {
+            aggregated.push({ type: "Diagnosis", ...item });
+          }
+        }
+        if (otcRes.status === "fulfilled") {
+          for (const item of otcRes.value.result || []) {
+            aggregated.push({ type: "OTC", ...item });
+          }
+        }
+
+        aggregated.sort((a, b) => {
+          const tA = a.date ? new Date(String(a.date)).getTime() : 0;
+          const tB = b.date ? new Date(String(b.date)).getTime() : 0;
+          return (Number.isNaN(tB) ? 0 : tB) - (Number.isNaN(tA) ? 0 : tA);
+        });
+        rows = aggregated;
+      }
+
+      if (!active) return;
+      setActivityError(null);
+      setLiveActivities(
+        rows.slice(0, 4).map((entry, idx) => {
+          const rawTitle = String(
+            entry.recordType || entry.type || entry.category || entry.title || dict.patient.messages["Clinical Record"]
+          );
+          const localizedTitle =
+            dict.patient.messages[rawTitle as keyof typeof dict.patient.messages] || rawTitle;
+          const visuals = resolveVisuals(rawTitle);
+          const localizedDoctorName =
+            language === "ar"
+              ? entry.doctorNameAr || entry.doctorNameEn
+              : entry.doctorNameEn || entry.doctorNameAr;
+          const providerRaw = [
+            entry.providerName,
+            localizedDoctorName,
+            entry.doctorName,
+            entry.labDoctorName,
+            entry.labName,
+            entry.radiologyDoctorName,
+            entry.radiologyCenterName,
+            entry.pharmacyDoctorName,
+            entry.pharmacyName,
+            entry.clinicName,
+            entry.facility,
+          ].find((v) => isMeaningfulText(typeof v === "string" ? v : null));
+          const subtitleRaw = [entry.name, entry.description].find((v) =>
+            isMeaningfulText(typeof v === "string" ? v : null)
+          );
+
+          return {
+            id: String(entry.id ?? `live-act-${idx}`),
+            title: localizedTitle,
+            subtitle: subtitleRaw
+              ? String(subtitleRaw).trim()
+              : dict.patient.messages["Recent health update"],
+            time: entry.date ? formatDate(String(entry.date), language) : dict.patient.messages.Recent,
+            provider: providerRaw ? String(providerRaw).trim() : "PulseID Network",
+            ...visuals,
+            nodeId: `live-act-${idx}`,
+          };
+        })
+      );
+    }
+
+    void loadRecentActivities();
     return () => {
       active = false;
     };
-  }, [dict.patient.messages, isDemo, language, userId]);
+  }, [dict, isDemo, language, userId]);
 
   const activities = isDemo
     ? RECENT_ACTIVITIES.map((item) => ({

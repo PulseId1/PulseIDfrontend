@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -32,7 +32,6 @@ export function MobilePatientHeader({
   patientName,
   bloodType,
 }: MobilePatientHeaderProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const { logout, userId, userName, userNameAr, isDemo } = useAuth();
   const { language, dict } = useLanguage();
@@ -86,8 +85,7 @@ export function MobilePatientHeader({
       .toUpperCase() || "ID";
 
   const handleLogout = () => {
-    logout();
-    router.replace("/auth/login");
+    logout("/");
   };
 
   const navLinks = [
@@ -112,13 +110,13 @@ export function MobilePatientHeader({
         <div className="flex items-center justify-between h-full w-full max-w-[390px] mx-auto">
           {/* Start Brand Container matching Figma 364:4447 */}
           <Link href="/patient" className="flex items-center gap-2.5">
-            <div className="size-[30px] relative shrink-0">
+            <div className="size-[30px] relative shrink-0 flex items-center justify-center">
               <Image
                 src="/favicon.svg"
                 alt="PulseID Logo Mark"
-                width={30}
-                height={28}
-                className="object-contain size-full"
+                width={27}
+                height={30}
+                className="h-[30px] w-auto object-contain"
                 priority
               />
             </div>

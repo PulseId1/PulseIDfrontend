@@ -21,8 +21,16 @@ export interface PatientInfoCardProps {
   readonly patient?: PatientIdentity | null;
   /** Visual variant: 'general' (shows sync & blood group) or 'profile' (shows verified badge, no sync) */
   readonly variant?: PatientInfoCardVariant;
-  /** Custom sync text (defaults to 'Today, 10:45 AM') */
+  /** Optional explicit override sync text */
   readonly syncText?: string;
+  /** Timestamp of the latest successful backend/demo data sync */
+  readonly lastSyncedAt?: Date | string | null;
+  /** Callback invoked when the user clicks the Sync control */
+  readonly onSync?: () => Promise<void> | void;
+  /** Whether a sync operation is currently in progress */
+  readonly isSyncing?: boolean;
+  /** Non-fatal sync error banner displayed below the card without wiping loaded data */
+  readonly syncError?: string | null;
   /** Whether this is a demonstration preview */
   readonly isDemoPreview?: boolean;
   /** Optional custom right-hand badge/action slot for extensibility */

@@ -62,7 +62,7 @@ export function HealthRewardBanner() {
             </div>
 
             <Link
-              href="/patient"
+              href="/patient/records"
               className="bg-[#078BDE] hover:bg-[#0677BE] rounded-[12px] px-[12px] py-[8px] flex items-center gap-[6px] transition-all cursor-pointer shadow-sm"
               data-node-id="364:4544"
             >
@@ -165,7 +165,7 @@ export function HealthRewardBanner() {
             </div>
 
             <Link
-              href="/patient"
+              href="/patient/records"
               className="bg-[#078BDE] hover:bg-[#0677BE] rounded-[12px] px-[28px] py-[12px] flex items-center gap-[8px] transition-all transform hover:-translate-y-0.5 cursor-pointer shadow-lg shadow-[#078BDE]/40"
               data-node-id="299:5232"
             >

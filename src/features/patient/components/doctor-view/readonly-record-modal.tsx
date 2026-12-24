@@ -77,7 +77,7 @@ export function ReadonlyRecordModal({
 
   return (
     <div
-      className="fixed inset-0 z-[150] bg-slate-900/50 dark:bg-black/75 backdrop-blur-xs flex justify-center items-center p-4 sm:p-6 overflow-y-auto custom-scrollbar"
+      className="fixed inset-0 z-[120] bg-slate-900/50 dark:bg-black/75 backdrop-blur-xs flex justify-center items-center p-4 sm:p-6 pt-16 sm:pt-20 overflow-y-auto custom-scrollbar"
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
       onClick={onClose}
     >
@@ -132,7 +132,7 @@ export function ReadonlyRecordModal({
                   {messages["DOSAGE & FREQUENCY"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {item.dosage || "500 mg • Twice daily"}
+                  {item.dosage || "—"}
                 </span>
               </div>
               <div className="flex flex-col gap-[3px]">
@@ -140,7 +140,7 @@ export function ReadonlyRecordModal({
                   {messages["PRESCRIBED DATE"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {formatEmbeddedDates(item.prescribedDate || "8 Apr 2026")}
+                  {item.prescribedDate ? formatEmbeddedDates(item.prescribedDate) : "—"}
                 </span>
               </div>
               <div className="flex flex-col gap-[3px]">
@@ -148,7 +148,7 @@ export function ReadonlyRecordModal({
                   {messages.DURATION}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {formatDuration(item.duration)}
+                  {item.duration ? formatDuration(item.duration) : "—"}
                 </span>
               </div>
               <div className="flex flex-col gap-[3px]">
@@ -156,7 +156,7 @@ export function ReadonlyRecordModal({
                   {messages["RELATED VISIT"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {formatEmbeddedDates(item.relatedVisit || "VIS-0408")}
+                  {item.relatedVisit ? formatEmbeddedDates(item.relatedVisit) : "—"}
                 </span>
               </div>
             </>
@@ -167,7 +167,7 @@ export function ReadonlyRecordModal({
                   {messages["REQUEST TYPE"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {item.requestType || "Radiology & imaging"}
+                  {item.requestType || "—"}
                 </span>
               </div>
               <div className="flex flex-col gap-[3px]">
@@ -175,7 +175,7 @@ export function ReadonlyRecordModal({
                   {messages["REQUEST DATE"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {formatEmbeddedDates(item.prescribedDate || "15 Jul 2026")}
+                  {item.prescribedDate ? formatEmbeddedDates(item.prescribedDate) : "—"}
                 </span>
               </div>
               <div className="flex flex-col gap-[3px]">
@@ -183,7 +183,7 @@ export function ReadonlyRecordModal({
                   {messages["RELATED VISIT"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {formatEmbeddedDates(item.relatedVisit || "15 Jul 2026 • VIS-0715")}
+                  {item.relatedVisit ? formatEmbeddedDates(item.relatedVisit) : "—"}
                 </span>
               </div>
               <div className="flex flex-col gap-[3px]">
@@ -191,7 +191,7 @@ export function ReadonlyRecordModal({
                   {messages["FOLLOW-UP DATE"]}
                 </span>
                 <span className="text-[13px] font-semibold text-[#01091E] dark:text-[#fbfeff]">
-                  {formatFollowUpDate(item.followUpDate || "Completed 22 Jul 2026")}
+                  {item.followUpDate ? formatFollowUpDate(item.followUpDate) : "—"}
                 </span>
               </div>
             </>

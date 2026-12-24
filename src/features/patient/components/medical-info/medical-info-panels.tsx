@@ -24,9 +24,17 @@ export function ChronicConditionsPanel({
   const { dict } = useLanguage();
   const messages = dict.patient.messages;
   const list = conditions ?? [];
+  const displayCount = isDemo ? Math.max(list.length, 2) : list.length;
+  const demoHypertension = isDemo ? list.find((item) => item.id === 1) : undefined;
+  const demoAsthma = isDemo ? list.find((item) => item.id === 2) : undefined;
   const customItems = isDemo
     ? list.filter(
-        (item) => item.name && item.name !== "Mild Hypertension" && item.name !== "Asthma"
+        (item) =>
+          item.id !== 1 &&
+          item.id !== 2 &&
+          item.name &&
+          item.name !== "Mild Hypertension" &&
+          item.name !== "Asthma"
       )
     : list;
   return (
@@ -67,7 +75,9 @@ export function ChronicConditionsPanel({
                 className="font-semibold text-[12px] text-[#078bde] dark:text-[#34d8e1] leading-normal whitespace-nowrap font-sans"
                 data-node-id="299:1788"
               >
-                {messages["2 Active Conditions"]}
+                {displayCount === 2
+                  ? messages["2 Active Conditions"]
+                  : interpolate(messages["{count} Active Conditions"], { count: displayCount })}
               </span>
             </div>
           </div>
@@ -149,7 +159,7 @@ export function ChronicConditionsPanel({
                   className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="299:1803"
                 >
-                  Mild Hypertension
+                  {demoHypertension?.name || "Mild Hypertension"}
                 </h3>
                 <div
                   className="bg-[#b3ebff] dark:bg-cyan-950/60 content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -183,7 +193,7 @@ export function ChronicConditionsPanel({
           <div className="content-stretch flex gap-[8px] items-center relative shrink-0" data-node-id="299:1809">
             <button
               type="button"
-              onClick={() => onEditClick?.("Mild Hypertension")}
+              onClick={() => onEditClick?.(demoHypertension?.name || "Mild Hypertension")}
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1810"
               data-name="Button - Edit"
@@ -203,7 +213,7 @@ export function ChronicConditionsPanel({
             </button>
             <button
               type="button"
-              onClick={() => onHistoryClick?.("Mild Hypertension")}
+              onClick={() => onHistoryClick?.(demoHypertension?.name || "Mild Hypertension")}
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1813"
               data-name="Button - History"
@@ -437,7 +447,7 @@ export function ChronicConditionsPanel({
                   className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="299:1862"
                 >
-                  Asthma (Mild Intermittent)
+                  {demoAsthma?.name || "Asthma (Mild Intermittent)"}
                 </h3>
                 <div
                   className="bg-[#e9edff] dark:bg-[#2b2b2b] content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -471,7 +481,7 @@ export function ChronicConditionsPanel({
           <div className="content-stretch flex gap-[8px] items-center relative shrink-0" data-node-id="299:1868">
             <button
               type="button"
-              onClick={() => onEditClick?.("Asthma (Mild Intermittent)")}
+              onClick={() => onEditClick?.(demoAsthma?.name || "Asthma (Mild Intermittent)")}
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1869"
               data-name="Button - Edit"
@@ -491,7 +501,7 @@ export function ChronicConditionsPanel({
             </button>
             <button
               type="button"
-              onClick={() => onHistoryClick?.("Asthma (Mild Intermittent)")}
+              onClick={() => onHistoryClick?.(demoAsthma?.name || "Asthma (Mild Intermittent)")}
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:1872"
               data-name="Button - History"
@@ -695,7 +705,7 @@ export function ChronicConditionsPanel({
           className="bg-white dark:bg-[#3f4042] border border-[rgba(191,199,211,0.7)] dark:border-[#292b2f] border-solid content-stretch flex flex-col gap-[16px] items-start overflow-hidden p-[24px] relative rounded-[8px] shadow-[0px_1px_3px_0px_rgba(2,48,125,0.04),0px_4px_12px_0px_rgba(2,48,125,0.03)] shrink-0 w-full"
         >
           <div className="absolute bg-[#078bde] h-[4px] left-0 right-0 top-0" />
-          <div className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid flex items-start justify-between pb-[14px] w-full">
+          <div className="border-[rgba(191,199,211,0.3)] dark:border-[#292b2f] border-b border-solid flex items-start justify-between pb-[14px] w-full gap-3">
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h3 className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] font-sans">{item.name}</h3>
@@ -706,6 +716,40 @@ export function ChronicConditionsPanel({
               <p className="text-[12px] text-[#41474f] dark:text-[#bacfd7] font-sans">
                 {item.date || messages.Recorded} {item.physician ? `• ${item.physician}` : ""}
               </p>
+            </div>
+            <div className="flex gap-[8px] items-center shrink-0">
+              <button
+                type="button"
+                onClick={() => onEditClick?.(item.name || "")}
+                className="flex items-center justify-center p-[8px] rounded-[4px] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+                title={messages["Edit Condition"]}
+                aria-label={messages["Edit Condition"]}
+              >
+                <Image
+                  src="/assets/medical-info/pencil-edit.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="size-[13.5px] dark:invert"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => onHistoryClick?.(item.name || "")}
+                className="flex items-center justify-center p-[8px] rounded-[4px] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+                title={messages["View History"]}
+                aria-label={messages["View History"]}
+              >
+                <Image
+                  src="/assets/medical-info/clock-history.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="size-[13.5px] dark:invert"
+                />
+              </button>
             </div>
           </div>
           {item.notes && (
@@ -738,11 +782,18 @@ export function AllergiesPanel({
   const messages = dict.patient.messages;
   const list = allergies ?? [];
   const displayCount = isDemo ? Math.max(list.length, 2) : list.length;
+  const demoPenicillin = isDemo ? list.find((item) => item.id === 1) : undefined;
+  const demoDustMites = isDemo ? list.find((item) => item.id === 2) : undefined;
 
   // Check for custom non-default items added by user in demo mode
   const customItems = isDemo
     ? list.filter(
-        (item) => item.name && item.name !== "Penicillin" && item.name !== "Dust Mites"
+        (item) =>
+          item.id !== 1 &&
+          item.id !== 2 &&
+          item.name &&
+          item.name !== "Penicillin" &&
+          item.name !== "Dust Mites"
       )
     : list;
 
@@ -868,7 +919,7 @@ export function AllergiesPanel({
                   className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="299:2549"
                 >
-                  Penicillin
+                  {demoPenicillin?.name || "Penicillin"}
                 </h3>
                 <div
                   className="bg-[#ffe8e6] dark:bg-rose-950/60 content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -899,7 +950,7 @@ export function AllergiesPanel({
           <div className="content-stretch flex gap-[8px] items-center relative shrink-0">
             <button
               type="button"
-              onClick={() => onEditClick?.("Penicillin")}
+              onClick={() => onEditClick?.(demoPenicillin?.name || "Penicillin")}
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:2553"
               data-name="Edit record"
@@ -919,7 +970,7 @@ export function AllergiesPanel({
             </button>
             <button
               type="button"
-              onClick={() => onHistoryClick?.("Penicillin")}
+              onClick={() => onHistoryClick?.(demoPenicillin?.name || "Penicillin")}
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:2554"
               data-name="Record history"
@@ -1106,7 +1157,7 @@ export function AllergiesPanel({
                   className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="299:2584"
                 >
-                  Dust Mites
+                  {demoDustMites?.name || "Dust Mites"}
                 </h3>
                 <div
                   className="bg-[#b3ebff] dark:bg-cyan-950/60 content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -1137,11 +1188,11 @@ export function AllergiesPanel({
           <div className="content-stretch flex gap-[8px] items-center relative shrink-0">
             <button
               type="button"
-              onClick={() => onEditClick?.("Dust Mites")}
+              onClick={() => onEditClick?.(demoDustMites?.name || "Dust Mites")}
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:2588"
               data-name="Edit record"
-              title="Edit Allergy"
+              title={messages["Edit Allergy"]}
             >
               <div className="relative shrink-0 size-[13.5px]">
                 <Image
@@ -1156,11 +1207,11 @@ export function AllergiesPanel({
             </button>
             <button
               type="button"
-              onClick={() => onHistoryClick?.("Dust Mites")}
+              onClick={() => onHistoryClick?.(demoDustMites?.name || "Dust Mites")}
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:2589"
               data-name="Record history"
-              title="View History"
+              title={messages["View History"]}
             >
               <div className="relative shrink-0 size-[13.5px]">
                 <Image
@@ -1322,6 +1373,40 @@ export function AllergiesPanel({
                 </p>
               </div>
             </div>
+            <div className="flex gap-[8px] items-center shrink-0">
+              <button
+                type="button"
+                onClick={() => onEditClick?.(item.name || "")}
+                className="flex items-center justify-center p-[8px] rounded-[4px] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+                title={messages["Edit Allergy"]}
+                aria-label={messages["Edit Allergy"]}
+              >
+                <Image
+                  src="/assets/medical-info/pencil-edit.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="size-[13.5px] dark:invert"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => onHistoryClick?.(item.name || "")}
+                className="flex items-center justify-center p-[8px] rounded-[4px] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+                title={messages["View History"]}
+                aria-label={messages["View History"]}
+              >
+                <Image
+                  src="/assets/medical-info/clock-history.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="size-[13.5px] dark:invert"
+                />
+              </button>
+            </div>
           </div>
 
           <div className="content-stretch grid grid-cols-1 md:grid-cols-2 gap-[16px] items-start justify-center relative shrink-0 w-full">
@@ -1382,15 +1467,23 @@ export function MedicationsPanel({
   isDemo = false,
   onAddClick,
   onEditClick,
+  onHistoryClick,
 }: MedicationsPanelProps) {
   const { dict } = useLanguage();
   const messages = dict.patient.messages;
   const list = medications ?? [];
   const displayCount = isDemo ? Math.max(list.length, 2) : list.length;
+  const demoLisinopril = isDemo ? list.find((item) => item.id === 1) : undefined;
+  const demoVentolin = isDemo ? list.find((item) => item.id === 2) : undefined;
 
   const customItems = isDemo
     ? list.filter(
-        (item) => item.name && item.name !== "Lisinopril" && item.name !== "Ventolin Inhaler"
+        (item) =>
+          item.id !== 1 &&
+          item.id !== 2 &&
+          item.name &&
+          item.name !== "Lisinopril" &&
+          item.name !== "Ventolin Inhaler"
       )
     : list;
 
@@ -1507,7 +1600,7 @@ export function MedicationsPanel({
                   className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="567:2372"
                 >
-                  Lisinopril
+                  {demoLisinopril?.name || "Lisinopril"}
                 </h3>
                 <div
                   className="bg-[#e2eff6] dark:bg-[#078bde]/15 content-stretch flex gap-[6px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -1535,27 +1628,47 @@ export function MedicationsPanel({
             </div>
           </div>
 
-          {/* Action Button: Edit */}
-          <button
-            type="button"
-            onClick={() => onEditClick?.("Lisinopril")}
-            className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
-            data-node-id="567:2379"
-            data-name="Button - Edit prescription"
-            title={messages["Edit Prescription"]}
-            aria-label={messages["Edit Prescription"]}
-          >
-            <div className="relative shrink-0 size-[14px]" data-node-id="567:2380">
-              <Image
-                src="/assets/medical-info/pencil-edit.svg"
-                alt=""
-                width={14}
-                height={14}
-                unoptimized
-                className="absolute block inset-0 max-w-none size-full dark:invert"
-              />
-            </div>
-          </button>
+          {/* Action Buttons: Edit & History */}
+          <div className="content-stretch flex gap-[8px] items-center relative shrink-0">
+            <button
+              type="button"
+              onClick={() => onEditClick?.(demoLisinopril?.name || "Lisinopril")}
+              className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+              data-node-id="567:2379"
+              data-name="Button - Edit prescription"
+              title={messages["Edit Prescription"]}
+              aria-label={messages["Edit Prescription"]}
+            >
+              <div className="relative shrink-0 size-[14px]" data-node-id="567:2380">
+                <Image
+                  src="/assets/medical-info/pencil-edit.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
+                />
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => onHistoryClick?.(demoLisinopril?.name || "Lisinopril")}
+              className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+              title={messages["View History"]}
+              aria-label={messages["View History"]}
+            >
+              <div className="relative shrink-0 size-[14px]">
+                <Image
+                  src="/assets/medical-info/clock-history.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
+                />
+              </div>
+            </button>
+          </div>
         </div>
 
         {/* Dosage and Frequency Grid (2 Columns) matching Node 567:2382 */}
@@ -1710,7 +1823,7 @@ export function MedicationsPanel({
                   className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="567:2425"
                 >
-                  Ventolin Inhaler
+                  {demoVentolin?.name || "Ventolin Inhaler"}
                 </h3>
                 <div
                   className="bg-[#e6f4ea] dark:bg-emerald-950/60 content-stretch flex gap-[6px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -1738,27 +1851,47 @@ export function MedicationsPanel({
             </div>
           </div>
 
-          {/* Action Button: Edit */}
-          <button
-            type="button"
-            onClick={() => onEditClick?.("Ventolin Inhaler")}
-            className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
-            data-node-id="567:2432"
-            data-name="Button"
-            title={messages["Edit Prescription"]}
-            aria-label={messages["Edit Prescription"]}
-          >
-            <div className="relative shrink-0 size-[14px]">
-              <Image
-                src="/assets/medical-info/pencil-edit.svg"
-                alt=""
-                width={14}
-                height={14}
-                unoptimized
-                className="absolute block inset-0 max-w-none size-full dark:invert"
-              />
-            </div>
-          </button>
+          {/* Action Buttons: Edit & History */}
+          <div className="content-stretch flex gap-[8px] items-center relative shrink-0">
+            <button
+              type="button"
+              onClick={() => onEditClick?.(demoVentolin?.name || "Ventolin Inhaler")}
+              className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+              data-node-id="567:2432"
+              data-name="Button"
+              title={messages["Edit Prescription"]}
+              aria-label={messages["Edit Prescription"]}
+            >
+              <div className="relative shrink-0 size-[14px]">
+                <Image
+                  src="/assets/medical-info/pencil-edit.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
+                />
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => onHistoryClick?.(demoVentolin?.name || "Ventolin Inhaler")}
+              className="content-stretch flex flex-col items-center justify-center p-[6px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+              title={messages["View History"]}
+              aria-label={messages["View History"]}
+            >
+              <div className="relative shrink-0 size-[14px]">
+                <Image
+                  src="/assets/medical-info/clock-history.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="absolute block inset-0 max-w-none size-full dark:invert"
+                />
+              </div>
+            </button>
+          </div>
         </div>
 
         {/* Dosage and Frequency Grid (2 Columns) */}
@@ -1922,6 +2055,40 @@ export function MedicationsPanel({
                 </p>
               </div>
             </div>
+            <div className="flex gap-[8px] items-center shrink-0">
+              <button
+                type="button"
+                onClick={() => onEditClick?.(item.name || "")}
+                className="flex items-center justify-center p-[6px] rounded-[4px] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+                title={messages["Edit Prescription"]}
+                aria-label={messages["Edit Prescription"]}
+              >
+                <Image
+                  src="/assets/medical-info/pencil-edit.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="size-[14px] dark:invert"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => onHistoryClick?.(item.name || "")}
+                className="flex items-center justify-center p-[6px] rounded-[4px] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+                title={messages["View History"]}
+                aria-label={messages["View History"]}
+              >
+                <Image
+                  src="/assets/medical-info/clock-history.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="size-[14px] dark:invert"
+                />
+              </button>
+            </div>
           </div>
 
           <div className="content-stretch grid grid-cols-1 md:grid-cols-2 gap-[14px] items-start justify-center relative shrink-0 w-full">
@@ -1999,10 +2166,11 @@ export function SurgeriesPanel({
   const messages = dict.patient.messages;
   const list = surgeries ?? [];
   const displayCount = isDemo ? Math.max(list.length, 1) : list.length;
+  const demoAppendectomy = isDemo ? list.find((item) => item.id === 1) : undefined;
 
   const customItems = isDemo
     ? list.filter(
-        (item) => item.name && !item.name.includes("Appendectomy")
+        (item) => item.id !== 1 && item.name && !item.name.includes("Appendectomy")
       )
     : list;
 
@@ -2126,7 +2294,7 @@ export function SurgeriesPanel({
                   className="font-bold text-[18px] text-[#01091e] dark:text-[#fbfeff] whitespace-nowrap leading-normal font-sans"
                   data-node-id="299:3159"
                 >
-                  Appendectomy
+                  {demoAppendectomy?.name || "Appendectomy"}
                 </h3>
                 <div
                   className="bg-[#b3ebff] dark:bg-cyan-950/60 content-stretch flex gap-[4px] items-center px-[10px] py-[2px] relative rounded-[12px] shrink-0"
@@ -2157,7 +2325,7 @@ export function SurgeriesPanel({
           <div className="content-stretch flex gap-[8px] items-center relative shrink-0">
             <button
               type="button"
-              onClick={() => onEditClick?.("Appendectomy")}
+              onClick={() => onEditClick?.(demoAppendectomy?.name || "Appendectomy")}
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:3163"
               data-name="Edit record"
@@ -2177,7 +2345,7 @@ export function SurgeriesPanel({
             </button>
             <button
               type="button"
-              onClick={() => onHistoryClick?.("Appendectomy")}
+              onClick={() => onHistoryClick?.(demoAppendectomy?.name || "Appendectomy")}
               className="content-stretch flex flex-col items-center justify-center p-[8px] relative rounded-[4px] shrink-0 hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
               data-node-id="299:3164"
               data-name="Record history"
@@ -2423,6 +2591,40 @@ export function SurgeriesPanel({
                   })}
                 </p>
               </div>
+            </div>
+            <div className="flex gap-[8px] items-center shrink-0">
+              <button
+                type="button"
+                onClick={() => onEditClick?.(item.name || "")}
+                className="flex items-center justify-center p-[8px] rounded-[4px] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+                title={messages["Edit Surgery"]}
+                aria-label={messages["Edit Surgery"]}
+              >
+                <Image
+                  src="/assets/medical-info/pencil-edit.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="size-[13.5px] dark:invert"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => onHistoryClick?.(item.name || "")}
+                className="flex items-center justify-center p-[8px] rounded-[4px] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
+                title={messages["View History"]}
+                aria-label={messages["View History"]}
+              >
+                <Image
+                  src="/assets/medical-info/clock-history.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="size-[13.5px] dark:invert"
+                />
+              </button>
             </div>
           </div>
 

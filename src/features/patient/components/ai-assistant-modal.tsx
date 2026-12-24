@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { X, Bot, Send, User } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
+import { AiOcrService } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { interpolate } from "@/lib/i18n/formatters";
 
@@ -92,6 +93,30 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setIsTyping(true);
+
+    if (!isDemo) {
+      void AiOcrService.chat({
+        message: q,
+        patientId: userId || undefined,
+      }).then((res) => {
+        counterRef.current += 1;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `ai-${counterRef.current}`,
+            sender: "assistant",
+            text:
+              res.success && res.data?.reply
+                ? res.data.reply
+                : res.error ||
+                  messagesDictionary["AI clinical synthesis is disabled in live backend mode until an authenticated backend AI endpoint is available."],
+            time: messagesDictionary["Just now"],
+          },
+        ]);
+        setIsTyping(false);
+      });
+      return;
+    }
 
     setTimeout(() => {
       let reply = isDemo

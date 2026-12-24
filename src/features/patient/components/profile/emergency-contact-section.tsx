@@ -21,19 +21,18 @@ export function EmergencyContactSection({
   onDeleteContact,
 }: EmergencyContactSectionProps) {
   const { dict } = useLanguage();
-  const contacts =
-    emergencyContacts && emergencyContacts.length > 0
-      ? emergencyContacts
-      : isDemo
-      ? [
-          {
-            id: "ec-default",
-            fullName: "Mahmoud Hassan",
-            phone: "+20 122 345 6789",
-            relationship: "Father",
-          },
-        ]
-      : [];
+  const contacts = Array.isArray(emergencyContacts)
+    ? emergencyContacts
+    : isDemo
+    ? [
+        {
+          id: "ec-default",
+          fullName: "Mahmoud Hassan",
+          phone: "+20 122 345 6789",
+          relationship: "Father",
+        },
+      ]
+    : [];
 
   return (
     <div

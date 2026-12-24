@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { UploadPrescriptionModal } from "./upload-prescription-modal";
+import { AIAssistantModal } from "./ai-assistant-modal";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 interface QuickActionItem {
@@ -14,7 +15,7 @@ interface QuickActionItem {
   readonly iconWidth: number;
   readonly iconHeight: number;
   readonly href?: string;
-  readonly modalTrigger?: "upload";
+  readonly modalTrigger?: "upload" | "ai";
   readonly nodeId: string;
 }
 
@@ -42,6 +43,17 @@ const QUICK_ACTIONS: readonly QuickActionItem[] = [
     nodeId: "299:4979",
   },
   {
+    id: "action-ai",
+    title: "AI Health Assistant",
+    description:
+      "Ask questions and receive instant, personalized clinical guidance based on your verified medical records.",
+    iconSrc: "/assets/patient-home/quick-ai-assistant.svg",
+    iconWidth: 26,
+    iconHeight: 22,
+    modalTrigger: "ai",
+    nodeId: "299:4992",
+  },
+  {
     id: "action-access",
     title: "Access Requests",
     description:
@@ -57,6 +69,7 @@ const QUICK_ACTIONS: readonly QuickActionItem[] = [
 export function QuickActions() {
   const { dict } = useLanguage();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   return (
@@ -83,9 +96,9 @@ export function QuickActions() {
             </p>
           </div>
 
-          {/* 3 Approved Action Cards (AI Health Assistant removed per Figma feedback) */}
+          {/* 4 Quick Action Cards matching Figma Node 299:4965 */}
           <div
-            className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-[24px] items-stretch justify-center w-full max-w-[390px] md:max-w-none mx-auto"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-[24px] items-stretch justify-center w-full max-w-[390px] sm:max-w-none mx-auto"
             data-node-id="299:4965"
           >
             {QUICK_ACTIONS.map((action) => {
@@ -136,12 +149,18 @@ export function QuickActions() {
               const cardClasses =
                 "bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] shadow-[0px_1px_2px_rgba(0,0,0,0.05)] rounded-[16px] p-5 lg:p-[25px] flex flex-col justify-between hover:border-[#078BDE] dark:hover:border-[#34d8e1] hover:shadow-md transition-all transform hover:-translate-y-0.5 group cursor-pointer w-full";
 
-              if (action.modalTrigger === "upload") {
+              if (action.modalTrigger === "upload" || action.modalTrigger === "ai") {
                 return (
                   <button
                     key={action.id}
                     type="button"
-                    onClick={() => setIsUploadOpen(true)}
+                    onClick={() => {
+                      if (action.modalTrigger === "upload") {
+                        setIsUploadOpen(true);
+                      } else {
+                        setIsAiOpen(true);
+                      }
+                    }}
                     className={cardClasses}
                     data-node-id={action.nodeId}
                   >
@@ -165,7 +184,7 @@ export function QuickActions() {
         </div>
       </section>
 
-      {/* Interactive Modal */}
+      {/* Interactive Modals */}
       <UploadPrescriptionModal
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}
@@ -173,6 +192,10 @@ export function QuickActions() {
           setToastMsg(dict.patient.messages["Prescription scanned and saved to your verified medical records."]);
           setTimeout(() => setToastMsg(null), 4000);
         }}
+      />
+      <AIAssistantModal
+        isOpen={isAiOpen}
+        onClose={() => setIsAiOpen(false)}
       />
       {toastMsg && (
         <div className="fixed bottom-6 end-6 z-50 bg-[#02307D] text-white px-4 py-3 rounded-xl shadow-2xl border border-sky-400/30 text-xs sm:text-sm font-medium">

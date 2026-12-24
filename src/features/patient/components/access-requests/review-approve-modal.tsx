@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { AccessRequestItem } from "@/lib/api/types";
-import { ShieldCheck, X, Eye, Clock3, Check } from "lucide-react";
+import { ShieldCheck, X, Eye, Pencil, Clock3, Check } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { formatDate, interpolate } from "@/lib/i18n/formatters";
+import { formatDate, formatNumber, interpolate } from "@/lib/i18n/formatters";
 
 interface ReviewApproveModalProps {
   readonly request: AccessRequestItem | null;
@@ -26,27 +26,58 @@ export function ReviewApproveModal({
   onClose,
   onConfirm,
 }: ReviewApproveModalProps) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const { language, dict } = useLanguage();
   const messages = dict.patient.messages;
 
   if (!isOpen || !request) return null;
 
+  const avatarSrc = request.avatarUrl || "/assets/doctor/dr-sara-ahmed.png";
+  const currentImgKey = `${request.id}:${avatarSrc}`;
+  const imgFailed = failedKey === currentImgKey;
+
   const initials =
     request.doctorName
-      ?.split(" ")
+      ?.replace(/^Dr\.\s*/i, "")
+      .split(/\s+/)
       .map((n) => n[0])
       .filter(Boolean)
-      .slice(-2)
-      .join("") || "DR";
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "DR";
 
   const doctorShortName = request.doctorName.startsWith("Dr. ")
     ? request.doctorName.split(" ").slice(0, 2).join(" ")
     : request.doctorName;
 
+  const isEdit = request.permissionLevel?.toLowerCase().includes("edit");
+
+  const translateCategory = (category: string) => {
+    switch (category) {
+      case "Medical History":
+        return messages["Medical History"];
+      case "Lab Tests":
+        return messages["Lab Tests"];
+      case "Prescriptions":
+        return messages.Prescriptions;
+      case "Allergies":
+        return messages.Allergies;
+      case "Diagnoses & Conditions":
+        return messages["Diagnoses & Conditions"];
+      case "Medical Records":
+        return messages["Medical Records"];
+      default:
+        return category;
+    }
+  };
+
+  const expiresLabel = request.accessExpires
+    ? formatDate(request.accessExpires, language)
+    : request.expiresText || messages.Recent;
+
   return (
     <div
-      className="fixed inset-0 z-[200] bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 overflow-y-auto custom-scrollbar pt-6 sm:pt-10 pb-8 sm:pb-12"
+      className="fixed inset-0 z-[120] bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 overflow-y-auto custom-scrollbar pt-16 sm:pt-20 pb-8 sm:pb-12"
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
     >
       <div
@@ -86,15 +117,14 @@ export function ReviewApproveModal({
             <div className="rounded-[100px] size-[52px] relative overflow-hidden bg-[#EBF5FF] dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] shrink-0 flex items-center justify-center" data-node-id="583:5354" data-name="Profile photo">
               {!imgFailed ? (
                 <Image
-                  src={request.avatarUrl || "/assets/doctor/dr-sara-ahmed.png"}
+                  src={avatarSrc}
                   alt={request.doctorName}
                   fill
                   unoptimized
                   className="object-cover"
-                  onError={() => setImgFailed(true)}
+                  onError={() => setFailedKey(currentImgKey)}
                 />
-              ) : null}
-              {imgFailed && (
+              ) : (
                 <span className="text-sm font-bold text-[#078BDE] dark:text-[#34d8e1] select-none">
                   {initials}
                 </span>
@@ -113,10 +143,18 @@ export function ReviewApproveModal({
             </div>
           </div>
           <div className="flex items-start justify-between w-full" data-node-id="583:5359" data-name="Request state">
-            <div className="bg-[#EFF8FE] dark:bg-[#078bde]/15 flex gap-[5px] items-center px-[9px] py-[5px] rounded-[4px]" data-node-id="583:5360" data-name="Permission">
-              <Eye className="size-[14px] text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5361" />
-              <p className="font-sans font-semibold text-[12px] text-[#02307D] dark:text-[#7cc1f3] whitespace-nowrap leading-normal" data-node-id="583:5363">
-                {request.permissionLevel === "Edit permission"
+            <div
+              className={`flex gap-[5px] items-center px-[9px] py-[5px] rounded-[4px] ${
+                isEdit
+                  ? "bg-[#F3EEFA] dark:bg-purple-950/60 text-[#7350A2] dark:text-purple-300"
+                  : "bg-[#EFF8FE] dark:bg-[#078bde]/15 text-[#02307D] dark:text-[#7cc1f3]"
+              }`}
+              data-node-id="583:5360"
+              data-name="Permission"
+            >
+              {isEdit ? <Pencil className="size-[14px]" /> : <Eye className="size-[14px]" data-node-id="583:5361" />}
+              <p className="font-sans font-semibold text-[12px] whitespace-nowrap leading-normal" data-node-id="583:5363">
+                {isEdit
                   ? messages["Edit permission"]
                   : request.permissionLevel === "View permission"
                     ? messages["View permission"]
@@ -141,7 +179,7 @@ export function ReviewApproveModal({
             {messages["ACCESS REASON"]}
           </p>
           <p className="font-sans font-normal text-[13px] text-[#01091E] dark:text-[#fbfeff] w-full" data-node-id="583:5371">
-            {request.reasonForAccess || messages["Review cardiac risk factors before your cardiology consultation."]}
+            {request.reasonForAccess || messages["Clinical Record"]}
           </p>
         </div>
 
@@ -154,47 +192,39 @@ export function ReviewApproveModal({
             {messages["Only the 5 records listed below. Other records and future uploads are not included."]}
           </p>
 
-          {/* Included Category 1: Medical History (Figma Node 583:5375) */}
-          <div className="border border-[#D8DFEB] dark:border-[#292b2f] flex gap-[12px] items-start p-[14px] rounded-[8px] w-full bg-white dark:bg-[#2b2b2b] shadow-xs" data-node-id="583:5375" data-name="Included category">
-            <div className="size-[18px] rounded-full bg-[#078BDE] text-white flex items-center justify-center shrink-0 mt-0.5" data-node-id="583:5376">
-              <Check className="size-[12px] stroke-[3]" />
-            </div>
-            <div className="flex flex-1 flex-col gap-[5px] items-start" data-node-id="583:5378" data-name="Included records">
-              <div className="flex items-start justify-between w-full whitespace-nowrap leading-normal" data-node-id="583:5379" data-name="Category summary">
-                <p className="font-sans font-bold text-[13px] text-[#02307D] dark:text-[#fbfeff]" data-node-id="583:5380">
-                  {messages["Medical History"]}
-                </p>
-                <p className="font-sans font-normal text-[11px] text-[#667085] dark:text-[#8b8b8b]" data-node-id="583:5381">
-                  {messages["2 records"]}
-                </p>
+          {request.permissions.map((perm) => (
+            <div
+              key={perm.category}
+              className="border border-[#D8DFEB] dark:border-[#292b2f] flex gap-[12px] items-start p-[14px] rounded-[8px] w-full bg-white dark:bg-[#2b2b2b] shadow-xs"
+              data-node-id="583:5375"
+              data-name="Included category"
+            >
+              <div className="size-[18px] rounded-full bg-[#078BDE] text-white flex items-center justify-center shrink-0 mt-0.5" data-node-id="583:5376">
+                <Check className="size-[12px] stroke-[3]" />
               </div>
-              <div className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-[1.5] flex flex-col" data-node-id="583:5382">
-                <p className="mb-0">Pneumonia · 12 Mar 2024</p>
-                <p>Concussion · 6 Sep 2023</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Included Category 2: Lab Tests (Figma Node 583:5383) */}
-          <div className="border border-[#D8DFEB] dark:border-[#292b2f] flex gap-[12px] items-start p-[14px] rounded-[8px] w-full bg-white dark:bg-[#2b2b2b] shadow-xs" data-node-id="583:5383" data-name="Included category">
-            <div className="size-[18px] rounded-full bg-[#078BDE] text-white flex items-center justify-center shrink-0 mt-0.5" data-node-id="583:5384">
-              <Check className="size-[12px] stroke-[3]" />
-            </div>
-            <div className="flex flex-1 flex-col gap-[5px] items-start" data-node-id="583:5386" data-name="Included records">
-              <div className="flex items-start justify-between w-full whitespace-nowrap leading-normal" data-node-id="583:5387" data-name="Category summary">
-                <p className="font-sans font-bold text-[13px] text-[#02307D] dark:text-[#fbfeff]" data-node-id="583:5388">
-                  {messages["Lab Tests"]}
-                </p>
-                <p className="font-sans font-normal text-[11px] text-[#667085] dark:text-[#8b8b8b]" data-node-id="583:5389">
-                  {messages["2 results"]}
-                </p>
-              </div>
-              <div className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-[1.5] flex flex-col" data-node-id="583:5390">
-                <p className="mb-0">Fasting Blood Glucose · 14 Aug 2024</p>
-                <p>Comprehensive Lipid Panel · 14 Aug 2024</p>
+              <div className="flex flex-1 flex-col gap-[5px] items-start" data-node-id="583:5378" data-name="Included records">
+                <div className="flex items-start justify-between w-full whitespace-nowrap leading-normal gap-2" data-node-id="583:5379" data-name="Category summary">
+                  <p className="font-sans font-bold text-[13px] text-[#02307D] dark:text-[#fbfeff]" data-node-id="583:5380">
+                    {translateCategory(perm.category)}
+                  </p>
+                  <p className="font-sans font-normal text-[11px] text-[#667085] dark:text-[#8b8b8b]" data-node-id="583:5381">
+                    {formatNumber(perm.recordsCount, language)}
+                  </p>
+                </div>
+                <div className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] leading-[1.5] flex flex-col" data-node-id="583:5382">
+                  {perm.items && perm.items.length > 0 ? (
+                    perm.items.map((itemText) => (
+                      <p key={itemText} className="mb-0 last:mb-0">
+                        {itemText}
+                      </p>
+                    ))
+                  ) : (
+                    <p>{perm.details}</p>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          ))}
 
           <p className="font-sans font-normal text-[12px] leading-[1.5] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5391">
             {messages["Not shared: Prescriptions, radiology, other medical records, or your Pulse ID biometric data."]}
@@ -206,7 +236,7 @@ export function ReviewApproveModal({
           <ShieldCheck className="size-[20px] text-[#078BDE] dark:text-[#34d8e1] shrink-0 mt-0.5" data-node-id="583:5393" />
           <div className="flex flex-1 flex-col gap-[4px] items-start leading-[1.5]" data-node-id="583:5395" data-name="Notice content">
             <p className="font-sans font-semibold text-[13px] text-[#02307D] dark:text-[#fbfeff] w-full" data-node-id="583:5396">
-              {interpolate(messages["View only · Ends {date}, 11:59 PM (Cairo)"], { date: formatDate("2026-11-10", language) })}
+              {interpolate(messages["View only · Ends {date}, 11:59 PM (Cairo)"], { date: expiresLabel })}
             </p>
             <p className="font-sans font-normal text-[12px] text-[#41474F] dark:text-[#bacfd7] w-full" data-node-id="583:5397">
               {interpolate(messages["{doctorShortName} can read these records, but cannot edit them. Access begins when you approve. You can revoke it earlier from Active Access."], { doctorShortName })}

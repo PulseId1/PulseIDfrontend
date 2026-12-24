@@ -160,10 +160,38 @@ export function DICOMViewerModal({
 
   const [commentComposerOpen, setCommentComposerOpen] = useState(false);
   const [newComment, setNewComment] = useState("");
-  const [clinicalNotes, setClinicalNotes] = useState(
-    "Findings correlated clinically. Bilateral lung fields clear; cardiothoracic ratio within normal bounds."
+  const [clinicalNotes, setClinicalNotes] = useState(() =>
+    isDemo
+      ? "Findings correlated clinically. Bilateral lung fields clear; cardiothoracic ratio within normal bounds."
+      : ""
   );
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
+  const createdObjectUrlsRef = React.useRef<string[]>([]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (activeLightboxStudy) {
+          setActiveLightboxStudy(null);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, activeLightboxStudy, onClose]);
+
+  useEffect(() => {
+    const urls = createdObjectUrlsRef.current;
+    return () => {
+      for (const u of urls) {
+        URL.revokeObjectURL(u);
+      }
+      urls.length = 0;
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -186,13 +214,26 @@ export function DICOMViewerModal({
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const added: RadiologyStudyCard[] = Array.from(files).map((file, idx) => ({
-      id: `uploaded-${Date.now()}-${idx}`,
-      label: file.name.replace(/\.[^/.]+$/, "").toUpperCase().slice(0, 18),
-      viewType: "uploaded",
-      caption: `${messages["Uploaded Scan"]} • ${(file.size / 1024).toFixed(0)} KB`,
-      imageUrl: URL.createObjectURL(file),
-    }));
+    if (!isDemo) {
+      notifyAction(
+        language === "ar"
+          ? "رفع الصور الطبية الإضافية غير مدعوم في واجهة الخادم الحالية؛ المعاينة المحلية للعرض فقط."
+          : "Uploading additional imaging scans is not supported by the current backend API; supplemental uploads are only persisted in Demo Mode.",
+      );
+      return;
+    }
+
+    const added: RadiologyStudyCard[] = Array.from(files).map((file, idx) => {
+      const objectUrl = URL.createObjectURL(file);
+      createdObjectUrlsRef.current.push(objectUrl);
+      return {
+        id: `uploaded-${Date.now()}-${idx}`,
+        label: file.name.replace(/\.[^/.]+$/, "").toUpperCase().slice(0, 18),
+        viewType: "uploaded",
+        caption: `${messages["Uploaded Scan"]} • ${(file.size / 1024).toFixed(0)} KB`,
+        imageUrl: objectUrl,
+      };
+    });
 
     setStudies((prev) => [...prev, ...added]);
     notifyAction(
@@ -212,6 +253,15 @@ export function DICOMViewerModal({
   const handleAddGalleryComment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim()) return;
+    if (!isDemo) {
+      setCommentComposerOpen(false);
+      notifyAction(
+        language === "ar"
+          ? "حفظ تعليقات الأشعة غير متاح على الخادم في وضع التشغيل المباشر."
+          : "Saving imaging annotations to the server is unavailable in Live Mode.",
+      );
+      return;
+    }
     setClinicalNotes((prev) =>
       prev.trim() ? `${prev.trim()}\n[Image Annotation]: ${newComment.trim()}` : `[Image Annotation]: ${newComment.trim()}`
     );
@@ -246,12 +296,16 @@ export function DICOMViewerModal({
               <span>Pulse ID Clinical Telemetry</span>
               <span>•</span>
               <span>
-                {messages["Patient:"]} <strong className="text-white">{patientName}</strong> ({patientId})
+                {messages["Patient:"]} <strong className="text-white">{resolvedPatientName}</strong> ({resolvedPatientId})
               </span>
-              <span>•</span>
-              <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
-                <CheckCircle2 className="size-3.5" /> {messages["Status:"]} {messages.Final} / {messages.Verified}
-              </span>
+              {isDemo && (
+                <>
+                  <span>•</span>
+                  <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                    <CheckCircle2 className="size-3.5" /> {messages["Status:"]} {messages.Final} / {messages.Verified}
+                  </span>
+                </>
+              )}
             </div>
             <span className="inline-flex w-fit items-center px-2.5 py-0.5 rounded-[6px] bg-white/10 border border-white/20 text-[11px] font-mono text-sky-100 mt-0.5">
               {messages["Record ID:"]} {studyId}
@@ -560,7 +614,17 @@ export function DICOMViewerModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => notifyAction(messages["Doctor's clinical observation signed & saved to study record."])}
+                  onClick={() => {
+                    if (!isDemo) {
+                      notifyAction(
+                        language === "ar"
+                          ? "تعديل أو توقيع الملاحظات السريرية للأشعة غير مدعوم على الخادم في الوضع المباشر (للقراءة فقط)."
+                          : "Saving radiology clinical notes is read-only in Live Mode (no backend endpoint available).",
+                      );
+                      return;
+                    }
+                    notifyAction(messages["Doctor's clinical observation signed & saved to study record."]);
+                  }}
                   className="px-4 py-2 rounded-[8px] bg-[#078BDE] hover:bg-[#0070C5] text-white text-[12px] font-bold cursor-pointer shadow-xs"
                 >
                   {messages["Save Clinical Notes"]}

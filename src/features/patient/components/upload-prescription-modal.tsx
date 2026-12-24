@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Upload, CheckCircle2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { X, Upload, CheckCircle2, Info } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
+import { DemoService } from "@/lib/demo/demo-service";
+import { AiOcrService, AttachmentsService, PrescriptionService } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, interpolate } from "@/lib/i18n/formatters";
 
@@ -12,16 +15,128 @@ interface UploadPrescriptionModalProps {
   readonly onSaveSuccess?: () => void;
 }
 
+function buildDemoScannedPrescription(
+  extractedData: {
+    medications: Array<{ name: string; dosage: string; frequency: string }>;
+    diagnosisNotes: string;
+  },
+  addedDateLabel: string
+) {
+  const now = new Date();
+  const rxCode = `RX-${now.toISOString().slice(2, 10).replace(/-/g, "")}-${String(
+    now.getTime()
+  ).slice(-2)}`;
+
+  return {
+    category: "prescriptions" as const,
+    title: extractedData.medications.map((m) => m.name).join(" + "),
+    subtitle: `${rxCode}  •  Added ${addedDateLabel}`,
+    date: addedDateLabel,
+    facility: "Patient Added",
+    doctor: "",
+    instructions: extractedData.diagnosisNotes,
+    statusBadge: { label: "PATIENT ADDED", variant: "normal" as const },
+    description: extractedData.medications
+      .map((m) => `${m.name} · 1 unit · ${m.dosage} · ${m.frequency}`)
+      .join("\n"),
+    findings: extractedData.diagnosisNotes,
+    prescriptionMeta: {
+      rxCode,
+      addedDate: addedDateLabel,
+      origin: "patient" as const,
+      status: "patient_added" as const,
+      instructions: extractedData.diagnosisNotes,
+      medications: extractedData.medications.map((m) => ({
+        name: m.name,
+        quantity: m.name.toLowerCase().includes("inhaler") ? "1 inhaler" : "30 tablets",
+        dosage: m.dosage,
+        frequency: m.frequency,
+        duration: "As directed",
+        instructions: extractedData.diagnosisNotes,
+      })),
+    },
+    pdfAvailable: true,
+    isBackendSupported: false as const,
+  };
+}
+
 export function UploadPrescriptionModal({
   isOpen,
   onClose,
   onSaveSuccess,
 }: UploadPrescriptionModalProps) {
-  const { isDemo } = useAuth();
-  const { language, dict } = useLanguage();
+  const router = useRouter();
+  const { isDemo, userId } = useAuth();
+  const { language, dict, dir } = useLanguage();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isExtracted, setIsExtracted] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
+  const [ocrResult, setOcrResult] = useState<Record<string, unknown> | null>(null);
+  const [ocrError, setOcrError] = useState<string | null>(null);
+  const [isSavingLive, setIsSavingLive] = useState(false);
+  const [liveSaveNotice, setLiveSaveNotice] = useState(false);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
+    if (!isOpen) {
+      setIsAnalyzing(false);
+      setIsExtracted(false);
+      setSelectedFile(null);
+      setSelectedFileName(null);
+      setOcrResult(null);
+      setOcrError(null);
+      setIsSavingLive(false);
+      setLiveSaveNotice(false);
+    }
+  }
+
+  const resetAndClose = () => {
+    setIsAnalyzing(false);
+    setIsExtracted(false);
+    setSelectedFile(null);
+    setSelectedFileName(null);
+    setOcrResult(null);
+    setOcrError(null);
+    setIsSavingLive(false);
+    setLiveSaveNotice(false);
+    onClose();
+  };
+
+  const liveOcrMeds: Array<{ name: string; dosage: string; frequency: string }> = (() => {
+    if (!ocrResult) return [];
+    const rawMeds = ocrResult.medications || ocrResult.items || ocrResult.lines;
+    if (Array.isArray(rawMeds)) {
+      return rawMeds
+        .map((m) => {
+          if (typeof m === "string") {
+            return { name: m, dosage: "As directed", frequency: "As prescribed" };
+          }
+          if (m && typeof m === "object") {
+            const obj = m as Record<string, unknown>;
+            return {
+              name: String(obj.name || obj.medication || obj.text || "Medication"),
+              dosage: String(obj.dosage || obj.dose || "As directed"),
+              frequency: String(obj.frequency || obj.instructions || "As prescribed"),
+            };
+          }
+          return null;
+        })
+        .filter((x): x is { name: string; dosage: string; frequency: string } => Boolean(x));
+    }
+    return [];
+  })();
+
+  const liveOcrText =
+    typeof ocrResult?.rawText === "string"
+      ? ocrResult.rawText
+      : typeof ocrResult?.text === "string"
+      ? ocrResult.text
+      : typeof ocrResult?.summary === "string"
+      ? ocrResult.summary
+      : "";
+
   const extractedData = isDemo
     ? {
         doctor: "Dr. Tarek Al-Husseini",
@@ -38,37 +153,123 @@ export function UploadPrescriptionModal({
         diagnosisNotes: "Controlled mild hypertension with seasonal allergen-induced asthma.",
       }
     : {
-        doctor: dict.patient.messages["Pending OCR verification"],
-        clinic: dict.patient.messages["Uploaded Patient Document"],
+        doctor:
+          typeof ocrResult?.doctorName === "string" && ocrResult.doctorName.trim()
+            ? ocrResult.doctorName.trim()
+            : dict.patient.messages["Pending OCR verification"],
+        clinic:
+          typeof ocrResult?.clinicName === "string" && ocrResult.clinicName.trim()
+            ? ocrResult.clinicName.trim()
+            : dict.patient.messages["Uploaded Patient Document"],
         date: formatDate(new Date(), language, {
           day: "2-digit",
           month: "short",
           year: "numeric",
         }),
-        medications: [],
-        diagnosisNotes: selectedFileName
-          ? `Attached file (${selectedFileName}) staged. Automated OCR endpoint is not connected to backend v1.`
+        medications: liveOcrMeds,
+        diagnosisNotes: ocrError
+          ? ocrError
+          : liveOcrText
+          ? liveOcrText
+          : selectedFileName
+          ? `Scanned file: ${selectedFileName}. Review extracted details before saving.`
           : dict.patient.messages["No document selected."],
       };
 
   if (!isOpen) return null;
 
-  const handleSimulateUpload = () => {
+  const handleSimulateUpload = async (file?: File) => {
+    setLiveSaveNotice(false);
+    setOcrError(null);
     setIsAnalyzing(true);
-    setTimeout(() => {
+    if (isDemo) {
+      setTimeout(() => {
+        setIsAnalyzing(false);
+        setIsExtracted(true);
+      }, 1200);
+      return;
+    }
+    if (!file) {
       setIsAnalyzing(false);
-      setIsExtracted(true);
-    }, 1200);
+      return;
+    }
+    const res = await AiOcrService.scanPrescription(file);
+    setIsAnalyzing(false);
+    if (res.success && res.data) {
+      setOcrResult(res.data);
+    } else {
+      setOcrResult(null);
+      setOcrError(res.error || "Unable to extract prescription details from this image.");
+    }
+    setIsExtracted(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!isDemo) {
+      if (!userId) {
+        setOcrError("Sign in to save scanned prescriptions to your medical record.");
+        setLiveSaveNotice(true);
+        return;
+      }
+      setIsSavingLive(true);
+      const medSummary =
+        extractedData.medications.length > 0
+          ? extractedData.medications.map((m) => `${m.name} (${m.dosage})`).join(", ")
+          : selectedFileName || "Scanned Prescription";
+      const createRes = await PrescriptionService.createPrescription({
+        patientId: userId,
+        name: medSummary.slice(0, 120),
+        description: extractedData.medications
+          .map((m) => `${m.name} · ${m.dosage} · ${m.frequency}`)
+          .join("\n"),
+        note: extractedData.diagnosisNotes,
+        statusId: 1,
+        date: new Date().toISOString(),
+      });
+      if (!createRes.success) {
+        setIsSavingLive(false);
+        setOcrError(createRes.error || "Failed to save prescription.");
+        setLiveSaveNotice(true);
+        return;
+      }
+      if (selectedFile && typeof createRes.data?.id === "number") {
+        await AttachmentsService.upload("Prescription", createRes.data.id, selectedFile);
+      }
+      setIsSavingLive(false);
+      onSaveSuccess?.();
+      resetAndClose();
+      return;
+    }
+
+    const addedDateLabel = formatDate(new Date(), "en", {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
+    });
+
+    DemoService.addMedicalRecord(
+      buildDemoScannedPrescription(extractedData, addedDateLabel)
+    );
+
     onSaveSuccess?.();
-    onClose();
+    resetAndClose();
+  };
+
+  const handleNavigateManualEntry = () => {
+    resetAndClose();
+    router.push("/patient/records?tab=prescriptions");
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="w-full sm:max-w-xl bg-white dark:bg-[#3f4042] rounded-t-[28px] sm:rounded-[24px] max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col gap-6 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+    <div
+      dir={dir}
+      className="fixed inset-0 z-[120] bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      onClick={resetAndClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-xl bg-white dark:bg-[#3f4042] rounded-t-[28px] sm:rounded-[24px] max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl border border-slate-100 dark:border-[#292b2f] flex flex-col gap-6 text-start animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
+      >
         {/* Mobile Drag Indicator */}
         <div className="sm:hidden w-12 h-1.5 bg-slate-300 dark:bg-[#4b5563] rounded-full mx-auto -mt-2 mb-2 shrink-0" />
 
@@ -89,7 +290,7 @@ export function UploadPrescriptionModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={resetAndClose}
             className="text-slate-400 dark:text-[#8b8b8b] hover:text-slate-600 dark:hover:text-[#fbfeff] p-1 rounded-lg transition-colors cursor-pointer"
             aria-label={dict.common.actions.close}
           >
@@ -109,8 +310,9 @@ export function UploadPrescriptionModal({
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
+                setSelectedFile(file);
                 setSelectedFileName(file.name);
-                handleSimulateUpload();
+                void handleSimulateUpload(file);
               }}
             />
             <div className="size-14 rounded-full bg-white dark:bg-[#3f4042] shadow-sm border border-slate-200 dark:border-[#292b2f] flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
@@ -147,7 +349,7 @@ export function UploadPrescriptionModal({
 
         {/* OCR Extracted Results Preview */}
         {isExtracted && (
-          <div className="flex flex-col gap-4 text-left">
+          <div className="flex flex-col gap-4 text-start">
             <div className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-emerald-800 dark:text-emerald-300 text-xs font-medium">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>
@@ -194,31 +396,65 @@ export function UploadPrescriptionModal({
                 </p>
               )}
             </div>
+
+            {!isDemo && liveSaveNotice && (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 p-3.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 rounded-xl text-amber-900 dark:text-amber-200 text-xs leading-relaxed"
+              >
+                <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="flex flex-col gap-2">
+                  <p className="font-semibold">
+                    {language === "ar"
+                      ? "استخراج OCR الآلي غير متصل بنقطة نهاية خلفية في هذا الإصدار."
+                      : "Automated OCR prescription extraction has no connected backend endpoint in API v1."}
+                  </p>
+                  <p>
+                    {language === "ar"
+                      ? "لا يتم حفظ ملفات ممسوحة ضوئيًا بدون خادم. يمكنك إضافة تفاصيل الوصفة يدويًا في صفحة السجلات الطبية."
+                      : "Please add the prescription details manually in Medical Records → Prescriptions so they are saved to your live account."}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-[#292b2f]">
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-[#292b2f]">
           <button
             type="button"
-            onClick={onClose}
+            onClick={resetAndClose}
             className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] text-slate-700 dark:text-[#bacfd7] font-semibold text-sm hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors cursor-pointer"
           >
             {dict.patient.messages.Cancel}
           </button>
           {isExtracted ? (
-            <button
-              type="button"
-              onClick={handleSave}
-              className="px-6 py-2.5 rounded-xl bg-[#078BDE] hover:bg-[#0072C6] text-white font-semibold text-sm shadow-[0px_4px_10px_rgba(7,139,222,0.3)] transition-all cursor-pointer"
-            >
-              {dict.patient.messages["Save to Medical Records"]}
-            </button>
+            !isDemo && liveSaveNotice ? (
+              <button
+                type="button"
+                onClick={handleNavigateManualEntry}
+                className="px-6 py-2.5 rounded-xl bg-[#078BDE] hover:bg-[#0072C6] text-white font-semibold text-sm shadow-[0px_4px_10px_rgba(7,139,222,0.3)] transition-all cursor-pointer"
+              >
+                {language === "ar"
+                  ? "إضافة يدوية في الوصفات الطبية"
+                  : "Add Manually in Prescriptions"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={isSavingLive}
+                onClick={handleSave}
+                className="px-6 py-2.5 rounded-xl bg-[#078BDE] hover:bg-[#0072C6] text-white font-semibold text-sm shadow-[0px_4px_10px_rgba(7,139,222,0.3)] transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {dict.patient.messages["Save to Medical Records"]}
+              </button>
+            )
           ) : isDemo ? (
             <button
               type="button"
               disabled={isAnalyzing}
-              onClick={handleSimulateUpload}
+              onClick={() => void handleSimulateUpload()}
               className="px-6 py-2.5 rounded-xl bg-[#078BDE] hover:bg-[#0072C6] text-white font-semibold text-sm shadow-[0px_4px_10px_rgba(7,139,222,0.3)] transition-all disabled:opacity-50 cursor-pointer"
             >
               {dict.patient.messages["Select Sample Scan"]}

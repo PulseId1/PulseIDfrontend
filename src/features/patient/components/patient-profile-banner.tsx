@@ -11,6 +11,10 @@ export interface PatientProfileBannerProps {
   readonly profile?: UIPatientProfile | null;
   readonly isDemoPreview?: boolean;
   readonly syncText?: string;
+  readonly lastSyncedAt?: Date | string | null;
+  readonly onSync?: () => Promise<void> | void;
+  readonly isSyncing?: boolean;
+  readonly syncError?: string | null;
   readonly className?: string;
 }
 
@@ -22,22 +26,26 @@ export function PatientProfileBanner({
   showVerifiedBadge = false,
   profile,
   isDemoPreview = false,
-  syncText = "Today, 10:45 AM",
+  syncText,
+  lastSyncedAt,
+  onSync,
+  isSyncing,
+  syncError,
   className,
 }: PatientProfileBannerProps) {
-  const { language, dict } = useLanguage();
+  const { language } = useLanguage();
   const patient = mapProfileToPatientIdentity(profile, isDemoPreview, language);
-  const resolvedSyncText =
-    syncText === "Today, 10:45 AM"
-      ? dict.patient.messages["Today, 10:45 AM"]
-      : syncText;
 
   return (
     <PatientInfoCard
       patient={patient}
       variant={showVerifiedBadge ? "profile" : "general"}
       isDemoPreview={isDemoPreview}
-      syncText={resolvedSyncText}
+      syncText={syncText}
+      lastSyncedAt={lastSyncedAt}
+      onSync={onSync}
+      isSyncing={isSyncing}
+      syncError={syncError}
       className={className}
       nodeId={showVerifiedBadge ? "299:6584" : "299:1910"}
     />

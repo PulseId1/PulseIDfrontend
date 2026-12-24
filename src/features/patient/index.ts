@@ -26,6 +26,7 @@ export type {
 
 export {
   mapProfileToPatientIdentity,
+  isPatientHealthProfileIncomplete,
   calculateAgeText,
   getInitials,
   resolveBloodTypeLabel,

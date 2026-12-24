@@ -51,7 +51,7 @@ export function PersonalInfoCard({ profile }: PersonalInfoCardProps) {
           </div>
 
           <Link
-            href="/patient/profile/edit"
+            href="/patient/profile/edit#personal-info"
             className="bg-white dark:bg-[#2b2b2b] border border-[#d0deff] dark:border-[#292b2f] rounded-[8px] px-[16px] py-[9px] flex items-center gap-[8px] text-[13px] font-bold text-[#01091e] dark:text-[#fbfeff] hover:bg-slate-50 dark:hover:bg-[#4a4b4e] transition-colors shrink-0"
             data-node-id="299:6607"
           >

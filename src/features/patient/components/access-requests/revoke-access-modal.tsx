@@ -26,27 +26,57 @@ export function RevokeAccessModal({
   onClose,
   onConfirm,
 }: RevokeAccessModalProps) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const { language, dict } = useLanguage();
   const messages = dict.patient.messages;
 
   if (!isOpen || !request) return null;
 
+  const avatarSrc = request.avatarUrl || "/assets/doctor/dr-laila-mostafa.png";
+  const currentImgKey = `${request.id}:${avatarSrc}`;
+  const imgFailed = failedKey === currentImgKey;
+
   const initials =
     request.doctorName
-      ?.split(" ")
+      ?.replace(/^Dr\.\s*/i, "")
+      .split(/\s+/)
       .map((n) => n[0])
       .filter(Boolean)
-      .slice(-2)
-      .join("") || "DR";
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "DR";
 
   const doctorShortName = request.doctorName.startsWith("Dr. ")
     ? request.doctorName.split(" ").slice(0, 2).join(" ")
     : request.doctorName;
 
+  const translateCategory = (category: string) => {
+    switch (category) {
+      case "Medical History":
+        return messages["Medical History"];
+      case "Lab Tests":
+        return messages["Lab Tests"];
+      case "Prescriptions":
+        return messages.Prescriptions;
+      case "Allergies":
+        return messages.Allergies;
+      case "Diagnoses & Conditions":
+        return messages["Diagnoses & Conditions"];
+      case "Medical Records":
+        return messages["Medical Records"];
+      default:
+        return category;
+    }
+  };
+
+  const approvedLabel =
+    request.approvedDate || request.requestedDate
+      ? formatDate(request.approvedDate || request.requestedDate, language)
+      : messages.Active;
+
   return (
     <div
-      className="fixed inset-0 z-[200] bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 overflow-y-auto custom-scrollbar pt-6 sm:pt-10 pb-8 sm:pb-12"
+      className="fixed inset-0 z-[120] bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 overflow-y-auto custom-scrollbar pt-16 sm:pt-20 pb-8 sm:pb-12"
       style={{ fontFamily: "var(--font-inter, Inter), sans-serif" }}
     >
       <div
@@ -86,15 +116,14 @@ export function RevokeAccessModal({
             <div className="rounded-[100px] size-[52px] relative overflow-hidden bg-[#EFF6FF] dark:bg-[#3f4042] border border-[#D8DFEB] dark:border-[#292b2f] shrink-0 flex items-center justify-center" data-node-id="583:5470" data-name="Profile photo">
               {!imgFailed ? (
                 <Image
-                  src={request.avatarUrl || "/assets/doctor/dr-laila-mostafa.png"}
+                  src={avatarSrc}
                   alt={request.doctorName}
                   fill
                   unoptimized
                   className="object-cover"
-                  onError={() => setImgFailed(true)}
+                  onError={() => setFailedKey(currentImgKey)}
                 />
-              ) : null}
-              {imgFailed && (
+              ) : (
                 <span className="text-sm font-bold text-[#078BDE] dark:text-[#34d8e1] select-none">
                   {initials}
                 </span>
@@ -131,7 +160,7 @@ export function RevokeAccessModal({
             </div>
           </div>
           <p className="font-sans font-normal text-[12px] leading-[1.5] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5484">
-            {request.requestId} · {messages.Approved} {request.requestedDate ? formatDate(request.requestedDate, language) : messages.Active} · {messages.Patient}: {patientName === "Authenticated Patient" ? messages["Authenticated Patient"] : patientName}
+            {request.requestId} · {messages.Approved} {approvedLabel} · {messages.Patient}: {patientName === "Authenticated Patient" ? messages["Authenticated Patient"] : patientName}
           </p>
         </div>
 
@@ -144,21 +173,17 @@ export function RevokeAccessModal({
             {interpolate(messages["Access will end for all {count} currently shared categories:"], { count: request.permissions.length })}
           </p>
           <div className="flex flex-wrap items-center gap-[6px] w-full" data-node-id="583:5488">
-            <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5489">
-              {messages["Medical History"]}
-            </span>
-            <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5491">
-              {messages["Lab Tests"]}
-            </span>
-            <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5493">
-              {messages.Prescriptions}
-            </span>
-            <span className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]" data-node-id="583:5495">
-              {messages.Diagnoses}
-            </span>
+            {request.permissions.map((perm) => (
+              <span
+                key={perm.category}
+                className="bg-[#F0F2F6] dark:bg-[#2b2b2b] px-[8px] py-[3px] rounded-[4px] text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3]"
+              >
+                {translateCategory(perm.category)}
+              </span>
+            ))}
           </div>
           <p className="font-sans font-normal text-[12px] text-[#667085] dark:text-[#8b8b8b] w-full" data-node-id="583:5497">
-            {messages["Reason:"]} {request.reasonForAccess || "Monitor glucose levels and review your current treatment plan."}
+            {messages["Reason:"]} {request.reasonForAccess || messages["Clinical Record"]}
           </p>
         </div>
 
