@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
 import { PharmacistService } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -10,7 +9,6 @@ export function AccountSettingsCard() {
   const { dict, dir } = useLanguage();
   const t = dict.pharmacist.profile;
   const common = dict.common;
-  const router = useRouter();
   const { isDemo, userId, logout } = useAuth();
   const [showConfirm, setShowConfirm] = useState(false);
   const [deletionNotice, setDeletionNotice] = useState<string | null>(null);
@@ -133,8 +131,7 @@ export function AccountSettingsCard() {
                   setIsDeleting(true);
                   try {
                     await PharmacistService.deletePharmacist(userId);
-                    logout();
-                    router.replace("/auth/login?role=pharmacist&deleted=true");
+                    logout("/auth/login?role=pharmacist&deleted=true");
                   } catch {
                     setShowConfirm(false);
                     setDeletionNotice(t.deleteFailure);

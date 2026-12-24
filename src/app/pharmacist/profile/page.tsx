@@ -6,6 +6,7 @@ import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assis
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
 import { PharmacistService } from "@/lib/api";
+import type { UserAddUpdateDoctorDTO } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
   ProfileHeading,
@@ -22,12 +23,14 @@ export default function PharmacistProfilePage() {
   const { isDemo, userId, userName } = useAuth();
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [liveRawProfile, setLiveRawProfile] = useState<UserAddUpdateDoctorDTO | null>(null);
   const [liveProfile, setLiveProfile] = useState<{
     fullName?: string;
     phone?: string;
     email?: string;
     address?: string;
     license?: string;
+    pharmacyName?: string;
     pulseId?: string;
   } | null>(null);
 
@@ -36,6 +39,7 @@ export default function PharmacistProfilePage() {
   if (prevResetKey !== resetKey) {
     setPrevResetKey(resetKey);
     setProfileError(null);
+    setLiveRawProfile(null);
     setLiveProfile(null);
   }
 
@@ -46,12 +50,14 @@ export default function PharmacistProfilePage() {
       .then((phm) => {
         if (!active || !phm) return;
         setProfileError(null);
+        setLiveRawProfile(phm);
         setLiveProfile({
           fullName: phm.nameEn || phm.nameAr || userName || t.signedInPharmacist,
           phone: phm.phone || undefined,
           email: phm.email || undefined,
           address: phm.address || undefined,
-          license: phm.medicalLicenseName || undefined,
+          license: phm.license || phm.medicalLicenseName || undefined,
+          pharmacyName: phm.pharmacyName || phm.clinic_Hospital || undefined,
           pulseId: phm.id ? String(phm.id) : userId,
         });
       })
@@ -114,15 +120,24 @@ export default function PharmacistProfilePage() {
           }}
           onSaveLive={async (updated) => {
             if (!userId) return;
-            await PharmacistService.updatePharmacist({
+            const cleanAddr =
+              updated.address && updated.address !== "Not provided"
+                ? updated.address
+                : liveRawProfile?.address ?? undefined;
+            const res = await PharmacistService.updatePharmacist({
+              ...liveRawProfile,
               id: userId,
-              nameAr: updated.fullName || resolvedName,
-              nameEn: updated.fullName || resolvedName,
-              address: updated.address,
-              phone: updated.phone,
-              email: updated.email,
+              nameAr: liveRawProfile?.nameAr || updated.fullName || resolvedName,
+              nameEn: updated.fullName || liveRawProfile?.nameEn || resolvedName,
+              address: cleanAddr,
+              phone: updated.phone || liveRawProfile?.phone || undefined,
+              email: updated.email || liveRawProfile?.email || undefined,
               typeId: 3,
             });
+            if (!res.success) {
+              throw new Error(res.error || "Failed to update pharmacist profile.");
+            }
+            if (res.data) setLiveRawProfile(res.data);
           }}
         />
 
@@ -149,7 +164,7 @@ export default function PharmacistProfilePage() {
         isOpen={aiAssistantOpen}
         onClose={() => setAiAssistantOpen(false)}
         patientName={isDemo ? "Ahmed Hassan" : dict.pharmacist.dispense.selectedPatient}
-        patientId={isDemo ? "PT-10482" : dict.pharmacist.dispense.livePatientId}
+        patientId={isDemo ? "PT-10482" : undefined}
       />
 
       <Footer />

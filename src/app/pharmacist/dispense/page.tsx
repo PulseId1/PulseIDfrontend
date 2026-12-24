@@ -7,7 +7,7 @@ import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
-import { PrescriptionService } from "@/lib/api";
+import { PharmacyService } from "@/lib/api";
 import { Check, X, ShieldCheck, Printer, ArrowRight, ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate } from "@/lib/i18n/formatters";
@@ -44,15 +44,17 @@ function DispensingContent() {
   const common = dict.common;
   const { isDemo, userId, userName } = useAuth();
   const stepParam = searchParams.get("step");
+  const rxParam = searchParams.get("rx") || searchParams.get("id") || "";
+  const patientParam = searchParams.get("patient") || "";
   
   // Steps:
   // 0: Select Prescription & AI Safety Review (Figma 609:11294)
   // 1: Medication Review & Exclusions (Figma 609:11520)
   // 2: Dispensing Confirmation (Figma 609:11720)
-  const initialStep = stepParam === "2" ? 2 : stepParam === "0" || stepParam === "select" ? 0 : 1;
+  const initialStep = stepParam === "2" ? 2 : stepParam === "1" ? 1 : isDemo && !stepParam ? 1 : 0;
   const [currentStep, setCurrentStep] = useState<number>(initialStep);
 
-  const [selectedRxId, setSelectedRxId] = useState<string>(() => (isDemo ? "RX-2026-9042" : ""));
+  const [selectedRxId, setSelectedRxId] = useState<string>(() => rxParam || (isDemo ? "RX-2026-9042" : ""));
   const [alertsAcknowledged, setAlertsAcknowledged] = useState<boolean>(false);
   const [aiAssistantOpen, setAiAssistantOpen] = useState<boolean>(false);
   const [confirmedModalOpen, setConfirmedModalOpen] = useState<boolean>(false);
@@ -62,33 +64,43 @@ function DispensingContent() {
   useEffect(() => {
     if (isDemo) return;
     let active = true;
-    PrescriptionService.getAllPrescriptions()
+    PharmacyService.getIncomingPrescriptions({
+      patientId: patientParam || undefined,
+      pageNumber: 1,
+      pageSize: 50,
+    })
       .then((res) => {
         if (!active) return;
         const rows = res.result || [];
         setLiveRxOptions(
           rows.map((r, idx) => ({
             id: String(r.id ?? `RX-${idx + 1}`),
-            rxNumber: `RX-${r.id ?? idx + 1}`,
-            doctor: r.doctorId ? `Doctor ${r.doctorId}` : dict.pharmacist.prescriptions.prescribedDoctor,
+            rxNumber: r.receiptNumber || `RX-${r.id ?? idx + 1}`,
+            doctor:
+              (language === "ar"
+                ? r.doctorNameAr || r.doctorNameEn
+                : r.doctorNameEn || r.doctorNameAr) ||
+              (r.doctorId ? `Doctor ${r.doctorId}` : dict.pharmacist.prescriptions.prescribedDoctor),
             specialty: t.unknownPrescriber,
-            clinic: "PulseID Clinic",
+            clinic: r.pharmacyName || "PulseID Clinic",
             date: r.date ? String(r.date).slice(0, 10) : t.recent,
             medCount: 1,
-            status: r.results ? "Partially Dispensed" : "Pending Dispensing",
-            statusVariant: r.results ? "emerald" : "sky",
+            status: r.statusId === 4 ? "Partially Dispensed" : "Pending Dispensing",
+            statusVariant: r.statusId === 4 ? "emerald" : "sky",
             medicationsText: r.name || t.prescriptionLabel,
           }))
         );
       })
       .catch(() => {
-        // Ignored if backend returns empty/unavailable; UI indicates backend limitation honestly
+        // Surface empty state honestly if unavailable
       });
     return () => {
       active = false;
     };
   }, [
     isDemo,
+    patientParam,
+    language,
     dict.pharmacist.prescriptions.prescribedDoctor,
     t.prescriptionLabel,
     t.recent,
@@ -1403,7 +1415,7 @@ function DispensingContent() {
                   className="font-normal text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full"
                   data-node-id="609:11724"
                 >
-                  {t.step2Description} Dr. Mohamed Ahmed
+                  {t.step2Description} {isDemo ? "Dr. Mohamed Ahmed" : selectedPrescription.doctor}
                 </p>
               </div>
 

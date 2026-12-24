@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Send, Sparkles, ShieldCheck, ChevronDown, ChevronUp, Bot } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
+import { AiOcrService } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 interface AiMedicalAssistantDrawerProps {
@@ -94,13 +95,24 @@ export function AiMedicalAssistantDrawer({
     setQuery("");
 
     if (!isDemo) {
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          text: t.liveSafetyUnavailable.replace("{patient}", resolvedPatientName),
-        },
-      ]);
+      void AiOcrService.chat({
+        message: text,
+        patientId:
+          resolvedPatientId && resolvedPatientId !== t.livePatientId
+            ? resolvedPatientId
+            : undefined,
+      }).then((res) => {
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            text:
+              res.success && res.data?.reply
+                ? res.data.reply
+                : res.error || t.liveSafetyUnavailable.replace("{patient}", resolvedPatientName),
+          },
+        ]);
+      });
       return;
     }
 

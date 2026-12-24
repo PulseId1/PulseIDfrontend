@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
-import { PrescriptionService } from "@/lib/api";
+import { PharmacyService } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate } from "@/lib/i18n/formatters";
@@ -44,6 +44,8 @@ interface IncomingPrescription {
 
 export default function PharmacistIncomingPrescriptionsPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const patientFilterParam = searchParams.get("patient") || "";
   const { dict, dir, language } = useLanguage();
   const t = dict.pharmacist.prescriptions;
   const common = dict.common;
@@ -54,6 +56,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
     "all" | "pending" | "partial" | "completed" | "expired"
   >("all");
   const [selectedDateFilter, setSelectedDateFilter] = useState("all");
+  const [filterReferenceMs, setFilterReferenceMs] = useState<number>(() => Date.now());
   const [showDateDropdown, setShowDateDropdown] = useState(false);
   const [expandedRxId, setExpandedRxId] = useState<string | null>(() => (isDemo ? "RX-2026-9042" : null));
   const [liveError, setLiveError] = useState<string | null>(null);
@@ -223,39 +226,83 @@ export default function PharmacistIncomingPrescriptionsPage() {
     let active = true;
     async function fetchLiveRx() {
       try {
-        const res = await PrescriptionService.getAllPrescriptions();
+        const res = await PharmacyService.getIncomingPrescriptions({
+          patientId: patientFilterParam || undefined,
+          pageNumber: 1,
+          pageSize: 50,
+        });
         if (!active) return;
-        if (res.result && res.result.length > 0) {
-          const mapped: IncomingPrescription[] = res.result.map((item, idx) => ({
-            id: `RX-LIVE-${item.id || idx + 1}`,
-            rxNumber: `RX-${item.id || idx + 1}`,
-            patientName: item.patientId ? `Patient #${item.patientId}` : "Assigned Patient",
-            patientId: item.patientId || "—",
-            patientAvatar: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
-            doctorName: item.doctorId ? `Doctor #${item.doctorId}` : "Prescribing Doctor",
-            doctorSpecialty: t.prescribedDoctor,
-            status: "pending",
-            statusBadge: "●  Pending",
-            statusColor: "text-[#07377f] dark:text-[#7cc1f3]",
-            statusSubtext: "Waiting for dispensing",
-            issueDate: item.date ? String(item.date) : "Recent",
-            expirationDate: "30 days",
-            medCount: "1 medication",
-            previewText: item.name || "Prescription item",
-            canDispense: true,
-            medications: [
-              {
-                name: item.name || "Medicine",
-                dose: item.description || "As directed",
-                frequency: "As prescribed",
-                duration: "Standard course",
-                quantity: "1 unit",
-                instructions: item.note || "Take as directed",
-                dispensedStatus: "Pending",
-              },
-            ],
-          }));
+        const rows = res.result || [];
+        if (rows.length > 0) {
+          const mapped: IncomingPrescription[] = rows.map((item, idx) => {
+            const st: IncomingPrescription["status"] =
+              item.statusId === 2
+                ? "completed"
+                : item.statusId === 4
+                ? "partial"
+                : item.statusId === 3
+                ? "expired"
+                : "pending";
+            const statusColor =
+              st === "completed"
+                ? "text-[#056e4f] dark:text-emerald-300"
+                : st === "partial"
+                ? "text-[#045385] dark:text-[#7cc1f3]"
+                : st === "expired"
+                ? "text-[#b81f29] dark:text-rose-300"
+                : "text-[#07377f] dark:text-[#7cc1f3]";
+            const pName =
+              (language === "ar"
+                ? item.patientNameAr || item.patientNameEn
+                : item.patientNameEn || item.patientNameAr) ||
+              (item.patientId ? `Patient #${item.patientId}` : "Assigned Patient");
+            const dName =
+              (language === "ar"
+                ? item.doctorNameAr || item.doctorNameEn
+                : item.doctorNameEn || item.doctorNameAr) ||
+              (item.doctorId ? `Doctor #${item.doctorId}` : "Prescribing Doctor");
+            return {
+              id: String(item.id || idx + 1),
+              rxNumber: item.receiptNumber || `RX-${item.id || idx + 1}`,
+              patientName: pName,
+              patientId: item.patientId || "—",
+              patientAvatar: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
+              doctorName: dName,
+              doctorSpecialty: t.prescribedDoctor,
+              status: st,
+              statusBadge: `●  ${st}`,
+              statusColor,
+              statusSubtext:
+                st === "completed"
+                  ? "All prescribed medications dispensed"
+                  : st === "partial"
+                  ? "Partially dispensed"
+                  : st === "expired"
+                  ? "Cancelled / expired"
+                  : "Waiting for dispensing",
+              issueDate: item.date ? String(item.date) : "Recent",
+              expirationDate: item.dispensedDate ? String(item.dispensedDate) : "—",
+              medCount: "1 medication",
+              previewText: item.name || "Prescription item",
+              canDispense: st === "pending" || st === "partial",
+              medications: [
+                {
+                  name: item.name || "Medicine",
+                  dose: item.description || "As directed",
+                  frequency: "As prescribed",
+                  duration: "Standard course",
+                  quantity: "1 unit",
+                  instructions: item.note || item.dispensingNotes || "Take as directed",
+                  dispensedStatus: st === "completed" ? "Dispensed" : "Pending",
+                },
+              ],
+            };
+          });
           setLivePrescriptions(mapped);
+          setLiveError(null);
+        } else {
+          setLivePrescriptions([]);
+          setLiveError(null);
         }
       } catch (err) {
         if (active) {
@@ -266,11 +313,11 @@ export default function PharmacistIncomingPrescriptionsPage() {
         }
       }
     }
-    fetchLiveRx();
+    void fetchLiveRx();
     return () => {
       active = false;
     };
-  }, [isDemo, userId, t.prescribedDoctor]);
+  }, [isDemo, userId, patientFilterParam, language, t.prescribedDoctor]);
 
   const activePool = isDemo
     ? livePrescriptions.length > 0
@@ -294,8 +341,15 @@ export default function PharmacistIncomingPrescriptionsPage() {
       }
     }
     // Date filter
-    if (selectedDateFilter === "7days" && rx.id !== "RX-2026-9042") {
-      return false;
+    if (selectedDateFilter === "7days" || selectedDateFilter === "30days") {
+      const issueDate = new Date(rx.issueDate);
+      const cutoff =
+        selectedDateFilter === "7days"
+          ? filterReferenceMs - 7 * 86400000
+          : filterReferenceMs - 30 * 86400000;
+      if (Number.isNaN(issueDate.getTime()) || issueDate.getTime() < cutoff) {
+        return false;
+      }
     }
     if (selectedDateFilter === "beforeOct14") {
       const issueDate = new Date(rx.issueDate);
@@ -560,6 +614,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        setFilterReferenceMs(Date.now());
                         setSelectedDateFilter("7days");
                         setShowDateDropdown(false);
                       }}
@@ -570,6 +625,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        setFilterReferenceMs(Date.now());
                         setSelectedDateFilter("30days");
                         setShowDateDropdown(false);
                       }}
@@ -629,7 +685,10 @@ export default function PharmacistIncomingPrescriptionsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedDateFilter("7days")}
+                onClick={() => {
+                  setFilterReferenceMs(Date.now());
+                  setSelectedDateFilter("7days");
+                }}
                 className={`border border-[#dde7ff] dark:border-[#292b2f] h-[40px] px-4 rounded-[8px] font-semibold text-sm transition-colors cursor-pointer ${
                   selectedDateFilter === "7days"
                     ? "bg-[#07377f] dark:bg-[#078bde] text-white border-[#07377f] dark:border-[#078bde]"
@@ -641,7 +700,10 @@ export default function PharmacistIncomingPrescriptionsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedDateFilter("30days")}
+                onClick={() => {
+                  setFilterReferenceMs(Date.now());
+                  setSelectedDateFilter("30days");
+                }}
                 className={`border border-[#dde7ff] dark:border-[#292b2f] h-[40px] px-4 rounded-[8px] font-semibold text-sm transition-colors cursor-pointer ${
                   selectedDateFilter === "30days"
                     ? "bg-[#07377f] dark:bg-[#078bde] text-white border-[#07377f] dark:border-[#078bde]"

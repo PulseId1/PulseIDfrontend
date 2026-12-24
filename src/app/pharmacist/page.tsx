@@ -15,7 +15,8 @@ import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assis
 import { Footer, HeroBackgroundSlider, DEFAULT_PHARMACIST_HERO_SLIDES } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
-import { PrescriptionService, OTCService } from "@/lib/api";
+import { PharmacyService } from "@/lib/api";
+import type { PharmacyDashboardDTO } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 export default function PharmacistHomePage() {
@@ -24,7 +25,7 @@ export default function PharmacistHomePage() {
   const t = dict.pharmacist.dashboard;
   const { userId, userName, isDemo } = useAuth();
   const [liveRxItems, setLiveRxItems] = useState<LivePendingRxSummary[]>([]);
-  const [todayOpsCount, setTodayOpsCount] = useState<number>(0);
+  const [liveDashboard, setLiveDashboard] = useState<PharmacyDashboardDTO | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
 
   const resetKey = `${isDemo}:${userId ?? ""}`;
@@ -32,41 +33,48 @@ export default function PharmacistHomePage() {
   if (prevResetKey !== resetKey) {
     setPrevResetKey(resetKey);
     setLiveRxItems([]);
-    setTodayOpsCount(0);
+    setLiveDashboard(null);
     setLiveError(null);
   }
 
   useEffect(() => {
     if (isDemo) return;
     let active = true;
-    Promise.allSettled([PrescriptionService.getAllPrescriptions(), OTCService.getAll()]).then(
-      ([rxRes, otcRes]) => {
-        if (!active) return;
-        if (rxRes.status === "rejected" && otcRes.status === "rejected") {
-          setLiveError(t.liveDataError);
-          return;
-        }
-        const rxs = rxRes.status === "fulfilled" ? rxRes.value.result || [] : [];
-        const otcs =
-          otcRes.status === "fulfilled" && "result" in otcRes.value
-            ? otcRes.value.result || []
-            : [];
-        setTodayOpsCount(rxs.length + otcs.length);
-        setLiveRxItems(
-          rxs.slice(0, 8).map((r, idx) => ({
-            id: String(r.id ?? `RX-${idx + 1}`),
-            patientName: r.patientId
-              ? dict.pharmacist.patient.patientNameWithId.replace("{id}", String(r.patientId))
-              : dict.common.nav.fallbackUser.patient,
-            status: r.results ? "Completed" : "Pending",
-            photo: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
-            permission: "Rx",
-            medication: r.name || dict.pharmacist.dispense.prescriptionLabel,
-            date: r.date ? String(r.date).slice(0, 10) : dict.pharmacist.dispense.recent,
-          }))
-        );
+    Promise.allSettled([
+      PharmacyService.getDashboard(),
+      PharmacyService.getIncomingPrescriptions({ pageNumber: 1, pageSize: 8 }),
+    ]).then(([dashRes, rxRes]) => {
+      if (!active) return;
+      if (dashRes.status === "rejected" && rxRes.status === "rejected") {
+        setLiveError(t.liveDataError);
+        return;
       }
-    );
+      if (dashRes.status === "fulfilled" && dashRes.value) {
+        setLiveDashboard(dashRes.value);
+      }
+      const rxs = rxRes.status === "fulfilled" ? rxRes.value.result || [] : [];
+      setLiveRxItems(
+        rxs.map((r, idx) => ({
+          id: String(r.id ?? `RX-${idx + 1}`),
+          patientName:
+            r.patientNameEn ||
+            r.patientNameAr ||
+            (r.patientId
+              ? dict.pharmacist.patient.patientNameWithId.replace("{id}", String(r.patientId))
+              : dict.common.nav.fallbackUser.patient),
+          status:
+            r.statusId === 2
+              ? "Completed"
+              : r.statusId === 4
+              ? "Partially Dispensed"
+              : "Pending",
+          photo: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
+          permission: "Rx",
+          medication: r.name || dict.pharmacist.dispense.prescriptionLabel,
+          date: r.date ? String(r.date).slice(0, 10) : dict.pharmacist.dispense.recent,
+        }))
+      );
+    });
     return () => {
       active = false;
     };
@@ -288,9 +296,9 @@ export default function PharmacistHomePage() {
           )}
           {/* Section 1: HeroOverviewSection → 3 Overview Statistics Cards matching Node 609:11947 */}
           <HeroOverviewSection
-            todayOpsCount={isDemo ? 24 : todayOpsCount}
-            pendingCount={isDemo ? 8 : liveRxItems.filter((r) => r.status === "Pending").length}
-            patientsCount={isDemo ? 148 : new Set(liveRxItems.map((r) => r.patientName)).size}
+            todayOpsCount={isDemo ? 24 : liveDashboard?.dispensedToday ?? 0}
+            pendingCount={isDemo ? 8 : liveDashboard?.incomingPrescriptions ?? liveRxItems.filter((r) => r.status === "Pending").length}
+            patientsCount={isDemo ? 148 : liveDashboard?.totalPatients ?? new Set(liveRxItems.map((r) => r.patientName)).size}
           />
 
           {/* Section 2: QuickActionsSection → 3 Action Cards matching Node 609:11993 */}
@@ -308,8 +316,8 @@ export default function PharmacistHomePage() {
       <AiMedicalAssistantDrawer
         isOpen={aiAssistantOpen}
         onClose={() => setAiAssistantOpen(false)}
-        patientName={isDemo ? "Ahmed Hassan" : userName || dict.pharmacist.dispense.selectedPatient}
-        patientId={isDemo ? "PT-10482" : dict.pharmacist.dispense.livePatientId}
+        patientName={isDemo ? "Ahmed Hassan" : dict.pharmacist.dispense.selectedPatient}
+        patientId={isDemo ? "PT-10482" : undefined}
       />
 
       {/* Authentic PulseID Footer matching Figma Node 652:4887 */}

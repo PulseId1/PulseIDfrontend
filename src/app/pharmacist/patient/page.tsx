@@ -8,7 +8,8 @@ import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
-import { PatientService } from "@/lib/api";
+import { PharmacyService, PatientService } from "@/lib/api";
+import type { UserAddUpdateDTO } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 export default function PharmacistPatientMedicalOverviewPage() {
@@ -20,9 +21,13 @@ export default function PharmacistPatientMedicalOverviewPage() {
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
   const [changePatientModalOpen, setChangePatientModalOpen] = useState(false);
   const [patientSearch, setPatientSearch] = useState("");
+  const [liveSearchMatches, setLiveSearchMatches] = useState<UserAddUpdateDTO[]>([]);
+  const [isSearchingLive, setIsSearchingLive] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
+  const [hasLoadedSummary, setHasLoadedSummary] = useState(false);
 
   const patientIdQuery = searchParams.get("id") || (isDemo ? "PT-10482" : "");
+  const querySearchParam = searchParams.get("q") || "";
 
   const demoPatient = {
     id: patientIdQuery || "PT-10482",
@@ -84,45 +89,61 @@ export default function PharmacistPatientMedicalOverviewPage() {
   useEffect(() => {
     if (isDemo || !patientIdQuery) return;
     let active = true;
-    PatientService.getPatientProfile(patientIdQuery)
-      .then((p) => {
-        if (!active || !p) return;
+    const calcAge = (dob?: string | null): number => {
+      if (!dob) return 0;
+      const d = new Date(dob);
+      if (Number.isNaN(d.getTime())) return 0;
+      const now = new Date();
+      let age = now.getFullYear() - d.getFullYear();
+      const m = now.getMonth() - d.getMonth();
+      if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1;
+      return age > 0 && age < 130 ? age : 0;
+    };
+    PharmacyService.getPatientSummary(patientIdQuery)
+      .then((summary) => {
+        if (!active || !summary) return;
         setLiveError(null);
+        setHasLoadedSummary(true);
         setLivePatient((prev) => ({
           ...prev,
-          id: p.id ? String(p.id) : patientIdQuery,
-          name: p.nameEn || p.nameAr || `Patient ${patientIdQuery}`,
-          nationalId: p.nationalId ? `••••••${String(p.nationalId).slice(-4)}` : "Not provided",
-          gender: p.genderTypeId === 2 ? "Female" : p.genderTypeId === 1 ? "Male" : "Not recorded",
-          bloodType: p.bloodTypeId ? `Blood Type #${p.bloodTypeId}` : "Not recorded",
+          id: summary.patientId ? String(summary.patientId) : patientIdQuery,
+          name: summary.nameEn || summary.nameAr || `Patient ${patientIdQuery}`,
+          nationalId: "Restricted",
+          age: calcAge(summary.birthDate),
+          gender:
+            summary.genderTypeId === 2
+              ? "Female"
+              : summary.genderTypeId === 1
+              ? "Male"
+              : "Not recorded",
+          bloodType: summary.bloodTypeId ? `#${summary.bloodTypeId}` : "Not recorded",
           bloodNote: "Loaded from PulseID backend",
           allergies:
-            p.allergyMenu && p.allergyMenu.length > 0
-              ? p.allergyMenu.map((a) => a.name).filter(Boolean).join(", ")
+            summary.allergies && summary.allergies.length > 0
+              ? summary.allergies.map((a) => a.name).filter(Boolean).join(", ")
               : "None recorded",
+          allergyNote:
+            summary.allergies && summary.allergies.length > 0
+              ? "Verify allergies before dispensing"
+              : "No allergies recorded in patient chart",
           chronicDiseases:
-            p.chronicDiseases && p.chronicDiseases.length > 0
-              ? p.chronicDiseases.map((c) => c.name).filter(Boolean).join(" | ")
+            summary.chronicDiseases && summary.chronicDiseases.length > 0
+              ? summary.chronicDiseases.map((c) => c.name).filter(Boolean).join(" | ")
               : "None recorded",
           currentMedications:
-            p.currentMedications && p.currentMedications.length > 0
-              ? p.currentMedications.map((m) => ({
+            summary.currentMedications && summary.currentMedications.length > 0
+              ? summary.currentMedications.map((m) => ({
                   name: m.name || "Medication",
-                  freq: m.dosage || m.instructions || "As prescribed",
+                  freq: [m.dosage, m.frequency].filter(Boolean).join(" • ") || "As prescribed",
                 }))
               : [],
-          medicalHistory:
-            p.pastMedicalHistory && p.pastMedicalHistory.length > 0
-              ? p.pastMedicalHistory.map((h) => h.name).filter(Boolean).join(", ")
-              : "None recorded",
-          surgeries:
-            p.previousSurgicalProcedures && p.previousSurgicalProcedures.length > 0
-              ? p.previousSurgicalProcedures.map((s) => s.name).filter(Boolean).join(", ")
-              : "None recorded",
+          medicalHistory: "Summary view (prescriptions & safety info)",
+          surgeries: "Summary view (prescriptions & safety info)",
         }));
       })
       .catch((err) => {
         if (active) {
+          setHasLoadedSummary(false);
           setLiveError(
             err instanceof Error ? err.message : dict.common.errors.unexpectedError
           );
@@ -132,6 +153,23 @@ export default function PharmacistPatientMedicalOverviewPage() {
       active = false;
     };
   }, [isDemo, patientIdQuery, dict.common.errors.unexpectedError]);
+
+  useEffect(() => {
+    if (isDemo || patientIdQuery || !querySearchParam.trim()) return;
+    let active = true;
+    PatientService.searchPatients(querySearchParam.trim(), 1, 10)
+      .then((list) => {
+        if (active) {
+          setLiveSearchMatches(list);
+          setPatientSearch(querySearchParam.trim());
+          setChangePatientModalOpen(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isDemo, patientIdQuery, querySearchParam]);
 
   const patient = isDemo ? demoPatient : livePatient;
   const displayPatientValue = (value: string) => {
@@ -308,24 +346,26 @@ export default function PharmacistPatientMedicalOverviewPage() {
           </div>
 
           {/* Authorized pharmacy access Card matching Figma Node 609:10648 */}
-          <div
-            className="break-words bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[4px] items-start leading-[20px] not-italic p-[24px] relative rounded-[16px] shrink-0 text-[14px] w-full"
-            data-node-id="609:10648"
-            data-name="Authorized pharmacy access"
-          >
-            <p
-              className="font-['Inter'] font-semibold text-[#01091e] dark:text-[#fbfeff] w-full"
-              data-node-id="609:10649"
+          {(isDemo || hasLoadedSummary) && (
+            <div
+              className="break-words bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[4px] items-start leading-[20px] not-italic p-[24px] relative rounded-[16px] shrink-0 text-[14px] w-full"
+              data-node-id="609:10648"
+              data-name="Authorized pharmacy access"
             >
-              {t.authorizedAccess}
-            </p>
-            <p
-              className="font-['Inter'] font-normal text-[#41474f] dark:text-[#bacfd7] w-full"
-              data-node-id="609:10650"
-            >
-              {t.consentSummary}
-            </p>
-          </div>
+              <p
+                className="font-['Inter'] font-semibold text-[#01091e] dark:text-[#fbfeff] w-full"
+                data-node-id="609:10649"
+              >
+                {t.authorizedAccess}
+              </p>
+              <p
+                className="font-['Inter'] font-normal text-[#41474f] dark:text-[#bacfd7] w-full"
+                data-node-id="609:10650"
+              >
+                {t.consentSummary}
+              </p>
+            </div>
+          )}
 
           {/* Clinical summary 3 columns matching Figma Node 609:10651 */}
           <div
@@ -517,10 +557,46 @@ export default function PharmacistPatientMedicalOverviewPage() {
             />
             <div className="space-y-2 max-h-60 overflow-y-auto">
                 {!isDemo && alternatePatients.length === 0 ? (
-                  <div className="p-4 border border-dashed border-[#dde7ff] dark:border-[#292b2f] rounded-xl text-center space-y-2">
+                  <div className="p-4 border border-dashed border-[#dde7ff] dark:border-[#292b2f] rounded-xl text-center space-y-3">
                     <p className="text-xs text-slate-600 dark:text-[#bacfd7]">
                       {t.backendSearchHelp}
                     </p>
+                    <button
+                      type="button"
+                      disabled={isSearchingLive || !patientSearch.trim()}
+                      onClick={async () => {
+                        setIsSearchingLive(true);
+                        try {
+                          const list = await PatientService.searchPatients(patientSearch.trim(), 1, 10);
+                          setLiveSearchMatches(list);
+                        } catch {
+                          setLiveSearchMatches([]);
+                        } finally {
+                          setIsSearchingLive(false);
+                        }
+                      }}
+                      className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#02307d] text-white text-xs font-bold hover:bg-[#01225a] disabled:opacity-50 cursor-pointer"
+                    >
+                      {isSearchingLive ? "..." : common.actions.search}
+                    </button>
+                    {liveSearchMatches.length > 0 && (
+                      <div className="space-y-1.5 text-start pt-1">
+                        {liveSearchMatches.map((m, i) => (
+                          <Link
+                            key={m.id || i}
+                            href={`/pharmacist/patient?id=${encodeURIComponent(m.id || "")}`}
+                            onClick={() => setChangePatientModalOpen(false)}
+                            className="flex items-center justify-between p-2.5 rounded-lg hover:bg-sky-50 dark:hover:bg-[#078bde]/15 border border-slate-100 dark:border-[#292b2f]"
+                          >
+                            <div>
+                              <p className="font-semibold text-xs text-[#02307d] dark:text-[#7cc1f3]">{m.nameEn || m.nameAr || m.id}</p>
+                              <p className="text-[11px] font-mono text-slate-500">{m.id}</p>
+                            </div>
+                            <span className="text-xs font-semibold text-[#078bde]">{t.select}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                     {patientSearch.trim() && (
                       <Link
                         href={`/pharmacist/patient?id=${encodeURIComponent(patientSearch.trim())}`}

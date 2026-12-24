@@ -7,7 +7,8 @@ import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
 import { X, ChevronDown, CheckCircle2 } from "lucide-react";
-import { OTCService } from "@/lib/api";
+import { OTCService, PharmacyService, PatientService } from "@/lib/api";
+import type { UserAddUpdateDTO } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 
@@ -18,10 +19,31 @@ export default function PharmacistOtcDispensingPage() {
   const common = dict.common;
   const { isDemo, userId } = useAuth();
   const [selectedLivePatient, setSelectedLivePatient] = useState<{ id: string; name: string } | null>(null);
+  const [selectedDemoPatientId, setSelectedDemoPatientId] = useState("PT-10482");
+  const demoPatients = [
+    {
+      id: "PT-10482",
+      name: "Ahmed Hassan",
+      avatar: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
+      details: `PT-10482 • ${dict.pharmacist.profile.male}, 48 ${dict.pharmacist.patient.years} • ${dict.pharmacist.patient.nationalIdLabel} ••••••••••4821`,
+      modalSubtitle: `PT-10482 • ${dict.pharmacist.profile.male}, 48 ${dict.pharmacist.patient.years}`,
+    },
+    {
+      id: "PT-10635",
+      name: "Salma Adel",
+      avatar: "/assets/pharmacist/aa824485f5de52e1131d4a4b59799f31d35747b1.png",
+      details: `PT-10635 • ${dict.pharmacist.profile.female}, 42 ${dict.pharmacist.patient.years} • ${dict.pharmacist.patient.nationalIdLabel} ••••••••••6352`,
+      modalSubtitle: `PT-10635 • ${dict.pharmacist.profile.female}, 42 ${dict.pharmacist.patient.years}`,
+    },
+  ];
+  const activeDemoPatient =
+    demoPatients.find((p) => p.id === selectedDemoPatientId) ?? demoPatients[0];
   const [livePatientIdInput, setLivePatientIdInput] = useState("");
   const [livePatientNameInput, setLivePatientNameInput] = useState("");
+  const [liveSearchResults, setLiveSearchResults] = useState<UserAddUpdateDTO[]>([]);
+  const [isSearchingPatients, setIsSearchingPatients] = useState(false);
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("Paracetamol 500 mg");
+  const [searchQuery, setSearchQuery] = useState(() => (isDemo ? "Paracetamol 500 mg" : ""));
   const [dosage, setDosage] = useState("500 mg");
   const [quantity, setQuantity] = useState("12");
   const [isAlertReviewed, setIsAlertReviewed] = useState(false);
@@ -40,6 +62,10 @@ export default function PharmacistOtcDispensingPage() {
   };
 
   const handleReviewSafety = () => {
+    if (medRemoved || !searchQuery.trim()) {
+      triggerNotice(t.emptyMedication);
+      return;
+    }
     if (!isAlertReviewed) {
       triggerNotice(t.alertRequired);
       return;
@@ -117,9 +143,9 @@ export default function PharmacistOtcDispensingPage() {
                 >
                   {isDemo ? (
                     <img
-                      alt="Ahmed Hassan"
+                      alt={activeDemoPatient.name}
                       className="absolute inset-0 object-cover rounded-[12px] size-full"
-                      src="/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png"
+                      src={activeDemoPatient.avatar}
                       onError={(e) => {
                         (e.target as HTMLImageElement).src =
                           "/assets/pharmacist/aa824485f5de52e1131d4a4b59799f31d35747b1.png";
@@ -149,7 +175,7 @@ export default function PharmacistOtcDispensingPage() {
                     data-node-id="609:10793"
                   >
                     {isDemo
-                      ? "Ahmed Hassan"
+                      ? activeDemoPatient.name
                       : selectedLivePatient?.name || t.walkInConsultation}
                   </p>
                   <p
@@ -157,7 +183,7 @@ export default function PharmacistOtcDispensingPage() {
                     data-node-id="609:10794"
                   >
                     {isDemo
-                      ? `PT-10482 • ${dict.pharmacist.profile.male}, 48 ${dict.pharmacist.patient.years} • ${dict.pharmacist.patient.nationalIdLabel} ••••••••••4821`
+                      ? activeDemoPatient.details
                       : selectedLivePatient?.id
                       ? t.patientLabel.replace("{id}", selectedLivePatient.id)
                       : t.optionalPatientLink}
@@ -262,7 +288,7 @@ export default function PharmacistOtcDispensingPage() {
                 className="font-semibold text-base leading-[26px] text-[#02307d] dark:text-[#7cc1f3] w-full"
                 data-node-id="609:10804"
               >
-                Paracetamol 500 mg
+                {searchQuery.trim() || (isDemo ? "Paracetamol 500 mg" : t.searchPlaceholder)}
               </p>
 
               <div
@@ -492,7 +518,7 @@ export default function PharmacistOtcDispensingPage() {
                 <h3 id="otc-safety-title" className="text-lg font-bold">{t.safetyClearance}</h3>
                 <p className="text-xs text-sky-200">
                   {isDemo
-                    ? t.patientSummary.replace("{name}", "Ahmed Hassan").replace("{id}", "PT-10482")
+                    ? t.patientSummary.replace("{name}", activeDemoPatient.name).replace("{id}", activeDemoPatient.id)
                     : t.walkInSafetyReview}
                 </p>
               </div>
@@ -509,7 +535,11 @@ export default function PharmacistOtcDispensingPage() {
             <div className="p-6 space-y-4 text-start">
               <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 p-3 rounded-lg text-xs font-semibold">
                 <CheckCircle2 className="size-4 shrink-0" />
-                <span>{t.safetyStatement}</span>
+                <span>
+                  {isDemo
+                    ? t.safetyStatement
+                    : `Pharmacist manually acknowledged clinical review for ${searchQuery.trim() || "this medication"}.`}
+                </span>
               </div>
               <p className="text-xs text-slate-600 dark:text-[#bacfd7] leading-relaxed">
                 {t.safetyRecordNotice}
@@ -527,27 +557,39 @@ export default function PharmacistOtcDispensingPage() {
               <button
                 type="button"
                 onClick={async () => {
-                  setReviewModalOpen(false);
+                  if (isDemo) {
+                    setReviewModalOpen(false);
+                    triggerNotice(t.recordedDemo);
+                    setTimeout(() => router.push("/pharmacist"), 500);
+                    return;
+                  }
+                  if (!searchQuery.trim()) {
+                    triggerNotice(t.emptyMedication);
+                    return;
+                  }
                   try {
-                    await OTCService.create({
-                      patientId: isDemo ? "PT-10482" : selectedLivePatient?.id || undefined,
-                      doctorId: userId || "phm-current",
-                      name: searchQuery || "Paracetamol 500 mg",
+                    const res = await OTCService.create({
+                      patientId: selectedLivePatient?.id || undefined,
+                      doctorId: userId || undefined,
+                      name: searchQuery.trim(),
                       description: instructions,
                       results: `${quantity} units • ${dosage}`,
                       pharmacyName: "PulseID Community Pharmacy",
+                      pharmacyDoctorName: undefined,
                       statusId: 2,
                       date: new Date().toISOString(),
                     });
-                    triggerNotice(t.recordedLive);
-                  } catch {
-                    if (isDemo) {
-                      triggerNotice(t.recordedDemo);
-                    } else {
-                      triggerNotice(t.recordFailure);
+                    if (!res.success) {
+                      triggerNotice(res.error || t.recordFailure);
+                      return;
                     }
+                    void PharmacyService.getOtcHistory({ pageNumber: 1, pageSize: 5 });
+                    setReviewModalOpen(false);
+                    triggerNotice(t.recordedLive);
+                    setTimeout(() => router.push("/pharmacist"), 500);
+                  } catch {
+                    triggerNotice(t.recordFailure);
                   }
-                  setTimeout(() => router.push("/pharmacist"), 500);
                 }}
                 className="px-5 py-2 rounded-lg bg-[#078bde] hover:bg-[#0070c5] text-white text-sm font-bold shadow-xs cursor-pointer"
               >
@@ -576,39 +618,111 @@ export default function PharmacistOtcDispensingPage() {
             <div className="p-5 space-y-3">
               {isDemo ? (
                 <>
-                  <div className="p-3 border border-[#078bde] bg-sky-50 dark:bg-[#078bde]/15 rounded-xl flex items-center justify-between">
-                    <div>
-                      <p className="font-bold text-sm text-[#02307d] dark:text-[#7cc1f3]">Ahmed Hassan</p>
-                      <p className="text-xs text-slate-500 dark:text-[#8b8b8b]">PT-10482 • {dict.pharmacist.profile.male}, 48 {dict.pharmacist.patient.years}</p>
-                    </div>
-                    <span className="text-xs font-bold text-[#078bde]">{t.active}</span>
-                  </div>
-                  <div
-                    onClick={() => {
-                      setPatientModalOpen(false);
-                      triggerNotice(t.switchedPatient.replace("{name}", "Salma Adel").replace("{id}", "PT-10635"));
-                    }}
-                    className="p-3 border border-slate-200 dark:border-[#292b2f] hover:border-slate-300 rounded-xl flex items-center justify-between cursor-pointer"
-                  >
-                    <div>
-                      <p className="font-bold text-sm text-slate-800 dark:text-[#fbfeff]">Salma Adel</p>
-                      <p className="text-xs text-slate-500 dark:text-[#8b8b8b]">PT-10635 • {dict.pharmacist.profile.female}, 42 {dict.pharmacist.patient.years}</p>
-                    </div>
-                    <span className="text-xs text-slate-400 dark:text-[#8b8b8b]">{t.select}</span>
-                  </div>
+                  {demoPatients.map((patient) => {
+                    const isActive = patient.id === activeDemoPatient.id;
+                    return (
+                      <button
+                        key={patient.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedDemoPatientId(patient.id);
+                          setPatientModalOpen(false);
+                          if (!isActive) {
+                            triggerNotice(
+                              t.switchedPatient
+                                .replace("{name}", patient.name)
+                                .replace("{id}", patient.id)
+                            );
+                          }
+                        }}
+                        className={`w-full text-start p-3 border rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                          isActive
+                            ? "border-[#078bde] bg-sky-50 dark:bg-[#078bde]/15"
+                            : "border-slate-200 dark:border-[#292b2f] hover:border-slate-300"
+                        }`}
+                      >
+                        <div>
+                          <p
+                            className={`font-bold text-sm ${
+                              isActive
+                                ? "text-[#02307d] dark:text-[#7cc1f3]"
+                                : "text-slate-800 dark:text-[#fbfeff]"
+                            }`}
+                          >
+                            {patient.name}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-[#8b8b8b]">
+                            {patient.modalSubtitle}
+                          </p>
+                        </div>
+                        <span
+                          className={`text-xs ${
+                            isActive
+                              ? "font-bold text-[#078bde]"
+                              : "text-slate-400 dark:text-[#8b8b8b]"
+                          }`}
+                        >
+                          {isActive ? t.active : t.select}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </>
               ) : (
                 <div className="space-y-3">
                   <p className="text-xs text-slate-600 dark:text-[#bacfd7]">
                     {t.livePatientHelp}
                   </p>
-                  <input
-                    type="text"
-                    value={livePatientNameInput}
-                    onChange={(e) => setLivePatientNameInput(e.target.value)}
-                    placeholder={t.patientNamePlaceholder}
-                    className="w-full h-10 px-3 border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-slate-200 dark:border-[#292b2f] rounded-lg text-sm"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={livePatientNameInput}
+                      onChange={(e) => setLivePatientNameInput(e.target.value)}
+                      placeholder={t.patientNamePlaceholder}
+                      className="flex-1 h-10 px-3 border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-slate-200 dark:border-[#292b2f] rounded-lg text-sm"
+                    />
+                    <button
+                      type="button"
+                      disabled={isSearchingPatients || !livePatientNameInput.trim()}
+                      onClick={async () => {
+                        setIsSearchingPatients(true);
+                        try {
+                          const found = await PatientService.searchPatients(livePatientNameInput.trim(), 1, 10);
+                          setLiveSearchResults(found);
+                        } catch {
+                          setLiveSearchResults([]);
+                        } finally {
+                          setIsSearchingPatients(false);
+                        }
+                      }}
+                      className="px-3 h-10 rounded-lg bg-[#02307d] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {isSearchingPatients ? "..." : common.actions.search}
+                    </button>
+                  </div>
+                  {liveSearchResults.length > 0 && (
+                    <div className="max-h-40 overflow-y-auto space-y-1.5 border border-slate-200 dark:border-[#292b2f] rounded-lg p-2">
+                      {liveSearchResults.map((p, idx) => (
+                        <button
+                          key={p.id || idx}
+                          type="button"
+                          onClick={() => {
+                            if (p.id) {
+                              setSelectedLivePatient({
+                                id: p.id,
+                                name: p.nameEn || p.nameAr || p.id,
+                              });
+                              setPatientModalOpen(false);
+                            }
+                          }}
+                          className="w-full text-start px-3 py-2 rounded-md hover:bg-sky-50 dark:hover:bg-[#078bde]/20 text-xs cursor-pointer"
+                        >
+                          <p className="font-bold text-[#02307d] dark:text-[#7cc1f3]">{p.nameEn || p.nameAr || p.id}</p>
+                          <p className="text-slate-500 font-mono">{p.id}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <input
                     type="text"
                     value={livePatientIdInput}
@@ -662,7 +776,7 @@ export default function PharmacistOtcDispensingPage() {
       <AiMedicalAssistantDrawer
         isOpen={aiAssistantOpen}
         onClose={() => setAiAssistantOpen(false)}
-        patientName={isDemo ? "Ahmed Hassan" : undefined}
+        patientName={isDemo ? activeDemoPatient.name : undefined}
       />
 
       <Footer />
