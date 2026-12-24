@@ -301,6 +301,7 @@ export const commonEn = {
     redirectingPortal: "Redirecting to your authorized healthcare portal...",
     verifyingSession: "Verifying session...",
     redirectingLogin: "Redirecting to sign in...",
+    signingOut: "Signing out...",
     unauthorizedRole: "You do not have access to this portal.",
   },
   errors: {
@@ -628,6 +629,7 @@ export const commonAr: CommonDictionary = {
     redirectingPortal: "جارٍ توجيهك إلى بوابتك الصحية المصرح بها...",
     verifyingSession: "جارٍ التحقق من الجلسة...",
     redirectingLogin: "جارٍ التوجيه إلى صفحة تسجيل الدخول...",
+    signingOut: "جارٍ تسجيل الخروج...",
     unauthorizedRole: "ليس لديك صلاحية الوصول إلى هذه البوابة.",
   },
   errors: {

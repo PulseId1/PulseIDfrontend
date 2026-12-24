@@ -1,4 +1,20 @@
 import type { WidenStrings } from "../types";
+import {
+  patientProfileDeleteAr,
+  patientProfileDeleteEn,
+} from "./patient-profile-delete";
+import {
+  patientVisitsHistoryAr,
+  patientVisitsHistoryEn,
+} from "./patient-visits-history";
+import {
+  patientOtcRecordsAr,
+  patientOtcRecordsEn,
+} from "./patient-otc-records";
+import {
+  patientMedicalInfoAr,
+  patientMedicalInfoEn,
+} from "./patient-medical-info";
 
 const patientMessagesEn = {
   "Patient Information": "Patient Information",
@@ -278,6 +294,17 @@ const patientMessagesEn = {
     "Scan and upload a prescription image to automatically extract and verify clinical details using OCR.",
   "Review, approve, or revoke medical professionals' and hospital access permissions anytime.":
     "Review, approve, or revoke medical professionals' and hospital access permissions anytime.",
+  "Ask questions and receive instant, personalized clinical guidance based on your verified medical records.":
+    "Ask questions and receive instant, personalized clinical guidance based on your verified medical records.",
+  "Synchronize latest data": "Synchronize latest data",
+  "Syncing...": "Syncing...",
+  "Sync failed. Showing previously loaded data.":
+    "Sync failed. Showing previously loaded data.",
+  "Loading blood types...": "Loading blood types...",
+  "Complete your health information to finish setting up your PulseID profile.":
+    "Complete your health information to finish setting up your PulseID profile.",
+  "Unable to verify profile status. Please retry.":
+    "Unable to verify profile status. Please retry.",
   "Prescription scanned and saved to your verified medical records.":
     "Prescription scanned and saved to your verified medical records.",
   "Get started Now": "Get started Now",
@@ -802,6 +829,149 @@ const patientMessagesEn = {
   "Zoom Out": "Zoom Out",
   "Rotate 90°": "Rotate 90°",
   "Back to Report": "Back to Report",
+  // Profile image upload & personal info edit
+  "Update profile photo": "Update profile photo",
+  "Profile photo updated successfully.": "Profile photo updated successfully.",
+  "Please choose a PNG, JPG, or WebP image under 5 MB.":
+    "Please choose a PNG, JPG, or WebP image under 5 MB.",
+  "Live profile photo upload is blocked: backend Patient/Update does not accept multipart image files yet (only Registration/Registration accepts ProfileImage).":
+    "Live profile photo upload is blocked: backend Patient/Update does not accept multipart image files yet (only Registration/Registration accepts ProfileImage).",
+  "Personal & Contact Information": "Personal & Contact Information",
+  "Full Name (English)": "Full Name (English)",
+  "Full Name (Arabic)": "Full Name (Arabic)",
+  "Health Information": "Health Information",
+  // Request History & My Doctors
+  "Back to Access Requests": "Back to Access Requests",
+  "Review each doctor's access decision and see whether access is still active.":
+    "Review each doctor's access decision and see whether access is still active.",
+  "Decided requests": "Decided requests",
+  "Approved, rejected, or revoked after access began.":
+    "Approved, rejected, or revoked after access began.",
+  "View Full Request History": "View Full Request History",
+  "Access is active": "Access is active",
+  "Original expiration": "Original expiration",
+  All: "All",
+  "Search by doctor, hospital, or request ID...":
+    "Search by doctor, hospital, or request ID...",
+  "My Doctors": "My Doctors",
+  "Physicians who have consulted on or requested access to your clinical profile.":
+    "Physicians who have consulted on or requested access to your clinical profile.",
+  "Search doctors by name, specialty, or hospital...":
+    "Search doctors by name, specialty, or hospital...",
+  "View Doctor Profile": "View Doctor Profile",
+  "No doctors found matching your criteria.":
+    "No doctors found matching your criteria.",
+  // Doctor Profile, Visit History & Follow-up
+  "Your complete consultation timeline. Newest visits first.":
+    "Your complete consultation timeline. Newest visits first.",
+  "View Details": "View Details",
+  "Visit Details": "Visit Details",
+  "PRESCRIBED MEDICATIONS": "PRESCRIBED MEDICATIONS",
+  "DOCTOR'S NOTES": "DOCTOR'S NOTES",
+  "TREATMENT PLAN": "TREATMENT PLAN",
+  RECOMMENDATIONS: "RECOMMENDATIONS",
+  "Your doctor's previous instructions and recommended next steps.":
+    "Your doctor's previous instructions and recommended next steps.",
+  "Recommended next steps": "Recommended next steps",
+  "Previous follow-up instructions": "Previous follow-up instructions",
+  "Next doctor visit": "Next doctor visit",
+  "Pending medical requests": "Pending medical requests",
+  "Read-only information from your authorized clinical system":
+    "Read-only information from your authorized clinical system",
+  "No follow-up instructions recorded yet.":
+    "No follow-up instructions recorded yet.",
+  // Lab, Radiology, Diagnosis Modals & Cards
+  "Add New Lab Test": "Add New Lab Test",
+  "Record lab test results and attach the lab report.":
+    "Record lab test results and attach the lab report.",
+  "Test Name": "Test Name",
+  "Enter test name": "Enter test name",
+  "Performed By (Lab Technician)": "Performed By (Lab Technician)",
+  "Enter doctor's name": "Enter doctor's name",
+  "Enter technician's name": "Enter technician's name",
+  "Test Date": "Test Date",
+  "Additional Notes": "Additional Notes",
+  "Enter additional notes": "Enter additional notes",
+  "Upload Lab Report (PDF / Image)": "Upload Lab Report (PDF / Image)",
+  "Choose files or drag and drop": "Choose files or drag and drop",
+  "PDF or image": "PDF or image",
+  "Save Record": "Save Record",
+  "Add New Radiology Record": "Add New Radiology Record",
+  "Record an imaging examination and attach its images and report.":
+    "Record an imaging examination and attach its images and report.",
+  "Examination Name": "Examination Name",
+  "Enter examination name": "Enter examination name",
+  "Body Part": "Body Part",
+  "e.g. Chest": "e.g. Chest",
+  "Performed By (Radiologist / Technician)":
+    "Performed By (Radiologist / Technician)",
+  "Enter radiologist or technician": "Enter radiologist or technician",
+  "Examination Date": "Examination Date",
+  "Upload Radiology Images / Report": "Upload Radiology Images / Report",
+  "Multiple images and one PDF report": "Multiple images and one PDF report",
+  "Add Medical Diagnosis": "Add Medical Diagnosis",
+  "Document a diagnosis, treatment recommendations, and follow-up.":
+    "Document a diagnosis, treatment recommendations, and follow-up.",
+  "Diagnosis Name": "Diagnosis Name",
+  "Enter diagnosis name": "Enter diagnosis name",
+  "Diagnosing Doctor": "Diagnosing Doctor",
+  "Diagnosis Date": "Diagnosis Date",
+  Severity: "Severity",
+  "Select severity": "Select severity",
+  Description: "Description",
+  "Describe the diagnosis": "Describe the diagnosis",
+  "Follow-up Date (Optional)": "Follow-up Date (Optional)",
+  "Upload Diagnosis Report": "Upload Diagnosis Report",
+  "Open PDF": "Open PDF",
+  "Download Study": "Download Study",
+  "Search medical records by title, doctor, or facility...":
+    "Search medical records by title, doctor, or facility...",
+  // Prescriptions & Pharmacist History
+  "Prescriptions from your care team and records you've added.":
+    "Prescriptions from your care team and records you've added.",
+  "saved prescriptions": "saved prescriptions",
+  "Prescribed by": "Prescribed by",
+  "Dispensed by": "Dispensed by",
+  Instructions: "Instructions",
+  "Prescription details": "Prescription details",
+  "Prescription information": "Prescription information",
+  "Prescription ID": "Prescription ID",
+  "Added date": "Added date",
+  "Dispensed date": "Dispensed date",
+  "Medication details": "Medication details",
+  Quantity: "Quantity",
+  Dosage: "Dosage",
+  Frequency: "Frequency",
+  Duration: "Duration",
+  "Medical professionals": "Medical professionals",
+  "Prescribing doctor": "Prescribing doctor",
+  "Dispensing pharmacist and pharmacy": "Dispensing pharmacist and pharmacy",
+  "ADDED BY PATIENT": "ADDED BY PATIENT",
+  "PATIENT ADDED": "PATIENT ADDED",
+  DISPENSED: "DISPENSED",
+  "Create new prescription": "Create new prescription",
+  "Record new clinical prescription, specify medications, and authorize pharmacy fulfillment.":
+    "Record new clinical prescription, specify medications, and authorize pharmacy fulfillment.",
+  "Prescription date": "Prescription date",
+  "Medication name": "Medication name",
+  "Unit Type": "Unit Type",
+  "Select unit": "Select unit",
+  "Usage / administration instructions": "Usage / administration instructions",
+  "Add Another Medication": "Add Another Medication",
+  "Save prescription": "Save prescription",
+  "Clear form": "Clear form",
+  "Pharmacist History": "Pharmacist History",
+  "Back to Medical Records": "Back to Medical Records",
+  "Dispensing transactions": "Dispensing transactions",
+  "Dispensing History": "Dispensing History",
+  "Most recent first": "Most recent first",
+  "Doctor Prescriptions": "Doctor Prescriptions",
+  "Pharmacist OTC": "Pharmacist OTC",
+  "Doctor Prescribed": "Doctor Prescribed",
+  ...patientProfileDeleteEn,
+  ...patientVisitsHistoryEn,
+  ...patientOtcRecordsEn,
+  ...patientMedicalInfoEn,
 } as const;
 
 const patientMessagesAr: { [K in keyof typeof patientMessagesEn]: string } = {
@@ -1078,6 +1248,17 @@ const patientMessagesAr: { [K in keyof typeof patientMessagesEn]: string } = {
     "امسح صورة الوصفة الطبية وحمّلها لاستخراج التفاصيل السريرية والتحقق منها تلقائيًا باستخدام OCR.",
   "Review, approve, or revoke medical professionals' and hospital access permissions anytime.":
     "راجع أذونات وصول اختصاصيي الرعاية الصحية والمستشفيات ووافق عليها أو ألغها في أي وقت.",
+  "Ask questions and receive instant, personalized clinical guidance based on your verified medical records.":
+    "اطرح الأسئلة واحصل على إرشادات سريرية فورية ومخصّصة استنادًا إلى سجلاتك الطبية المعتمدة.",
+  "Synchronize latest data": "مزامنة أحدث البيانات",
+  "Syncing...": "جارٍ المزامنة...",
+  "Sync failed. Showing previously loaded data.":
+    "تعذّرت المزامنة. يتم عرض البيانات المحمّلة سابقًا.",
+  "Loading blood types...": "جارٍ تحميل فصائل الدم...",
+  "Complete your health information to finish setting up your PulseID profile.":
+    "أكمل معلوماتك الصحية لإنهاء إعداد ملفك الشخصي في PulseID.",
+  "Unable to verify profile status. Please retry.":
+    "تعذّر التحقق من حالة الملف الشخصي. يرجى المحاولة مرة أخرى.",
   "Prescription scanned and saved to your verified medical records.":
     "تم مسح الوصفة الطبية وحفظها في سجلاتك الطبية المعتمدة.",
   "Get started Now": "ابدأ الآن",
@@ -1601,6 +1782,149 @@ const patientMessagesAr: { [K in keyof typeof patientMessagesEn]: string } = {
   "Zoom Out": "تصغير",
   "Rotate 90°": "تدوير 90°",
   "Back to Report": "العودة إلى التقرير",
+  // Profile image upload & personal info edit
+  "Update profile photo": "تحديث الصورة الشخصية",
+  "Profile photo updated successfully.": "تم تحديث الصورة الشخصية بنجاح.",
+  "Please choose a PNG, JPG, or WebP image under 5 MB.":
+    "يُرجى اختيار صورة PNG أو JPG أو WebP بحجم أقل من 5 ميجابايت.",
+  "Live profile photo upload is blocked: backend Patient/Update does not accept multipart image files yet (only Registration/Registration accepts ProfileImage).":
+    "رفع الصورة الشخصية في الوضع المباشر متوقف حاليًا: نقطة نهاية Patient/Update لا تقبل ملفات الصور متعددة الأجزاء بعد (نقطة Registration/Registration فقط تقبل ProfileImage).",
+  "Personal & Contact Information": "المعلومات الشخصية وبيانات الاتصال",
+  "Full Name (English)": "الاسم الكامل (بالإنجليزية)",
+  "Full Name (Arabic)": "الاسم الكامل (بالعربية)",
+  "Health Information": "المعلومات الصحية",
+  // Request History & My Doctors
+  "Back to Access Requests": "العودة إلى طلبات الوصول",
+  "Review each doctor's access decision and see whether access is still active.":
+    "راجع قرار كل طبيب بشأن الوصول وتحقق مما إذا كان الوصول لا يزال نشطًا.",
+  "Decided requests": "الطلبات المحسومة",
+  "Approved, rejected, or revoked after access began.":
+    "طلبات مقبولة أو مرفوضة أو مسحوبة بعد بدء الوصول.",
+  "View Full Request History": "عرض سجل الطلبات الكامل",
+  "Access is active": "الوصول نشط",
+  "Original expiration": "تاريخ الانتهاء الأصلي",
+  All: "الكل",
+  "Search by doctor, hospital, or request ID...":
+    "ابحث باسم الطبيب أو المستشفى أو رقم الطلب...",
+  "My Doctors": "أطبائي",
+  "Physicians who have consulted on or requested access to your clinical profile.":
+    "الأطباء الذين استشاروك أو طلبوا الوصول إلى ملفك السريري.",
+  "Search doctors by name, specialty, or hospital...":
+    "ابحث عن الأطباء بالاسم أو التخصص أو المستشفى...",
+  "View Doctor Profile": "عرض ملف الطبيب",
+  "No doctors found matching your criteria.":
+    "لم يتم العثور على أطباء مطابقين لبحثك.",
+  // Doctor Profile, Visit History & Follow-up
+  "Your complete consultation timeline. Newest visits first.":
+    "الجدول الزمني الكامل لاستشاراتك. الأحدث أولًا.",
+  "View Details": "عرض التفاصيل",
+  "Visit Details": "تفاصيل الزيارة",
+  "PRESCRIBED MEDICATIONS": "الأدوية الموصوفة",
+  "DOCTOR'S NOTES": "ملاحظات الطبيب",
+  "TREATMENT PLAN": "خطة العلاج",
+  RECOMMENDATIONS: "التوصيات",
+  "Your doctor's previous instructions and recommended next steps.":
+    "تعليمات طبيبك السابقة والخطوات التالية الموصى بها.",
+  "Recommended next steps": "الخطوات التالية الموصى بها",
+  "Previous follow-up instructions": "تعليمات المتابعة السابقة",
+  "Next doctor visit": "الزيارة القادمة للطبيب",
+  "Pending medical requests": "طلبات طبية معلقة",
+  "Read-only information from your authorized clinical system":
+    "معلومات للقراءة فقط من نظامك السريري المعتمد",
+  "No follow-up instructions recorded yet.":
+    "لا توجد تعليمات متابعة مسجلة بعد.",
+  // Lab, Radiology, Diagnosis Modals & Cards
+  "Add New Lab Test": "إضافة فحص مخبري جديد",
+  "Record lab test results and attach the lab report.":
+    "سجّل نتائج الفحص المخبري وأرفق تقرير المختبر.",
+  "Test Name": "اسم الفحص",
+  "Enter test name": "أدخل اسم الفحص",
+  "Performed By (Lab Technician)": "أجري بواسطة (فني المختبر)",
+  "Enter doctor's name": "أدخل اسم الطبيب",
+  "Enter technician's name": "أدخل اسم الفني",
+  "Test Date": "تاريخ الفحص",
+  "Additional Notes": "ملاحظات إضافية",
+  "Enter additional notes": "أدخل ملاحظات إضافية",
+  "Upload Lab Report (PDF / Image)": "رفع تقرير المختبر (PDF / صورة)",
+  "Choose files or drag and drop": "اختر ملفات أو اسحبها وأفلتها",
+  "PDF or image": "ملف PDF أو صورة",
+  "Save Record": "حفظ السجل",
+  "Add New Radiology Record": "إضافة سجل أشعة جديد",
+  "Record an imaging examination and attach its images and report.":
+    "سجّل فحص الأشعة وأرفق صوره وتقريره.",
+  "Examination Name": "اسم الفحص",
+  "Enter examination name": "أدخل اسم الفحص",
+  "Body Part": "العضو / المنطقة",
+  "e.g. Chest": "مثال: الصدر",
+  "Performed By (Radiologist / Technician)":
+    "أجري بواسطة (أخصائي / فني الأشعة)",
+  "Enter radiologist or technician": "أدخل اسم أخصائي أو فني الأشعة",
+  "Examination Date": "تاريخ الفحص",
+  "Upload Radiology Images / Report": "رفع صور / تقرير الأشعة",
+  "Multiple images and one PDF report": "صور متعددة وتقرير PDF واحد",
+  "Add Medical Diagnosis": "إضافة تشخيص طبي",
+  "Document a diagnosis, treatment recommendations, and follow-up.":
+    "وثّق التشخيص وتوصيات العلاج والمتابعة.",
+  "Diagnosis Name": "اسم التشخيص",
+  "Enter diagnosis name": "أدخل اسم التشخيص",
+  "Diagnosing Doctor": "الطبيب المشخّص",
+  "Diagnosis Date": "تاريخ التشخيص",
+  Severity: "الشدة",
+  "Select severity": "اختر الشدة",
+  Description: "الوصف",
+  "Describe the diagnosis": "صف التشخيص",
+  "Follow-up Date (Optional)": "تاريخ المتابعة (اختياري)",
+  "Upload Diagnosis Report": "رفع تقرير التشخيص",
+  "Open PDF": "فتح PDF",
+  "Download Study": "تنزيل الدراسة",
+  "Search medical records by title, doctor, or facility...":
+    "ابحث في السجلات الطبية بالعنوان أو الطبيب أو المنشأة...",
+  // Prescriptions & Pharmacist History
+  "Prescriptions from your care team and records you've added.":
+    "الوصفات الطبية من فريق الرعاية والسجلات التي أضفتها.",
+  "saved prescriptions": "وصفات محفوظة",
+  "Prescribed by": "بواسطة الطبيب",
+  "Dispensed by": "صُرفت بواسطة",
+  Instructions: "التعليمات",
+  "Prescription details": "تفاصيل الوصفة الطبية",
+  "Prescription information": "معلومات الوصفة",
+  "Prescription ID": "رقم الوصفة",
+  "Added date": "تاريخ الإضافة",
+  "Dispensed date": "تاريخ الصرف",
+  "Medication details": "تفاصيل الأدوية",
+  Quantity: "الكمية",
+  Dosage: "الجرعة",
+  Frequency: "التكرار",
+  Duration: "المدة",
+  "Medical professionals": "الفريق الطبي",
+  "Prescribing doctor": "الطبيب الواصف",
+  "Dispensing pharmacist and pharmacy": "الصيدلي الصارف والصيدلية",
+  "ADDED BY PATIENT": "مضافة من المريض",
+  "PATIENT ADDED": "مضافة من المريض",
+  DISPENSED: "تم الصرف",
+  "Create new prescription": "إنشاء وصفة طبية جديدة",
+  "Record new clinical prescription, specify medications, and authorize pharmacy fulfillment.":
+    "سجّل وصفة طبية جديدة، وحدد الأدوية، واعتمد الصرف الصيدلي.",
+  "Prescription date": "تاريخ الوصفة",
+  "Medication name": "اسم الدواء",
+  "Unit Type": "نوع الوحدة",
+  "Select unit": "اختر الوحدة",
+  "Usage / administration instructions": "تعليمات الاستخدام والجرعة",
+  "Add Another Medication": "إضافة دواء آخر",
+  "Save prescription": "حفظ الوصفة",
+  "Clear form": "مسح النموذج",
+  "Pharmacist History": "سجل الصيدلي",
+  "Back to Medical Records": "العودة إلى السجلات الطبية",
+  "Dispensing transactions": "عمليات الصرف",
+  "Dispensing History": "سجل الصرف الدوائي",
+  "Most recent first": "الأحدث أولًا",
+  "Doctor Prescriptions": "وصفات الأطباء",
+  "Pharmacist OTC": "أدوية بدون وصفة",
+  "Doctor Prescribed": "بوصفة طبية",
+  ...patientProfileDeleteAr,
+  ...patientVisitsHistoryAr,
+  ...patientOtcRecordsAr,
+  ...patientMedicalInfoAr,
 };
 
 export const patientEn = {

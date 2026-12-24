@@ -28,9 +28,15 @@ import {
   DEMO_ACCESS_REQUESTS,
   DEMO_EGYPTIAN_STATES,
   DEMO_EGYPTIAN_CITIES,
+  DEMO_PATIENT_DOCTORS,
+  DEMO_DOCTOR_VISITS,
+  DEMO_PHARMACISTS,
   DemoAppointment,
   DemoDoctorProfile,
   DemoAccount,
+  DemoPatientDoctorSummary,
+  DemoDoctorVisitRecord,
+  DemoPharmacistSummary,
 } from "./demo-data";
 
 export const DEMO_STORAGE_KEYS = {
@@ -630,16 +636,29 @@ export class DemoService {
   /**
    * Adds a clinical condition to demo patient profile.
    */
-  static addChronicCondition(name: string, notes?: string): UIPatientProfile {
+  static addChronicCondition(
+    name: string,
+    notes?: string,
+    extra?: {
+      date?: string;
+      status?: string;
+      assignedTherapy?: string;
+      severity?: string;
+      physician?: string;
+    }
+  ): UIPatientProfile {
     const profile = this.getPatientProfile();
     const updated = [
       ...(profile.chronicDiseases || []),
       {
         id: Date.now(),
         name,
-        date: new Date().toISOString().split("T")[0],
-        notes: notes || "Recorded in demo clinical consultation",
-        status: "Active",
+        date: extra?.date || new Date().toISOString().split("T")[0],
+        notes: notes || "",
+        status: extra?.status || "Active follow-up",
+        assignedTherapy: extra?.assignedTherapy || undefined,
+        severity: extra?.severity || undefined,
+        physician: extra?.physician || undefined,
       },
     ];
     return this.updatePatientProfile({ chronicDiseases: updated });
@@ -650,8 +669,13 @@ export class DemoService {
    */
   static addAllergy(
     name: string,
-    severity: "Moderate" | "Mild" | "Severe" = "Moderate",
-    reaction?: string
+    severity: "Moderate" | "Mild" | "Severe" | "Life-threatening" = "Moderate",
+    reaction?: string,
+    extra?: {
+      firstOccurrenceDate?: string;
+      lastOccurrenceDate?: string;
+      precautions?: string;
+    }
   ): UIPatientProfile {
     const profile = this.getPatientProfile();
     const updated = [
@@ -661,6 +685,10 @@ export class DemoService {
         name,
         severity,
         reactionType: reaction || "Documented hypersensitivity reaction",
+        date: extra?.firstOccurrenceDate || new Date().toISOString().split("T")[0],
+        firstOccurrenceDate: extra?.firstOccurrenceDate || undefined,
+        lastOccurrenceDate: extra?.lastOccurrenceDate || undefined,
+        precautions: extra?.precautions || undefined,
       },
     ];
     return this.updatePatientProfile({ allergyMenu: updated });
@@ -685,6 +713,123 @@ export class DemoService {
       },
     ];
     return this.updatePatientProfile({ currentMedications: updated });
+  }
+
+  /**
+   * Adds a surgical procedure to demo patient profile.
+   */
+  static addSurgery(
+    name: string,
+    reason?: string,
+    hospital?: string,
+    surgeon?: string,
+    extra?: {
+      date?: string;
+      complications?: string;
+    }
+  ): UIPatientProfile {
+    const profile = this.getPatientProfile();
+    const updated = [
+      ...(profile.previousSurgicalProcedures || []),
+      {
+        id: Date.now(),
+        name,
+        date: extra?.date || new Date().toISOString().split("T")[0],
+        hospital: hospital || "Cairo Medical Center",
+        surgeon: surgeon || "Dr. Tarek Mansour",
+        reason: reason || "Recorded in patient portal",
+        complications: extra?.complications || undefined,
+        followUpNotes: extra?.complications || undefined,
+      },
+    ];
+    return this.updatePatientProfile({ previousSurgicalProcedures: updated });
+  }
+
+  /**
+   * Updates an item inside chronicDiseases, allergyMenu, currentMedications, or previousSurgicalProcedures.
+   */
+  static updateMedicalInfoItem(
+    type: "chronic" | "allergies" | "medications" | "surgeries",
+    id: number,
+    name: string,
+    detail: string,
+    extra?: Record<string, string | undefined>
+  ): UIPatientProfile {
+    const profile = this.getPatientProfile();
+    if (type === "chronic") {
+      return this.updatePatientProfile({
+        chronicDiseases: (profile.chronicDiseases || []).map((c) =>
+          c.id === id
+            ? {
+                ...c,
+                name,
+                ...(detail ? { notes: detail } : {}),
+                ...(extra?.date ? { date: extra.date } : {}),
+                ...(extra?.status ? { status: extra.status } : {}),
+                ...(extra?.assignedTherapy !== undefined
+                  ? { assignedTherapy: extra.assignedTherapy }
+                  : {}),
+                ...(extra?.severity ? { severity: extra.severity } : {}),
+                ...(extra?.physician !== undefined ? { physician: extra.physician } : {}),
+              }
+            : c
+        ),
+      });
+    }
+    if (type === "allergies") {
+      return this.updatePatientProfile({
+        allergyMenu: (profile.allergyMenu || []).map((a) =>
+          a.id === id
+            ? {
+                ...a,
+                name,
+                reactionType: detail || a.reactionType,
+                ...(extra?.severity
+                  ? { severity: extra.severity as "Mild" | "Moderate" | "Severe" | "Life-threatening" }
+                  : {}),
+                ...(extra?.firstOccurrenceDate !== undefined
+                  ? { firstOccurrenceDate: extra.firstOccurrenceDate, date: extra.firstOccurrenceDate }
+                  : {}),
+                ...(extra?.lastOccurrenceDate !== undefined
+                  ? { lastOccurrenceDate: extra.lastOccurrenceDate }
+                  : {}),
+                ...(extra?.precautions !== undefined ? { precautions: extra.precautions } : {}),
+              }
+            : a
+        ),
+      });
+    }
+    if (type === "medications") {
+      return this.updatePatientProfile({
+        currentMedications: (profile.currentMedications || []).map((m) =>
+          m.id === id ? { ...m, name, dosage: detail } : m
+        ),
+      });
+    }
+    return this.updatePatientProfile({
+      previousSurgicalProcedures: (profile.previousSurgicalProcedures || []).map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              name,
+              reason: detail || s.reason,
+              ...(extra?.date ? { date: extra.date } : {}),
+              ...(extra?.hospital !== undefined ? { hospital: extra.hospital } : {}),
+              ...(extra?.surgeon !== undefined ? { surgeon: extra.surgeon } : {}),
+              ...(extra?.complications !== undefined
+                ? { complications: extra.complications, followUpNotes: extra.complications }
+                : {}),
+            }
+          : s
+      ),
+    });
+  }
+
+  /**
+   * Updates the demo patient's profile image (stored as data URL in profileImageName).
+   */
+  static updatePatientAvatar(dataUrl: string, accountId?: string): UIPatientProfile {
+    return this.updatePatientProfile({ profileImageName: dataUrl }, accountId);
   }
 
   // ==========================================================================
@@ -942,18 +1087,50 @@ export class DemoService {
   }
 
   /**
-   * Approves or rejects an access request from Patient perspective.
+   * Approves, rejects, or revokes an access request from Patient perspective.
    */
   static respondToAccessRequest(
     requestId: string,
-    action: "approve" | "reject"
+    action: "approve" | "reject" | "revoke"
   ): AccessRequestItem[] {
     const current = this.getAccessRequests();
+    const todayLabel = new Date().toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
     const updated: AccessRequestItem[] = current.map((req) => {
       if (req.id === requestId) {
+        if (action === "approve") {
+          return {
+            ...req,
+            status: "approved",
+            approvedDate: todayLabel,
+            decidedAt: todayLabel,
+            decisionNote: `Approved ${todayLabel} · Access started`,
+            statusFooter: "Access is active",
+            expiresText: `Active Access · Scheduled to expire ${req.accessExpires || "in 30 days"}`,
+          };
+        }
+        if (action === "revoke") {
+          return {
+            ...req,
+            status: "revoked",
+            revokedAt: todayLabel,
+            decidedAt: todayLabel,
+            decisionNote: `${req.approvedDate ? `Approved ${req.approvedDate} · ` : ""}Revoked ${todayLabel}`,
+            statusFooter: `Access ended immediately on ${todayLabel}`,
+            expiresText: `Revoked ${todayLabel}`,
+          };
+        }
         return {
           ...req,
-          status: action === "approve" ? "approved" : "rejected",
+          status: "rejected",
+          decidedAt: todayLabel,
+          accessExpires: "Not granted",
+          decisionNote: `Rejected ${todayLabel} · No records shared`,
+          statusFooter: "No access was granted",
+          expiresText: `Rejected ${todayLabel} · No records shared`,
         };
       }
       return req;
@@ -967,6 +1144,65 @@ export class DemoService {
       } catch {}
     }
     return updated;
+  }
+
+  /**
+   * Patient-side Doctor Directory, Visit History, and Pharmacist History helpers for Demo Mode.
+   */
+  static getDoctorsForPatient(): DemoPatientDoctorSummary[] {
+    return DEMO_PATIENT_DOCTORS;
+  }
+
+  static getDoctorByIdForPatient(doctorId?: string): DemoPatientDoctorSummary {
+    if (doctorId) {
+      const found = DEMO_PATIENT_DOCTORS.find(
+        (d) =>
+          d.id.toLowerCase() === doctorId.toLowerCase() ||
+          d.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") === doctorId.toLowerCase()
+      );
+      if (found) return found;
+    }
+    return DEMO_PATIENT_DOCTORS[0];
+  }
+
+  static getDoctorVisits(doctorId?: string): DemoDoctorVisitRecord[] {
+    if (!doctorId) return DEMO_DOCTOR_VISITS.filter((v) => v.doctorId === "dr-laila-mostafa");
+    const doc = this.getDoctorByIdForPatient(doctorId);
+    return DEMO_DOCTOR_VISITS.filter((v) => v.doctorId === doc.id);
+  }
+
+  static getPharmacistById(pharmacistId?: string): DemoPharmacistSummary {
+    if (pharmacistId) {
+      const found = DEMO_PHARMACISTS.find(
+        (p) =>
+          p.id.toLowerCase() === pharmacistId.toLowerCase() ||
+          p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") === pharmacistId.toLowerCase()
+      );
+      if (found) return found;
+    }
+    return DEMO_PHARMACISTS[0];
+  }
+
+  static getPharmacistDispensingHistory(pharmacistId?: string): {
+    prescriptions: MedicalRecordItem[];
+    otc: MedicalRecordItem[];
+  } {
+    const pharm = this.getPharmacistById(pharmacistId);
+    const records = this.getMedicalRecords();
+    const prescriptions = records.filter(
+      (r) =>
+        r.category === "prescriptions" &&
+        (r.prescriptionMeta?.pharmacistId === pharm.id ||
+          r.prescriptionMeta?.pharmacistName?.toLowerCase() === pharm.name.toLowerCase() ||
+          r.facility.toLowerCase().includes(pharm.name.toLowerCase()))
+    );
+    const otc = records.filter(
+      (r) =>
+        r.category === "otc" &&
+        ((r.doctor || "").toLowerCase().includes(pharm.name.toLowerCase()) ||
+          r.subtitle?.toLowerCase().includes(pharm.name.toLowerCase()))
+    );
+    return { prescriptions, otc };
   }
 
   /**
