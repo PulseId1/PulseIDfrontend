@@ -18,7 +18,9 @@ export interface PharmacistRegisterPayload {
   nameEn: string;
   nameAr?: string;
   birthDate?: string;
-  genderTypeId: number;
+  genderTypeId?: number;
+  bloodTypeId?: number;
+  countryId?: number;
   email: string;
   phone: string;
   nationalId: string;
@@ -27,7 +29,10 @@ export interface PharmacistRegisterPayload {
   password?: string;
   stateId?: number;
   cityId?: number;
-  license: string;
+  license?: string;
+  specialization?: string;
+  clinicHospital?: string;
+  profileImageFile?: File | Blob;
   pharmacyLicenseFile?: File | Blob;
   professionalIdFile?: File | Blob;
   pharmacyLicenseName?: string;
@@ -54,18 +59,31 @@ export class PharmacistService {
       formData = new FormData();
       formData.append("NameEn", payload.nameEn);
       formData.append("NameAr", payload.nameAr || payload.nameEn);
-      formData.append("BirthDate", payload.birthDate || "1988-01-01T00:00:00.000Z");
-      formData.append("GenderTypeId", String(payload.genderTypeId || 1));
+      if (payload.birthDate && payload.birthDate.trim()) {
+        const dob = payload.birthDate.includes("T")
+          ? payload.birthDate
+          : `${payload.birthDate.trim()}T00:00:00.000Z`;
+        formData.append("BirthDate", dob);
+      }
+      if (typeof payload.genderTypeId === "number" && payload.genderTypeId > 0) {
+        formData.append("GenderTypeId", String(payload.genderTypeId));
+      }
+      if (typeof payload.bloodTypeId === "number" && payload.bloodTypeId > 0) {
+        formData.append("BloodTypeId", String(payload.bloodTypeId));
+      }
+      if (typeof payload.countryId === "number" && payload.countryId > 0) {
+        formData.append("CountryId", String(payload.countryId));
+      }
       formData.append("TypeId", "3"); // Pharmacist
       formData.append("Email", payload.email);
       formData.append("Phone", payload.phone);
       formData.append("NationalId", payload.nationalId);
       formData.append("Address", payload.address || "");
-      // Pharmacist login (loginType=3) matches Email
+      // Pharmacist login (loginType=2 or email)
       formData.append("UserName", payload.userName || payload.email);
       formData.append("Password", payload.password || "");
-      if (payload.license) {
-        formData.append("License", payload.license);
+      if (payload.license && payload.license.trim()) {
+        formData.append("License", payload.license.trim());
       }
 
       if (payload.stateId !== undefined && payload.stateId !== null) {
@@ -73,6 +91,16 @@ export class PharmacistService {
       }
       if (payload.cityId !== undefined && payload.cityId !== null) {
         formData.append("CityId", String(payload.cityId));
+      }
+      if (payload.specialization) {
+        formData.append("Specialization", payload.specialization);
+      }
+      if (payload.clinicHospital) {
+        formData.append("Clinic_Hospital", payload.clinicHospital);
+        formData.append("PharmacyName", payload.clinicHospital);
+      }
+      if (payload.profileImageFile) {
+        formData.append("ProfileImage", payload.profileImageFile);
       }
 
       if (payload.pharmacyLicenseFile) {
@@ -119,27 +147,84 @@ export class PharmacistService {
   }
 
   /**
-   * Fetches all registered pharmacists/doctors.
-   * Endpoint: GET /api/v1/Doctor/GetAll
+   * Fetches all registered pharmacists using server-side Filter.TypeId=3.
+   * Endpoint: GET /api/v1/Doctor/GetAll?Filter.TypeId=3
    */
-  static async getAll(pageNumber = 1, pageSize = 50): Promise<UserAddUpdateDoctorDTO[]> {
+  static async getAll(pageNumber = 1, pageSize = 50, searchWord?: string): Promise<UserAddUpdateDoctorDTO[]> {
     try {
+      const qs = new URLSearchParams({
+        PageNumber: String(pageNumber),
+        PageSize: String(pageSize),
+        "Filter.TypeId": "3",
+      });
+      if (searchWord?.trim()) {
+        qs.set("Filter.SearchWord", searchWord.trim());
+      }
       const response = await apiClient.get<PaginatedResult<UserAddUpdateDoctorDTO>>(
-        `/api/v1/Doctor/GetAll?PageNumber=${pageNumber}&PageSize=${pageSize}`
+        `/api/v1/Doctor/GetAll?${qs.toString()}`
       );
-      return (response.data?.result || []).filter((d) => d.typeId === 3);
+      return (response.data?.result || []).filter((d) => !d.typeId || d.typeId === 3);
     } catch {
       return [];
     }
   }
 
+  /**
+   * Updates a pharmacist profile via multipart/form-data (matching updated OpenAPI contract).
+   * Endpoint: POST /api/v1/Doctor/Update
+   */
   static async updatePharmacist(
-    dto: Partial<UserAddUpdateDoctorDTO> & { id: string }
+    dto: (Partial<UserAddUpdateDoctorDTO> & {
+      id: string;
+      profileImageFile?: File | Blob;
+      medicalLicenseFile?: File | Blob;
+      professionalIdFile?: File | Blob;
+    }) | FormData
   ): Promise<{ success: boolean; data?: UserAddUpdateDoctorDTO; error?: string }> {
     try {
+      let body: FormData;
+      if (dto instanceof FormData) {
+        body = dto;
+        if (!body.has("TypeId")) body.append("TypeId", "3");
+      } else {
+        body = new FormData();
+        const appendIfSet = (key: string, val: unknown) => {
+          if (val !== undefined && val !== null && String(val).trim() !== "") {
+            body.append(key, String(val));
+          }
+        };
+        appendIfSet("Id", dto.id);
+        appendIfSet("TypeId", dto.typeId ?? 3);
+        appendIfSet("NameAr", dto.nameAr);
+        appendIfSet("NameEn", dto.nameEn);
+        appendIfSet("BirthDate", dto.birthDate);
+        appendIfSet("GenderTypeId", dto.genderTypeId);
+        appendIfSet("Email", dto.email);
+        appendIfSet("Phone", dto.phone);
+        appendIfSet("NationalId", dto.nationalId);
+        appendIfSet("Address", dto.address);
+        appendIfSet("BloodTypeId", dto.bloodTypeId);
+        appendIfSet("UserName", dto.userName);
+        appendIfSet("Password", dto.password);
+        appendIfSet("CountryId", dto.countryId);
+        appendIfSet("StateId", dto.stateId);
+        appendIfSet("CityId", dto.cityId);
+        appendIfSet("License", dto.license);
+        appendIfSet("Specialization", dto.specialization);
+        appendIfSet("Clinic_Hospital", dto.clinic_Hospital);
+        appendIfSet("PharmacyName", dto.pharmacyName);
+        appendIfSet("ProfileImageName", dto.profileImageName);
+        appendIfSet("MedicalLicenseName", dto.medicalLicenseName);
+        appendIfSet("ProfessionalIDName", dto.professionalIDName);
+        if (dto.profileImageFile) body.append("ProfileImage", dto.profileImageFile);
+        if (dto.medicalLicenseFile) body.append("MedicalLicense", dto.medicalLicenseFile);
+        if (dto.professionalIdFile) body.append("ProfessionalID", dto.professionalIdFile);
+      }
+
       const response = await apiClient.post<UserAddUpdateDoctorDTO>(
         "/api/v1/Doctor/Update",
-        { ...dto, typeId: dto.typeId ?? 3 }
+        body,
+        { timeoutMs: 25000 }
       );
       return { success: true, data: response.data };
     } catch (err) {

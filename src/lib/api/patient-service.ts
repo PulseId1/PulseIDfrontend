@@ -21,6 +21,7 @@ import {
   AccessRequestItem,
   MedicalRecordItem,
   BloodTypeDTO,
+  PatientDoctorVisitDTO,
 } from "./types";
 
 export class PatientService {
@@ -36,8 +37,7 @@ export class PatientService {
    * - If completely unauthenticated, returns DEMO_PATIENT_PROFILE only when explicitly opted in during non-production development; otherwise returns EMPTY_PATIENT_PROFILE.
    */
   static async getPatientProfile(
-    patientId?: string,
-    _options?: { allowDemoPreview?: boolean }
+    patientId?: string
   ): Promise<UIPatientProfile> {
     // 1. Isolated Demo Session: Only active when explicit Demo Mode is selected (never with a real token)
     if (isDemoModeActive()) {
@@ -45,9 +45,18 @@ export class PatientService {
     }
 
     const token = TokenStorage.get();
-    const id =
-      patientId ||
-      (typeof window !== "undefined" ? localStorage.getItem(AUTH_USER_ID_KEY) : null);
+    const storedId = (() => {
+      if (typeof window === "undefined") return null;
+      try {
+        return (
+          window.sessionStorage.getItem(AUTH_USER_ID_KEY) ||
+          window.localStorage.getItem(AUTH_USER_ID_KEY)
+        );
+      } catch {
+        return null;
+      }
+    })();
+    const id = patientId || storedId;
 
     if (token && id && id.trim()) {
       try {
@@ -102,11 +111,19 @@ export class PatientService {
     }
 
     // Sanitize payload to match OpenAPI UserAddUpdateDTO strictly
+    const cleanImageName = (() => {
+      const raw = profile.profileImageName?.trim();
+      if (!raw) return undefined;
+      const marker = "/ProfileImage/";
+      const idx = raw.lastIndexOf(marker);
+      return idx >= 0 ? raw.slice(idx + marker.length) : raw;
+    })();
+    const cleanBirthDate = profile.birthDate?.trim();
     const payload: UserAddUpdateDTO = {
       id: profile.id,
       nameAr: profile.nameAr,
       nameEn: profile.nameEn,
-      birthDate: profile.birthDate,
+      ...(cleanBirthDate ? { birthDate: cleanBirthDate } : {}),
       genderTypeId: profile.genderTypeId,
       typeId: profile.typeId ?? 1,
       email: profile.email,
@@ -118,37 +135,13 @@ export class PatientService {
           ? profile.bloodTypeId
           : undefined,
       userName: profile.userName,
-      password: profile.password,
-      allergyMenu: profile.allergyMenu?.map((a) => ({
-        id: a.id,
-        name: a.name,
-        patientId: a.patientId,
-        date: a.date,
-      })),
-      chronicDiseases: profile.chronicDiseases?.map((c) => ({
-        id: c.id,
-        name: c.name,
-        patientId: c.patientId,
-        date: c.date,
-      })),
-      currentMedications: profile.currentMedications?.map((m) => ({
-        id: m.id,
-        patientId: m.patientId,
-        name: m.name,
-        date: m.date,
-      })),
-      pastMedicalHistory: profile.pastMedicalHistory?.map((h) => ({
-        id: h.id,
-        name: h.name,
-        userId: h.userId,
-        date: h.date,
-      })),
-      previousSurgicalProcedures: profile.previousSurgicalProcedures?.map((s) => ({
-        id: s.id,
-        name: s.name,
-        patientId: s.patientId,
-        date: s.date,
-      })),
+      ...(profile.password && profile.password.trim()
+        ? { password: profile.password }
+        : {}),
+      ...(cleanImageName ? { profileImageName: cleanImageName } : {}),
+      countryId: profile.countryId,
+      cityId: profile.cityId,
+      stateId: profile.stateId,
     };
 
     const response = await apiClient.post<UserAddUpdateDTO>(
@@ -168,13 +161,36 @@ export class PatientService {
   }
 
   /**
-   * Searches patients using the updated Swagger v2 contract (`SearchWord`).
-   * Endpoint: GET /api/v1/Patient/GetAll?SearchWord=...
+   * Marks the authenticated patient's profile as completed.
+   * Endpoint: POST /api/v1/Patient/CompleteProfile
    */
-  static async searchPatients(searchWord: string = ""): Promise<UserAddUpdateDTO[]> {
-    const qs = searchWord.trim() ? `?SearchWord=${encodeURIComponent(searchWord.trim())}` : "";
+  static async completeProfile(): Promise<boolean> {
+    try {
+      const response = await apiClient.post<unknown>("/api/v1/Patient/CompleteProfile");
+      return response.success;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Searches patients using the updated Swagger v1 contract (`SearchWord`, `PageNumber`, `PageSize`).
+   * Endpoint: GET /api/v1/Patient/GetAll?SearchWord=&PageNumber=&PageSize=
+   */
+  static async searchPatients(
+    searchWord: string = "",
+    pageNumber: number = 1,
+    pageSize: number = 50
+  ): Promise<UserAddUpdateDTO[]> {
+    const params = new URLSearchParams({
+      PageNumber: String(pageNumber),
+      PageSize: String(pageSize),
+    });
+    if (searchWord.trim()) {
+      params.set("SearchWord", searchWord.trim());
+    }
     const response = await apiClient.get<UserAddUpdateDTO[] | PaginatedResult<UserAddUpdateDTO>>(
-      `/api/v1/Patient/GetAll${qs}`
+      `/api/v1/Patient/GetAll?${params.toString()}`
     );
     const d = response.data;
     if (Array.isArray(d)) return d;
@@ -185,7 +201,7 @@ export class PatientService {
   }
 
   /**
-   * Lists patients with pagination wrapper (maps SearchWord contract from Swagger v2).
+   * Lists patients with pagination wrapper.
    * Endpoint: GET /api/v1/Patient/GetAll
    */
   static async getAllPatients(
@@ -193,7 +209,7 @@ export class PatientService {
   ): Promise<PaginatedResult<UserAddUpdateDTO>> {
     const pageNumber = params.pageNumber || 1;
     const pageSize = params.pageSize || 10;
-    const result = await PatientService.searchPatients(params.searchWord || "");
+    const result = await PatientService.searchPatients(params.searchWord || "", pageNumber, pageSize);
     return {
       pageNumber,
       pageSize,
@@ -218,15 +234,94 @@ export class PatientService {
   }
 
   /**
-   * Retrieves patient medical activity dashboard summary via Swagger v2 Patient endpoint.
-   * Endpoint: GET /api/v1/Patient/PatientMedicalActivityDashBoard?PatientId={patientId}
+   * Retrieves patient medical activity dashboard summary.
+   * Endpoint: GET /api/v1/Patient/PatientMedicalActivityDashBoard?PatientId={patientId}&Top={top}
    */
-  static async getMedicalActivityDashboard(patientId: string): Promise<Record<string, unknown> | null> {
+  static async getMedicalActivityDashboard(
+    patientId: string,
+    top: number = 20
+  ): Promise<Record<string, unknown> | null> {
     if (!patientId?.trim()) return null;
     const response = await apiClient.get<Record<string, unknown>>(
-      `/api/v1/Patient/PatientMedicalActivityDashBoard?PatientId=${encodeURIComponent(patientId.trim())}`
+      `/api/v1/Patient/PatientMedicalActivityDashBoard?PatientId=${encodeURIComponent(patientId.trim())}&Top=${encodeURIComponent(top)}`
     );
     return response.data || null;
+  }
+
+  /**
+   * Retrieves patient's decided request history.
+   * Endpoint: GET /api/v1/Patient/PatientsRequetsHistory?PatientId={patientId}
+   */
+  static async getPatientRequestsHistory(patientId: string): Promise<Record<string, unknown>[]> {
+    if (!patientId?.trim()) return [];
+    const response = await apiClient.get<Record<string, unknown>[] | { result?: Record<string, unknown>[] }>(
+      `/api/v1/Patient/PatientsRequetsHistory?PatientId=${encodeURIComponent(patientId.trim())}`
+    );
+    const d = response.data;
+    if (Array.isArray(d)) return d;
+    if (d && typeof d === "object" && Array.isArray(d.result)) return d.result;
+    return [];
+  }
+
+  /**
+   * Retrieves patient request detail payload by RequestId.
+   * Endpoint: GET /api/v1/Patient/PatientRequestDetailById?RequestId={requestId}
+   */
+  static async getPatientRequestDetailById(
+    requestId: number | string
+  ): Promise<Record<string, unknown> | null> {
+    const clean = String(requestId ?? "").trim();
+    if (!clean) return null;
+    try {
+      const response = await apiClient.get<Record<string, unknown>>(
+        `/api/v1/Patient/PatientRequestDetailById?RequestId=${encodeURIComponent(clean)}`
+      );
+      return response.data || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Retrieves patient's recorded visits with a specific doctor.
+   * Endpoint: GET /api/v1/Patient/PatientsDoctorVisits?PatientId={patientId}&DoctorId={doctorId}
+   */
+  static async getPatientDoctorVisits(
+    patientId: string,
+    doctorId: string
+  ): Promise<PatientDoctorVisitDTO[]> {
+    if (!patientId?.trim() || !doctorId?.trim()) return [];
+    const response = await apiClient.get<
+      PatientDoctorVisitDTO[] | { result?: PatientDoctorVisitDTO[]; visits?: PatientDoctorVisitDTO[] }
+    >(
+      `/api/v1/Patient/PatientsDoctorVisits?PatientId=${encodeURIComponent(patientId.trim())}&DoctorId=${encodeURIComponent(doctorId.trim())}`
+    );
+    const d = response.data;
+    if (Array.isArray(d)) return d;
+    if (d && typeof d === "object") {
+      if (Array.isArray(d.result)) return d.result;
+      if (Array.isArray(d.visits)) return d.visits;
+    }
+    return [];
+  }
+
+  /**
+   * Retrieves patient-doctor visit summary counts.
+   * Endpoint: GET /api/v1/Patient/PatientsDoctorVisitsCount?PatientId={patientId}&DoctorId={doctorId}
+   */
+  static async getPatientDoctorVisitsCount(
+    patientId: string,
+    doctorId: string
+  ): Promise<Record<string, unknown> | null> {
+    if (!patientId?.trim() || !doctorId?.trim()) return null;
+    try {
+      const response = await apiClient.get<Record<string, unknown>>(
+        `/api/v1/Patient/PatientsDoctorVisitsCount?PatientId=${encodeURIComponent(patientId.trim())}&DoctorId=${encodeURIComponent(doctorId.trim())}`
+      );
+      return response.data || null;
+    } catch {
+      return null;
+    }
   }
 
   /**

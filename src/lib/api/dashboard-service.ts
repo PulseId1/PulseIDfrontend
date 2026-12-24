@@ -25,28 +25,78 @@ export class DashboardService {
    * Endpoint: GET /api/v1/DashBoard/GetDoctorsPatients?Id={doctorId}
    */
   static async getDoctorsPatients(doctorId: string): Promise<DashboardDoctorPatientItem[]> {
-    const response = await apiClient.get<DashboardDoctorPatientItem[]>(
-      `/api/v1/DashBoard/GetDoctorsPatients?Id=${encodeURIComponent(doctorId)}`
-    );
-    return Array.isArray(response.data) ? response.data : [];
+    const response = await apiClient.get<
+      DashboardDoctorPatientItem[] | { result?: DashboardDoctorPatientItem[] }
+    >(`/api/v1/DashBoard/GetDoctorsPatients?Id=${encodeURIComponent(doctorId)}`);
+    const d = response.data;
+    if (Array.isArray(d)) return d;
+    if (d && typeof d === "object" && Array.isArray(d.result)) return d.result;
+    return [];
   }
 
   /**
    * Fetches patient access requests directed to or from a doctor.
    * Endpoint: GET /api/v1/DashBoard/GetDoctorsPatientsRequets?Id={doctorId}&StatusId={statusId}
+   * Note: Swagger requires both Id and StatusId (1=Pending, 2=Approved, 3=Reject).
+   * When statusId is omitted, queries all 3 status buckets in parallel and deduplicates.
    */
   static async getDoctorsPatientsRequests(
     doctorId: string,
     statusId?: number
   ): Promise<DashboardDoctorRequestItem[]> {
-    const qs = statusId !== undefined
-      ? `?Id=${encodeURIComponent(doctorId)}&StatusId=${encodeURIComponent(statusId)}`
-      : `?Id=${encodeURIComponent(doctorId)}`;
+    const fetchForStatus = async (st: number): Promise<DashboardDoctorRequestItem[]> => {
+      const response = await apiClient.get<
+        DashboardDoctorRequestItem[] | { result?: DashboardDoctorRequestItem[] }
+      >(
+        `/api/v1/DashBoard/GetDoctorsPatientsRequets?Id=${encodeURIComponent(doctorId)}&StatusId=${encodeURIComponent(st)}`
+      );
+      const d = response.data;
+      const list = Array.isArray(d)
+        ? d
+        : d && typeof d === "object" && Array.isArray(d.result)
+          ? d.result
+          : [];
+      return list.map((item) => ({
+        ...item,
+        statusId: typeof item.statusId === "number" ? item.statusId : st,
+      }));
+    };
 
-    const response = await apiClient.get<DashboardDoctorRequestItem[]>(
-      `/api/v1/DashBoard/GetDoctorsPatientsRequets${qs}`
-    );
-    return Array.isArray(response.data) ? response.data : [];
+    if (statusId !== undefined) {
+      return fetchForStatus(statusId);
+    }
+
+    const settled = await Promise.allSettled([
+      fetchForStatus(1),
+      fetchForStatus(2),
+      fetchForStatus(3),
+      fetchForStatus(4),
+    ]);
+    const merged: DashboardDoctorRequestItem[] = [];
+    const seenIds = new Set<string>();
+    let firstRejection: unknown = null;
+    let fulfilledCount = 0;
+
+    for (const res of settled) {
+      if (res.status === "fulfilled") {
+        fulfilledCount += 1;
+        for (const row of res.value) {
+          const key = row.id !== undefined ? String(row.id) : `${row.patientId ?? ""}-${row.date ?? ""}-${merged.length}`;
+          if (!seenIds.has(key)) {
+            seenIds.add(key);
+            merged.push(row);
+          }
+        }
+      } else if (!firstRejection) {
+        firstRejection = res.reason;
+      }
+    }
+
+    if (fulfilledCount === 0 && firstRejection) {
+      throw firstRejection;
+    }
+
+    return merged;
   }
 
   /**

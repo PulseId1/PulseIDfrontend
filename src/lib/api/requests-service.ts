@@ -16,23 +16,30 @@ export class RequestsService {
   static async getAll(
     pageNumber: number = 1,
     pageSize: number = 20,
-    patientId?: string
+    patientId?: string,
+    doctorId?: string,
+    statusId?: number
   ): Promise<PaginatedResult<RequestsDTO>> {
-    if (!patientId || !patientId.trim()) {
+    if ((!patientId || !patientId.trim()) && (!doctorId || !doctorId.trim())) {
       return { pageNumber, pageSize, totalCount: 0, result: [] };
     }
     const params = new URLSearchParams({
       PageNumber: String(pageNumber),
       PageSize: String(pageSize),
-      PatientId: patientId.trim(),
     });
+    if (patientId?.trim()) params.set("PatientId", patientId.trim());
+    if (doctorId?.trim()) params.set("DoctorId", doctorId.trim());
+    if (typeof statusId === "number") params.set("StatusId", String(statusId));
     const response = await apiClient.get<PaginatedResult<RequestsDTO>>(
       `/api/v1/Requests/GetAll?${params.toString()}`
     );
     const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
     return {
       ...data,
-      result: (data.result || []).filter((r) => !r.patientId || r.patientId === patientId.trim()),
+      result: (data.result || []).filter((r) => {
+        if (patientId?.trim() && r.patientId && r.patientId !== patientId.trim()) return false;
+        return true;
+      }),
     };
   }
 
@@ -61,6 +68,10 @@ export class RequestsService {
         statusId: dto.statusId ?? 1, // 1 = Pending
         note: dto.note || "",
         date: dto.date || new Date().toISOString(),
+        ...(dto.permissionLevel ? { permissionLevel: dto.permissionLevel } : {}),
+        ...(dto.categories ? { categories: dto.categories } : {}),
+        ...(dto.expiresAt ? { expiresAt: dto.expiresAt } : {}),
+        ...(dto.reason ? { reason: dto.reason } : {}),
       };
 
       const response = await apiClient.post<RequestsDTO>(
@@ -99,18 +110,55 @@ export class RequestsService {
 
   /**
    * Approves or rejects a request through the Patient/DashBoard endpoint.
-   * Endpoint: POST /api/v1/DashBoard/PatientsRequetsApprove?id={requestId}&StatusId={statusId}
-   * Changed from HTTP GET -> POST in Swagger v2 (GET now returns 405).
-   * StatusId: 2 = Approved, 3 = Rejected
+   * Endpoint: POST /api/v1/DashBoard/PatientsRequetsApprove?RequestId={requestId}&RequestStatusId={statusId}
+   * RequestStatusId: 2 = Approved, 3 = Rejected
    */
   static async setRequestStatus(
     requestId: number,
     statusId: number
   ): Promise<boolean> {
     const response = await apiClient.post<unknown>(
-      `/api/v1/DashBoard/PatientsRequetsApprove?id=${encodeURIComponent(requestId)}&StatusId=${encodeURIComponent(statusId)}`
+      `/api/v1/DashBoard/PatientsRequetsApprove?RequestId=${encodeURIComponent(requestId)}&RequestStatusId=${encodeURIComponent(statusId)}`
     );
     return response.success;
+  }
+
+  /**
+   * Fetches patient access requests filtered by status.
+   * Endpoint: GET /api/v1/DashBoard/GetPatientsRequets?PatientId={patientId}&RequestStatusId={requestStatusId}
+   */
+  static async getPatientRequestsByStatus(
+    patientId: string,
+    requestStatusId: number
+  ): Promise<Record<string, unknown>[]> {
+    if (!patientId || !patientId.trim()) return [];
+    const response = await apiClient.get<
+      Record<string, unknown>[] | { result?: Record<string, unknown>[] }
+    >(
+      `/api/v1/DashBoard/GetPatientsRequets?PatientId=${encodeURIComponent(patientId.trim())}&RequestStatusId=${encodeURIComponent(requestStatusId)}`
+    );
+    const d = response.data;
+    if (Array.isArray(d)) return d;
+    if (d && typeof d === "object" && Array.isArray(d.result)) return d.result;
+    return [];
+  }
+
+  /**
+   * Fetches patient request status counts.
+   * Endpoint: GET /api/v1/DashBoard/PatientRequestsStatusTypeCount?PatientId={patientId}
+   */
+  static async getPatientRequestsStatusCounts(
+    patientId: string
+  ): Promise<Record<string, unknown> | null> {
+    if (!patientId || !patientId.trim()) return null;
+    try {
+      const response = await apiClient.get<Record<string, unknown>>(
+        `/api/v1/DashBoard/PatientRequestsStatusTypeCount?PatientId=${encodeURIComponent(patientId.trim())}`
+      );
+      return response.data || null;
+    } catch {
+      return null;
+    }
   }
 
   /**

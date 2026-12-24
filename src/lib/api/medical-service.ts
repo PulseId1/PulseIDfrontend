@@ -53,9 +53,29 @@ export class MedicalService {
       name: dto.name,
       patientId: dto.patientId,
       date: dto.date || new Date().toISOString(),
+      ...(dto.reaction ? { reaction: dto.reaction } : {}),
+      ...(dto.severity ? { severity: dto.severity } : {}),
+      ...(dto.notes ? { notes: dto.notes } : {}),
     };
     const response = await apiClient.post<AllergyMenuDTO>(
       "/api/v1/AllergyMenu/Create",
+      clean
+    );
+    return response.data || clean;
+  }
+
+  static async updateAllergy(dto: AllergyMenuDTO): Promise<AllergyMenuDTO> {
+    const clean: AllergyMenuDTO = {
+      id: dto.id,
+      name: dto.name,
+      patientId: dto.patientId,
+      date: dto.date || new Date().toISOString(),
+      ...(dto.reaction !== undefined ? { reaction: dto.reaction } : {}),
+      ...(dto.severity !== undefined ? { severity: dto.severity } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+    };
+    const response = await apiClient.post<AllergyMenuDTO>(
+      "/api/v1/AllergyMenu/Update",
       clean
     );
     return response.data || clean;
@@ -96,9 +116,31 @@ export class MedicalService {
       name: dto.name,
       patientId: dto.patientId,
       date: dto.date || new Date().toISOString(),
+      ...(dto.clinicalStatus ? { clinicalStatus: dto.clinicalStatus } : {}),
+      ...(dto.severity ? { severity: dto.severity } : {}),
+      ...(dto.notes ? { notes: dto.notes } : {}),
     };
     const response = await apiClient.post<ChronicDiseasesDTO>(
       "/api/v1/ChronicDiseases/Create",
+      clean
+    );
+    return response.data || clean;
+  }
+
+  static async updateChronicDisease(
+    dto: ChronicDiseasesDTO
+  ): Promise<ChronicDiseasesDTO> {
+    const clean: ChronicDiseasesDTO = {
+      id: dto.id,
+      name: dto.name,
+      patientId: dto.patientId,
+      date: dto.date || new Date().toISOString(),
+      ...(dto.clinicalStatus !== undefined ? { clinicalStatus: dto.clinicalStatus } : {}),
+      ...(dto.severity !== undefined ? { severity: dto.severity } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+    };
+    const response = await apiClient.post<ChronicDiseasesDTO>(
+      "/api/v1/ChronicDiseases/Update",
       clean
     );
     return response.data || clean;
@@ -139,9 +181,33 @@ export class MedicalService {
       name: dto.name,
       patientId: dto.patientId,
       date: dto.date || new Date().toISOString(),
+      ...(dto.clinicalStatus ? { clinicalStatus: dto.clinicalStatus } : {}),
+      ...(dto.dosage ? { dosage: dto.dosage } : {}),
+      ...(dto.frequency ? { frequency: dto.frequency } : {}),
+      ...(dto.notes ? { notes: dto.notes } : {}),
     };
     const response = await apiClient.post<CurrentMedicationsDTO>(
       "/api/v1/CurrentMedications/Create",
+      clean
+    );
+    return response.data || clean;
+  }
+
+  static async updateCurrentMedication(
+    dto: CurrentMedicationsDTO
+  ): Promise<CurrentMedicationsDTO> {
+    const clean: CurrentMedicationsDTO = {
+      id: dto.id,
+      name: dto.name,
+      patientId: dto.patientId,
+      date: dto.date || new Date().toISOString(),
+      ...(dto.clinicalStatus !== undefined ? { clinicalStatus: dto.clinicalStatus } : {}),
+      ...(dto.dosage !== undefined ? { dosage: dto.dosage } : {}),
+      ...(dto.frequency !== undefined ? { frequency: dto.frequency } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+    };
+    const response = await apiClient.post<CurrentMedicationsDTO>(
+      "/api/v1/CurrentMedications/Update",
       clean
     );
     return response.data || clean;
@@ -171,7 +237,10 @@ export class MedicalService {
     const data = response.data || { pageNumber, pageSize, totalCount: 0, result: [] };
     return {
       ...data,
-      result: (data.result || []).filter((r) => !r.userId || r.userId === patientId.trim()),
+      result: (data.result || []).filter((r) => {
+        const ownerId = r.patientId || r.userId;
+        return !ownerId || ownerId === patientId.trim();
+      }),
     };
   }
 
@@ -180,14 +249,41 @@ export class MedicalService {
   ): Promise<PastMedicalHistoryDTO> {
     const clean: PastMedicalHistoryDTO = {
       name: dto.name,
-      userId: dto.userId,
+      patientId: dto.patientId || dto.userId,
       date: dto.date || new Date().toISOString(),
+      ...(dto.clinicalStatus ? { clinicalStatus: dto.clinicalStatus } : {}),
+      ...(dto.notes ? { notes: dto.notes } : {}),
     };
     const response = await apiClient.post<PastMedicalHistoryDTO>(
       "/api/v1/PastMedicalHistory/Create",
       clean
     );
     return response.data || clean;
+  }
+
+  static async updatePastMedicalHistory(
+    dto: PastMedicalHistoryDTO
+  ): Promise<PastMedicalHistoryDTO> {
+    const clean: PastMedicalHistoryDTO = {
+      id: dto.id,
+      name: dto.name,
+      patientId: dto.patientId || dto.userId,
+      date: dto.date || new Date().toISOString(),
+      ...(dto.clinicalStatus !== undefined ? { clinicalStatus: dto.clinicalStatus } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+    };
+    const response = await apiClient.post<PastMedicalHistoryDTO>(
+      "/api/v1/PastMedicalHistory/Update",
+      clean
+    );
+    return response.data || clean;
+  }
+
+  static async deletePastMedicalHistory(id: number): Promise<boolean> {
+    const response = await apiClient.post(
+      `/api/v1/PastMedicalHistory/delete?id=${encodeURIComponent(id)}`
+    );
+    return response.success;
   }
 
   // ==========================================================================
@@ -219,6 +315,16 @@ export class MedicalService {
       dto
     );
     return response.data || (dto as MedicalHistoryDTO);
+  }
+
+  static async updateMedicalHistory(
+    dto: MedicalHistoryDTO
+  ): Promise<MedicalHistoryDTO> {
+    const response = await apiClient.post<MedicalHistoryDTO>(
+      "/api/v1/MedicalHistory/Update",
+      dto
+    );
+    return response.data || dto;
   }
 
   static async deleteMedicalHistory(id: number): Promise<boolean> {
@@ -256,9 +362,31 @@ export class MedicalService {
       name: dto.name,
       patientId: dto.patientId,
       date: dto.date || new Date().toISOString(),
+      ...(dto.facilityName ? { facilityName: dto.facilityName } : {}),
+      ...(dto.surgeon ? { surgeon: dto.surgeon } : {}),
+      ...(dto.notes ? { notes: dto.notes } : {}),
     };
     const response = await apiClient.post<PreviousSurgicalProceduresDTO>(
       "/api/v1/PreviousSurgicalProcedures/Create",
+      clean
+    );
+    return response.data || clean;
+  }
+
+  static async updatePreviousSurgicalProcedure(
+    dto: PreviousSurgicalProceduresDTO
+  ): Promise<PreviousSurgicalProceduresDTO> {
+    const clean: PreviousSurgicalProceduresDTO = {
+      id: dto.id,
+      name: dto.name,
+      patientId: dto.patientId,
+      date: dto.date || new Date().toISOString(),
+      ...(dto.facilityName !== undefined ? { facilityName: dto.facilityName } : {}),
+      ...(dto.surgeon !== undefined ? { surgeon: dto.surgeon } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+    };
+    const response = await apiClient.post<PreviousSurgicalProceduresDTO>(
+      "/api/v1/PreviousSurgicalProcedures/Update",
       clean
     );
     return response.data || clean;

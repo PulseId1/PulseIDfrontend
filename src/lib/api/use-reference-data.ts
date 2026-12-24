@@ -7,6 +7,7 @@ import { DEMO_EGYPTIAN_STATES, DEMO_EGYPTIAN_CITIES } from "@/lib/demo/demo-data
 
 export interface UseReferenceDataOptions {
   mode?: "live" | "demo";
+  countryId?: number | null;
 }
 
 export interface UseReferenceDataReturn {
@@ -40,6 +41,7 @@ export function useReferenceData(
   options: UseReferenceDataOptions = {}
 ): UseReferenceDataReturn {
   const mode = options.mode ?? "live";
+  const countryId = options.countryId ?? null;
 
   const [states, setStates] = useState<StatesDTO[]>(() =>
     mode === "demo" ? DEMO_EGYPTIAN_STATES : []
@@ -85,6 +87,7 @@ export function useReferenceData(
       const res = await ReferenceService.getStatesWithStatus({
         signal: controller.signal,
         allowDemoFallback: false,
+        countryId: countryId ?? undefined,
       });
       if (!controller.signal.aborted) {
         setStates(res.items);
@@ -100,7 +103,7 @@ export function useReferenceData(
         setIsLoadingStates(false);
       }
     }
-  }, [mode]);
+  }, [mode, countryId]);
 
   // Fetch Cities for a specific stateId (no demo fallback in live mode)
   const fetchCitiesForState = useCallback(
@@ -172,7 +175,9 @@ export function useReferenceData(
     setIsLoadingBloodTypes(true);
     setBloodTypesError(null);
     try {
-      const res = await ReferenceService.getBloodTypesWithStatus();
+      const res = await ReferenceService.getBloodTypesWithStatus({
+        allowDemoFallback: mode === "demo",
+      });
       setBloodTypes(
         res.items && res.items.length > 0
           ? res.items
@@ -180,16 +185,26 @@ export function useReferenceData(
           ? ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES
           : []
       );
-    } catch {
+      if (mode === "live" && res.error) {
+        setBloodTypesError(res.error);
+      }
+    } catch (err) {
       setBloodTypes(mode === "demo" ? ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES : []);
+      if (mode === "live") {
+        setBloodTypesError(
+          err instanceof Error ? err.message : "Failed to load blood types from backend."
+        );
+      }
     } finally {
       setIsLoadingBloodTypes(false);
     }
   }, [mode]);
 
   const [prevMode, setPrevMode] = useState<"live" | "demo">(mode);
-  if (prevMode !== mode) {
+  const [prevCountryId, setPrevCountryId] = useState<number | null>(countryId);
+  if (prevMode !== mode || (mode === "live" && prevCountryId !== countryId)) {
     setPrevMode(mode);
+    setPrevCountryId(countryId);
     setSelectedStateIdState(null);
     setSelectedCityId(null);
     setCities([]);
@@ -200,7 +215,7 @@ export function useReferenceData(
     setIsLoadingCities(false);
   }
 
-  // Reset refs/caches on mode change & load states asynchronously without synchronous setState in effect
+  // Reset refs/caches on mode or country change & load states asynchronously without synchronous setState in effect
   useEffect(() => {
     citiesCacheRef.current.clear();
     selectedStateIdRef.current = null;
@@ -217,6 +232,7 @@ export function useReferenceData(
     ReferenceService.getStatesWithStatus({
       signal: controller.signal,
       allowDemoFallback: false,
+      countryId: countryId ?? undefined,
     })
       .then((res) => {
         if (!controller.signal.aborted) {
@@ -241,7 +257,7 @@ export function useReferenceData(
       statesAbortRef.current?.abort();
       citiesAbortRef.current?.abort();
     };
-  }, [mode]);
+  }, [mode, countryId]);
 
   // Dependent state change handler: clears selected city immediately, prevents duplicate fetches, cancels stale requests
   const setSelectedStateId = useCallback(

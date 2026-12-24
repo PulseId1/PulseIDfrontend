@@ -19,6 +19,8 @@ import { apiClient } from "./client";
 import {
   BloodTypeDTO,
   CountriesDTO,
+  LookupItemDTO,
+  LookupValuesDTO,
   PlacesDTO,
   PlacesTypeDTO,
   RequestsStatusTypeDTO,
@@ -40,10 +42,15 @@ export class ReferenceService {
    * Endpoint: GET /api/v1/BloodType/GetAll (added in Swagger v2).
    * Returns empty array + isLive flag helper cleanly rather than submitting fake IDs when DB has placeholder rows only.
    */
-  static async getBloodTypesWithStatus(): Promise<{ items: BloodTypeDTO[]; isLiveSeeded: boolean }> {
+  static async getBloodTypesWithStatus(options?: {
+    allowDemoFallback?: boolean;
+    signal?: AbortSignal;
+  }): Promise<{ items: BloodTypeDTO[]; isLiveSeeded: boolean; error?: string }> {
+    const allowDemoFallback = options?.allowDemoFallback ?? false;
     try {
       const response = await apiClient.get<PaginatedResult<BloodTypeDTO> | BloodTypeDTO[]>(
-        "/api/v1/BloodType/GetAll?PageNumber=1&PageSize=50"
+        "/api/v1/BloodType/GetAll?PageNumber=1&PageSize=50",
+        { signal: options?.signal, skipAuth: true }
       );
       const raw = Array.isArray(response.data)
         ? response.data
@@ -51,15 +58,22 @@ export class ReferenceService {
         ? response.data.result
         : [];
       const valid = raw.filter(
-        (b) => !isPlaceholderText(b.nameEn || b.nameAr) && /^(A|B|AB|O)[+-]?(\s|\(|$)/i.test((b.nameEn || "").trim())
+        (b) => !isPlaceholderText(b.nameEn) || !isPlaceholderText(b.nameAr)
       );
       if (valid.length > 0) {
         return { items: valid, isLiveSeeded: true };
       }
-    } catch {
-      // Backend unavailable
+      return {
+        items: allowDemoFallback ? ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES : [],
+        isLiveSeeded: false,
+      };
+    } catch (err) {
+      return {
+        items: allowDemoFallback ? ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES : [],
+        isLiveSeeded: false,
+        error: err instanceof Error ? err.message : "Failed to load blood types from backend.",
+      };
     }
-    return { items: ReferenceService.PRESENTATION_ONLY_BLOOD_TYPES, isLiveSeeded: false };
   }
 
   static async getBloodTypes(): Promise<BloodTypeDTO[]> {
@@ -70,7 +84,8 @@ export class ReferenceService {
   static async getCountries(): Promise<CountriesDTO[]> {
     try {
       const response = await apiClient.get<PaginatedResult<CountriesDTO>>(
-        "/api/v1/Countries/GetAll?PageNumber=1&PageSize=100"
+        "/api/v1/Countries/GetAll?PageNumber=1&PageSize=100",
+        { skipAuth: true }
       );
       const list = response.data?.result || [];
       return list.filter((c) => !isPlaceholderText(c.nameEn || c.nameAr));
@@ -82,7 +97,8 @@ export class ReferenceService {
   static async getRequestStatusTypes(): Promise<RequestsStatusTypeDTO[]> {
     try {
       const response = await apiClient.get<PaginatedResult<RequestsStatusTypeDTO>>(
-        "/api/v1/RequestsStatusType/GetAll?PageNumber=1&PageSize=50"
+        "/api/v1/RequestsStatusType/GetAll?PageNumber=1&PageSize=50",
+        { skipAuth: true }
       );
       return response.data?.result || [];
     } catch {
@@ -96,10 +112,16 @@ export class ReferenceService {
         typeId !== undefined && typeId !== null
           ? `?PageNumber=1&PageSize=50&TypeId=${encodeURIComponent(typeId)}`
           : "?PageNumber=1&PageSize=50";
-      const response = await apiClient.get<PaginatedResult<PlacesDTO> | null>(
-        `/api/v1/Places/GetAll${qs}`
+      const response = await apiClient.get<PaginatedResult<PlacesDTO> | PlacesDTO[] | null>(
+        `/api/v1/Places/GetAll${qs}`,
+        { skipAuth: true }
       );
-      return response.data?.result || [];
+      const raw = Array.isArray(response.data)
+        ? response.data
+        : response.data && Array.isArray(response.data.result)
+        ? response.data.result
+        : [];
+      return raw.filter((p) => !isPlaceholderText(p.nameEn) || !isPlaceholderText(p.nameAr));
     } catch {
       return [];
     }
@@ -108,11 +130,60 @@ export class ReferenceService {
   static async getPlacesTypes(): Promise<PlacesTypeDTO[]> {
     try {
       const response = await apiClient.get<PaginatedResult<PlacesTypeDTO> | null>(
-        "/api/v1/PlacesType/GetAll?PageNumber=1&PageSize=50"
+        "/api/v1/PlacesType/GetAll?PageNumber=1&PageSize=50",
+        { skipAuth: true }
       );
       return response.data?.result || [];
     } catch {
       return [];
+    }
+  }
+
+  static async getGenderTypes(): Promise<LookupItemDTO[]> {
+    try {
+      const response = await apiClient.get<LookupItemDTO[]>(
+        "/api/v1/Lookups/GenderTypes",
+        { skipAuth: true }
+      );
+      return Array.isArray(response.data) ? response.data : [];
+    } catch {
+      return [];
+    }
+  }
+
+  static async getSpecializations(): Promise<LookupItemDTO[]> {
+    try {
+      const response = await apiClient.get<LookupItemDTO[]>(
+        "/api/v1/Lookups/Specializations",
+        { skipAuth: true }
+      );
+      return Array.isArray(response.data) ? response.data : [];
+    } catch {
+      return [];
+    }
+  }
+
+  static async getUserTypes(): Promise<LookupItemDTO[]> {
+    try {
+      const response = await apiClient.get<LookupItemDTO[]>(
+        "/api/v1/Lookups/UserTypes",
+        { skipAuth: true }
+      );
+      return Array.isArray(response.data) ? response.data : [];
+    } catch {
+      return [];
+    }
+  }
+
+  static async getLookupValues(): Promise<LookupValuesDTO | null> {
+    try {
+      const response = await apiClient.get<LookupValuesDTO>(
+        "/api/v1/Lookups/Values",
+        { skipAuth: true }
+      );
+      return response.data || null;
+    } catch {
+      return null;
     }
   }
 
@@ -123,6 +194,7 @@ export class ReferenceService {
   static async getStatesWithStatus(options?: {
     signal?: AbortSignal;
     allowDemoFallback?: boolean;
+    countryId?: number;
   }): Promise<{ items: StatesDTO[]; isLiveSeeded: boolean }> {
     const allowDemoFallback = options?.allowDemoFallback ?? false;
     const pageSize = 100;
@@ -132,8 +204,12 @@ export class ReferenceService {
 
     try {
       for (let page = 1; page <= maxPages; page++) {
+        const countryQs =
+          options?.countryId !== undefined && options?.countryId !== null
+            ? `&Filter.CountryId=${encodeURIComponent(options.countryId)}`
+            : "";
         const response = await apiClient.get<PaginatedResult<StatesDTO> | StatesDTO[]>(
-          `/api/v1/States/GetAll?PageNumber=${page}&PageSize=${pageSize}`,
+          `/api/v1/States/GetAll?PageNumber=${page}&PageSize=${pageSize}${countryQs}`,
           { signal: options?.signal, skipAuth: true }
         );
         const batch = Array.isArray(response.data)

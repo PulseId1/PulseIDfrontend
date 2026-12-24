@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import {
   TokenStorage,
+  RefreshTokenStorage,
   AUTH_ROLE_KEY,
   AUTH_USER_ID_KEY,
   AUTH_USER_NAME_KEY,
@@ -58,9 +59,12 @@ export interface AuthState {
   userName: string | null;
   userNameAr: string | null;
   userRole: UserRole | null;
+  profileImageUrl: string | null;
+  isProfileCompleted: boolean | null;
   isAuthenticated: boolean;
   isTokenVerified: boolean;
   isLoading: boolean;
+  isLoggingOut: boolean;
   status: AuthStatus;
   error: string | null;
   mode: AppMode;
@@ -76,7 +80,7 @@ export interface AuthContextValue extends AuthState {
   // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
   enterDevPreview: (role: "patient" | "doctor" | "pharmacist") => void;
   enterBackendMode: () => void;
-  logout: () => void;
+  logout: (redirectPath?: string | null) => void;
   clearError: () => void;
   setVerified: (verified: boolean) => void;
   getDashboardPath: () => string;
@@ -96,9 +100,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [userName, setUserName] = useState<string | null>(null);
   const [userNameAr, setUserNameAr] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [isProfileCompleted, setIsProfileCompleted] = useState<boolean | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isTokenVerified, setIsTokenVerified] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
   const [status, setStatus] = useState<AuthStatus>("initializing");
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<AppMode>("backend");
@@ -127,6 +134,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUserName(null);
       setUserNameAr(null);
       setUserRole(null);
+      setProfileImageUrl(null);
+      setIsProfileCompleted(null);
       setIsAuthenticated(false);
       setIsTokenVerified(false);
       setMode("backend");
@@ -145,25 +154,78 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // 1. Explicit or token-backed Backend Mode (strictly takes precedence)
         if (storedMode === "backend" || (storedToken && !TokenStorage.isFakeToken(storedToken))) {
           setStoredAppMode("backend");
-          const storedRole = (localStorage.getItem(AUTH_ROLE_KEY) as UserRole) || null;
-          const storedUserId = localStorage.getItem(AUTH_USER_ID_KEY) || null;
-          const storedUserName = localStorage.getItem(AUTH_USER_NAME_KEY) || null;
+          const readMeta = (key: string): string | null => {
+            try {
+              const sVal = window.sessionStorage.getItem(key);
+              if (sVal) return sVal;
+              const lVal = window.localStorage.getItem(key);
+              if (lVal) {
+                window.sessionStorage.setItem(key, lVal);
+                window.localStorage.removeItem(key);
+                return lVal;
+              }
+            } catch {}
+            return null;
+          };
+          const storedRole = (readMeta(AUTH_ROLE_KEY) as UserRole) || null;
+          const storedUserId = readMeta(AUTH_USER_ID_KEY);
+          const storedUserName = readMeta(AUTH_USER_NAME_KEY);
 
           if (storedToken && !TokenStorage.isFakeToken(storedToken)) {
             setToken(storedToken);
             setUserRole(storedRole);
             setUserId(storedUserId);
             setUserName(storedUserName);
-            try {
-              setUserNameAr(localStorage.getItem(AUTH_USER_NAME_AR_KEY) || null);
-            } catch {
-              setUserNameAr(null);
-            }
+            setUserNameAr(readMeta(AUTH_USER_NAME_AR_KEY));
             setIsAuthenticated(true);
             setIsTokenVerified(false);
             setMode("backend");
             setIsDevPreview(false);
             setStatus("authenticated-unverified");
+
+            // Verify token & hydrate session profile via GET /api/v1/Users/Me
+            AuthService.getMe()
+              .then((me) => {
+                if (!me.success) return;
+                setIsTokenVerified(true);
+                setStatus("authenticated-verified");
+                if (me.role) {
+                  setUserRole(me.role);
+                  try {
+                    window.sessionStorage.setItem(AUTH_ROLE_KEY, me.role);
+                  } catch {}
+                }
+                const nextId = me.userId || me.user?.id;
+                if (nextId) {
+                  setUserId(nextId);
+                  try {
+                    window.sessionStorage.setItem(AUTH_USER_ID_KEY, nextId);
+                  } catch {}
+                }
+                const nextName =
+                  me.user?.nameEn || me.user?.nameAr || me.user?.userName || null;
+                if (nextName) {
+                  setUserName(nextName);
+                  try {
+                    window.sessionStorage.setItem(AUTH_USER_NAME_KEY, nextName);
+                  } catch {}
+                }
+                if (me.user?.nameAr) {
+                  setUserNameAr(me.user.nameAr);
+                  try {
+                    window.sessionStorage.setItem(AUTH_USER_NAME_AR_KEY, me.user.nameAr);
+                  } catch {}
+                }
+                if (me.profileImageUrl !== undefined) {
+                  setProfileImageUrl(me.profileImageUrl ?? null);
+                }
+                if (typeof me.isProfileCompleted === "boolean") {
+                  setIsProfileCompleted(me.isProfileCompleted);
+                }
+              })
+              .catch(() => {
+                // Network errors leave session in authenticated-unverified state; 401 is handled by ApiClient
+              });
           } else {
             TokenStorage.clear();
             setToken(null);
@@ -420,6 +482,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUserName(null);
       setUserNameAr(null);
       setUserRole(null);
+      setProfileImageUrl(null);
+      setIsProfileCompleted(null);
       setIsAuthenticated(false);
       setIsTokenVerified(false);
       setMode("backend");
@@ -429,7 +493,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (response.success && response.token) {
           TokenStorage.set(response.token);
+          RefreshTokenStorage.set(response.refreshToken ?? null);
           setToken(response.token);
+          setProfileImageUrl(response.profileImageUrl ?? null);
+          setIsProfileCompleted(
+            typeof response.isProfileCompleted === "boolean"
+              ? response.isProfileCompleted
+              : null
+          );
           setIsAuthenticated(true);
           setIsTokenVerified(true);
           setMode("backend");
@@ -439,20 +510,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const confirmedRole = response.role || null;
           setUserRole(confirmedRole);
 
-          if (confirmedRole) {
-            try {
-              localStorage.setItem(AUTH_ROLE_KEY, confirmedRole);
-            } catch {}
-          } else {
-            try {
-              localStorage.removeItem(AUTH_ROLE_KEY);
-            } catch {}
-          }
+          try {
+            window.localStorage.removeItem(AUTH_ROLE_KEY);
+            window.localStorage.removeItem(AUTH_USER_ID_KEY);
+            window.localStorage.removeItem(AUTH_USER_NAME_KEY);
+            window.localStorage.removeItem(AUTH_USER_NAME_AR_KEY);
+            if (confirmedRole) {
+              window.sessionStorage.setItem(AUTH_ROLE_KEY, confirmedRole);
+            } else {
+              window.sessionStorage.removeItem(AUTH_ROLE_KEY);
+            }
+          } catch {}
 
           if (response.user?.id) {
             setUserId(response.user.id);
             try {
-              localStorage.setItem(AUTH_USER_ID_KEY, response.user.id);
+              window.sessionStorage.setItem(AUTH_USER_ID_KEY, response.user.id);
             } catch {}
           }
 
@@ -465,18 +538,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (resolvedName) {
             setUserName(resolvedName);
             try {
-              localStorage.setItem(AUTH_USER_NAME_KEY, resolvedName);
+              window.sessionStorage.setItem(AUTH_USER_NAME_KEY, resolvedName);
             } catch {}
           }
           if (resolvedNameAr) {
             setUserNameAr(resolvedNameAr);
             try {
-              localStorage.setItem(AUTH_USER_NAME_AR_KEY, resolvedNameAr);
+              window.sessionStorage.setItem(AUTH_USER_NAME_AR_KEY, resolvedNameAr);
             } catch {}
           } else {
             setUserNameAr(null);
             try {
-              localStorage.removeItem(AUTH_USER_NAME_AR_KEY);
+              window.sessionStorage.removeItem(AUTH_USER_NAME_AR_KEY);
             } catch {}
           }
 
@@ -503,28 +576,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   /**
    * Logout Action
-   * Clears all auth tokens, demo sessions, and per-user caches; resets mode strictly to "backend".
+   * Clears all auth tokens, demo sessions, and per-user caches; resets mode strictly to "backend"
+   * and navigates cleanly to "/" (Home Page) by default without stalling on guarded routes.
    */
-  const logout = useCallback(() => {
-    TokenStorage.clear();
-    setStoredAppMode("backend");
-    purgeAllDemoSessionData();
-    purgeUserSpecificCaches();
-    try {
-      localStorage.removeItem(AUTH_USER_NAME_AR_KEY);
-    } catch {}
-    setToken(null);
-    setUserId(null);
-    setUserName(null);
-    setUserNameAr(null);
-    setUserRole(null);
-    setIsAuthenticated(false);
-    setIsTokenVerified(false);
-    setMode("backend");
-    setIsDevPreview(false);
-    setStatus("unauthenticated");
-    setError(null);
-  }, []);
+  const logout = useCallback((redirectPath: string | null = "/") => {
+    setIsLoggingOut(true);
+    const hasLiveToken = !isDemo && Boolean(TokenStorage.get());
+    const finish = () => {
+      TokenStorage.clear();
+      setStoredAppMode("backend");
+      purgeAllDemoSessionData();
+      purgeUserSpecificCaches();
+      try {
+        window.sessionStorage.removeItem(AUTH_USER_NAME_AR_KEY);
+        window.localStorage.removeItem(AUTH_USER_NAME_AR_KEY);
+      } catch {}
+      setToken(null);
+      setUserId(null);
+      setUserName(null);
+      setUserNameAr(null);
+      setUserRole(null);
+      setProfileImageUrl(null);
+      setIsProfileCompleted(null);
+      setIsAuthenticated(false);
+      setIsTokenVerified(false);
+      setMode("backend");
+      setIsDevPreview(false);
+      setStatus("unauthenticated");
+      setError(null);
+
+      if (redirectPath !== null && typeof window !== "undefined") {
+        window.location.replace(redirectPath);
+      } else {
+        setIsLoggingOut(false);
+      }
+    };
+    if (hasLiveToken) {
+      AuthService.logout(false).finally(finish);
+    } else {
+      finish();
+    }
+  }, [isDemo]);
 
   const getDashboardPath = useCallback(() => {
     return getDashboardPathForRole(userRole);
@@ -537,9 +629,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       userName,
       userNameAr,
       userRole,
+      profileImageUrl,
+      isProfileCompleted,
       isAuthenticated,
       isTokenVerified,
       isLoading,
+      isLoggingOut,
       status,
       error,
       mode,
@@ -561,9 +656,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       userName,
       userNameAr,
       userRole,
+      profileImageUrl,
+      isProfileCompleted,
       isAuthenticated,
       isTokenVerified,
       isLoading,
+      isLoggingOut,
       status,
       error,
       mode,

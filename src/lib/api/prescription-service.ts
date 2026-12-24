@@ -70,6 +70,14 @@ export class PrescriptionService {
         note: dto.note || "",
         results: dto.results || "",
         date: dto.date || new Date().toISOString(),
+        ...(typeof dto.statusId === "number" ? { statusId: dto.statusId } : {}),
+        ...(dto.pharmacyName ? { pharmacyName: dto.pharmacyName } : {}),
+        ...(dto.pharmacyDescription ? { pharmacyDescription: dto.pharmacyDescription } : {}),
+        ...(dto.pharmacyDoctorName ? { pharmacyDoctorName: dto.pharmacyDoctorName } : {}),
+        ...(dto.pharmacistId ? { pharmacistId: dto.pharmacistId } : {}),
+        ...(dto.dispensedDate ? { dispensedDate: dto.dispensedDate } : {}),
+        ...(dto.receiptNumber ? { receiptNumber: dto.receiptNumber } : {}),
+        ...(dto.dispensingNotes ? { dispensingNotes: dto.dispensingNotes } : {}),
       };
 
       const response = await apiClient.post<PrescriptionDTO>(

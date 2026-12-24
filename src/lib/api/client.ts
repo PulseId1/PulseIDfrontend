@@ -36,6 +36,7 @@ export function resolveApiBaseUrl(explicitUrl?: string): string {
 }
 
 export const AUTH_TOKEN_KEY = "pulseid_auth_token";
+export const AUTH_REFRESH_TOKEN_KEY = "pulseid_auth_refresh_token";
 export const AUTH_ROLE_KEY = "pulseid_auth_role";
 export const AUTH_USER_ID_KEY = "pulseid_auth_user_id";
 export const AUTH_USER_NAME_KEY = "pulseid_auth_user_name";
@@ -184,52 +185,151 @@ export function isDevPreviewActive(): boolean {
   }
 }
 
-/**
- * Token Storage Helper
- * Provides consistent browser-side access to the active auth token.
- *
- * Ground Rules:
- * - Legitimate backend tokens are treated as completely opaque (never assumed to be JWTs).
- * - Legacy simulation/demo tokens are rejected by prefix and purged.
- * - Stored token presence does NOT imply a validated session.
- */
-export const TokenStorage = {
+let inMemoryAuthToken: string | null = null;
+let inMemoryRefreshToken: string | null = null;
+let refreshInFlight: Promise<boolean> | null = null;
+
+export const RefreshTokenStorage = {
   get(): string | null {
+    if (inMemoryRefreshToken) return inMemoryRefreshToken;
     if (typeof window === "undefined") return null;
     try {
-      const token = localStorage.getItem(AUTH_TOKEN_KEY);
-      if (token && !TokenStorage.isFakeToken(token)) {
-        return token;
-      }
-      // Check legacy key if primary is absent
-      for (const legacyKey of LEGACY_TOKEN_KEYS) {
-        const legacy = localStorage.getItem(legacyKey);
-        if (legacy && !TokenStorage.isFakeToken(legacy)) {
-          // Migrate
-          localStorage.setItem(AUTH_TOKEN_KEY, legacy);
-          localStorage.removeItem(legacyKey);
-          return legacy;
-        }
+      const stored = window.sessionStorage.getItem(AUTH_REFRESH_TOKEN_KEY);
+      if (stored && stored.trim()) {
+        inMemoryRefreshToken = stored.trim();
+        return inMemoryRefreshToken;
       }
       return null;
     } catch {
-      return null;
+      return inMemoryRefreshToken;
     }
   },
 
   set(token: string | null): void {
+    const clean = token && token.trim() ? token.trim() : null;
+    inMemoryRefreshToken = clean;
     if (typeof window === "undefined") return;
     try {
-      if (token && !TokenStorage.isFakeToken(token)) {
-        localStorage.setItem(AUTH_TOKEN_KEY, token);
-        localStorage.setItem(APP_MODE_KEY, "backend");
+      if (clean) {
+        window.sessionStorage.setItem(AUTH_REFRESH_TOKEN_KEY, clean);
+      } else {
+        window.sessionStorage.removeItem(AUTH_REFRESH_TOKEN_KEY);
+      }
+      window.localStorage.removeItem(AUTH_REFRESH_TOKEN_KEY);
+    } catch {
+      // Storage unavailable
+    }
+  },
+
+  clear(): void {
+    inMemoryRefreshToken = null;
+    if (typeof window === "undefined") return;
+    try {
+      window.sessionStorage.removeItem(AUTH_REFRESH_TOKEN_KEY);
+      window.localStorage.removeItem(AUTH_REFRESH_TOKEN_KEY);
+    } catch {
+      // Storage unavailable
+    }
+  },
+};
+
+function isJwtExpired(token: string): boolean {
+  const parts = token.trim().split(".");
+  if (parts.length !== 3 || !parts[1]) return false; // Opaque non-JWT tokens remain supported
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const jsonStr =
+      typeof window !== "undefined"
+        ? atob(padded)
+        : Buffer.from(padded, "base64").toString("utf8");
+    const payload = JSON.parse(jsonStr) as { exp?: unknown };
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Token Storage Helper
+ * Provides tab-scoped, memory-first auth token access rather than persisting credentials in localStorage.
+ *
+ * Ground Rules:
+ * - Primary store is in-memory + window.sessionStorage (automatically cleared on tab/browser close).
+ * - Legacy localStorage token keys are migrated to sessionStorage or purged so tokens never remain on disk across sessions.
+ * - Expired JWTs are rejected and cleared automatically; opaque non-JWT tokens remain supported.
+ * - Legacy simulation/demo tokens are rejected by prefix and purged.
+ */
+export const TokenStorage = {
+  get(): string | null {
+    if (inMemoryAuthToken && !TokenStorage.isFakeToken(inMemoryAuthToken)) {
+      if (isJwtExpired(inMemoryAuthToken)) {
+        TokenStorage.clear();
+        return null;
+      }
+      return inMemoryAuthToken;
+    }
+    if (typeof window === "undefined") return null;
+    try {
+      const sessionToken = window.sessionStorage.getItem(AUTH_TOKEN_KEY);
+      if (sessionToken && !TokenStorage.isFakeToken(sessionToken)) {
+        if (isJwtExpired(sessionToken)) {
+          TokenStorage.clear();
+          return null;
+        }
+        inMemoryAuthToken = sessionToken;
+        return sessionToken;
+      }
+      // Migrate any legacy persistent localStorage token into sessionStorage and purge localStorage
+      const legacyLocal = window.localStorage.getItem(AUTH_TOKEN_KEY);
+      if (legacyLocal) {
+        window.localStorage.removeItem(AUTH_TOKEN_KEY);
+        if (!TokenStorage.isFakeToken(legacyLocal) && !isJwtExpired(legacyLocal)) {
+          window.sessionStorage.setItem(AUTH_TOKEN_KEY, legacyLocal);
+          inMemoryAuthToken = legacyLocal;
+          return legacyLocal;
+        }
+      }
+      for (const legacyKey of LEGACY_TOKEN_KEYS) {
+        const legacy = window.localStorage.getItem(legacyKey);
+        if (legacy) {
+          window.localStorage.removeItem(legacyKey);
+          if (!TokenStorage.isFakeToken(legacy) && !isJwtExpired(legacy)) {
+            window.sessionStorage.setItem(AUTH_TOKEN_KEY, legacy);
+            inMemoryAuthToken = legacy;
+            return legacy;
+          }
+        }
+      }
+      return null;
+    } catch {
+      return inMemoryAuthToken;
+    }
+  },
+
+  set(token: string | null): void {
+    if (typeof window === "undefined") {
+      inMemoryAuthToken = token && !TokenStorage.isFakeToken(token) ? token : null;
+      return;
+    }
+    try {
+      // Never persist bearer tokens across browser sessions in localStorage
+      window.localStorage.removeItem(AUTH_TOKEN_KEY);
+      for (const legacyKey of LEGACY_TOKEN_KEYS) {
+        window.localStorage.removeItem(legacyKey);
+      }
+
+      if (token && !TokenStorage.isFakeToken(token) && !isJwtExpired(token)) {
+        inMemoryAuthToken = token;
+        window.sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+        window.localStorage.setItem(APP_MODE_KEY, "backend");
         purgeAllDemoSessionData();
       } else {
-        localStorage.removeItem(AUTH_TOKEN_KEY);
-      }
-      // Clean legacy keys
-      for (const legacyKey of LEGACY_TOKEN_KEYS) {
-        localStorage.removeItem(legacyKey);
+        inMemoryAuthToken = null;
+        window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
       }
     } catch {
       // Storage unavailable (e.g. private mode quota)
@@ -237,14 +337,23 @@ export const TokenStorage = {
   },
 
   clear(): void {
+    inMemoryAuthToken = null;
+    RefreshTokenStorage.clear();
     if (typeof window === "undefined") return;
     try {
-      localStorage.removeItem(AUTH_TOKEN_KEY);
-      localStorage.removeItem(AUTH_ROLE_KEY);
-      localStorage.removeItem(AUTH_USER_ID_KEY);
-      localStorage.removeItem(AUTH_USER_NAME_KEY);
+      window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      window.sessionStorage.removeItem(AUTH_REFRESH_TOKEN_KEY);
+      window.sessionStorage.removeItem(AUTH_ROLE_KEY);
+      window.sessionStorage.removeItem(AUTH_USER_ID_KEY);
+      window.sessionStorage.removeItem(AUTH_USER_NAME_KEY);
+      window.localStorage.removeItem(AUTH_TOKEN_KEY);
+      window.localStorage.removeItem(AUTH_REFRESH_TOKEN_KEY);
+      window.localStorage.removeItem(AUTH_ROLE_KEY);
+      window.localStorage.removeItem(AUTH_USER_ID_KEY);
+      window.localStorage.removeItem(AUTH_USER_NAME_KEY);
       for (const legacyKey of LEGACY_TOKEN_KEYS) {
-        localStorage.removeItem(legacyKey);
+        window.localStorage.removeItem(legacyKey);
+        window.sessionStorage.removeItem(legacyKey);
       }
     } catch {
       // Storage unavailable
@@ -355,13 +464,57 @@ export class ApiClient {
   }
 
   /**
+   * Attempts a single-flight access token refresh using RefreshTokenStorage.
+   */
+  private async tryRefreshAccessToken(): Promise<boolean> {
+    if (isDemoModeActive()) return false;
+    const refreshToken = RefreshTokenStorage.get();
+    if (!refreshToken) return false;
+
+    if (refreshInFlight) {
+      return refreshInFlight;
+    }
+
+    refreshInFlight = (async () => {
+      try {
+        const res = await fetch(this.buildUrl("/api/v1/Users/RefreshToken"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", lang: "en" },
+          body: JSON.stringify({ refreshToken }),
+        });
+        if (!res.ok) return false;
+        const json = (await res.json()) as {
+          data?: { accessToken?: string; token?: string; refreshToken?: string };
+          accessToken?: string;
+          token?: string;
+          refreshToken?: string;
+        };
+        const payload = json?.data ?? json;
+        const nextAccess = payload?.accessToken || payload?.token;
+        if (!nextAccess || TokenStorage.isFakeToken(nextAccess)) return false;
+        TokenStorage.set(nextAccess);
+        if (payload?.refreshToken) {
+          RefreshTokenStorage.set(payload.refreshToken);
+        }
+        return true;
+      } catch {
+        return false;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+
+    return refreshInFlight;
+  }
+
+  /**
    * Core request dispatcher with header injection, timeout, and response normalization.
    */
   async request<T>(
     method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
     body?: unknown,
-    options: RequestOptions = {}
+    options: RequestOptions & { _retriedAfterRefresh?: boolean } = {}
   ): Promise<ApiResponse<T>> {
     // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
     // Prevent preview or offline demo sessions from calling protected backend APIs
@@ -485,7 +638,22 @@ export class ApiClient {
 
     // Process HTTP Errors (400+)
     if (!response.ok) {
-      this.handleHttpError(response.status, parsedJson, rawText);
+      if (
+        response.status === 401 &&
+        !options.skipAuth &&
+        !options._retriedAfterRefresh &&
+        !isDemoModeActive() &&
+        !path.toLowerCase().includes("/users/refreshtoken")
+      ) {
+        const refreshed = await this.tryRefreshAccessToken();
+        if (refreshed) {
+          return this.request<T>(method, path, body, {
+            ...options,
+            _retriedAfterRefresh: true,
+          });
+        }
+      }
+      this.handleHttpError(response.status, parsedJson, rawText, Boolean(options.skipAuth));
     }
 
     // Process Successful Response (200-299)
@@ -525,17 +693,73 @@ export class ApiClient {
   /**
    * Maps HTTP error responses to typed ApiErrors
    */
-  private handleHttpError(status: number, json: unknown, rawText: string): never {
+  private handleHttpError(
+    status: number,
+    json: unknown,
+    rawText: string,
+    skipAuth: boolean = false
+  ): never {
     const errorBody = (typeof json === "object" && json !== null ? json : {}) as Record<string, unknown>;
 
-    // Case 1: ASP.NET Validation Error (400 with "errors" object)
+    // Case 1: Backend FailureResponse (errors: string[])
+    if (Array.isArray(errorBody.errors)) {
+      const list = errorBody.errors.filter(
+        (item): item is string => typeof item === "string" && item.trim().length > 0
+      );
+      const message =
+        (typeof errorBody.error === "string" && errorBody.error.trim()) ||
+        (typeof errorBody.message === "string" && errorBody.message.trim()) ||
+        list[0] ||
+        (status === 400
+          ? "One or more validation errors occurred."
+          : `Request failed with status ${status}`);
+
+      if (status === 401) {
+        if (!skipAuth && !isDemoModeActive()) {
+          TokenStorage.clear();
+          setStoredAppMode("backend");
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent(AUTH_UNAUTHORIZED_EVENT));
+          }
+        }
+        throw new ApiError({
+          message,
+          kind: "UNAUTHENTICATED",
+          statusCode: status,
+          rawBody: json,
+        });
+      }
+
+      const kind: ApiErrorKind =
+        status === 400
+          ? "VALIDATION_ERROR"
+          : status === 403
+          ? "FORBIDDEN"
+          : status === 404
+          ? "NOT_FOUND"
+          : status >= 500
+          ? "SERVER_ERROR"
+          : "BUSINESS_ERROR";
+
+      throw new ApiError({
+        message,
+        kind,
+        statusCode: status,
+        rawBody: json,
+      });
+    }
+
+    // Case 2: ASP.NET Validation Error (400 with "errors" object: Record<string, string[]>)
     if (status === 400 && errorBody.errors && typeof errorBody.errors === "object") {
       const validationErrors = errorBody.errors as Record<string, string[]>;
       const firstKey = Object.keys(validationErrors)[0];
-      const firstMessage = firstKey && validationErrors[firstKey]?.[0];
+      const firstMessage = firstKey && Array.isArray(validationErrors[firstKey])
+        ? validationErrors[firstKey][0]
+        : undefined;
       const message =
         firstMessage ||
         (errorBody.title as string) ||
+        (errorBody.error as string) ||
         "One or more validation errors occurred.";
 
       throw new ApiError({
@@ -547,7 +771,7 @@ export class ApiClient {
       });
     }
 
-    // Case 2: Business Error (e.g. 400 with { code: 404, error: "user not found" })
+    // Case 3: Business Error (e.g. 400 with { code: 404, error: "user not found" })
     if (status === 400 && (errorBody.error || errorBody.message)) {
       const message = (errorBody.error as string) || (errorBody.message as string);
       throw new ApiError({
@@ -558,17 +782,23 @@ export class ApiClient {
       });
     }
 
-    // Case 3: 401 Unauthenticated
+    // Case 4: 401 Unauthenticated
     if (status === 401) {
-      if (!isDemoModeActive()) {
+      if (!skipAuth && !isDemoModeActive()) {
         TokenStorage.clear();
         setStoredAppMode("backend");
         if (typeof window !== "undefined") {
           window.dispatchEvent(new CustomEvent(AUTH_UNAUTHORIZED_EVENT));
         }
       }
+      const message =
+        (typeof errorBody.error === "string" && errorBody.error.trim()) ||
+        (typeof errorBody.message === "string" && errorBody.message.trim()) ||
+        (skipAuth
+          ? "Invalid credentials."
+          : "Authentication required. Please sign in to continue.");
       throw new ApiError({
-        message: "Authentication required. Please sign in to continue.",
+        message,
         kind: "UNAUTHENTICATED",
         statusCode: status,
         rawBody: json,
@@ -636,6 +866,85 @@ export class ApiClient {
 
   async delete<T>(path: string, options?: RequestOptions): Promise<ApiResponse<T>> {
     return this.request<T>("DELETE", path, undefined, options);
+  }
+
+  /**
+   * Fetches binary responses (attachments, verification documents) with auth/lang injection.
+   */
+  async getBlob(
+    path: string,
+    options: RequestOptions & { _retriedAfterRefresh?: boolean } = {}
+  ): Promise<{ blob: Blob; contentType: string; fileName?: string }> {
+    if (!options.skipAuth && (isDevPreviewActive() || isDemoModeActive())) {
+      throw new ApiError({
+        message: "Blocked protected backend file request while in local preview mode.",
+        kind: "UNAUTHENTICATED",
+        statusCode: 401,
+      });
+    }
+
+    const url = this.buildUrl(path);
+    const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    let resolvedLang = options.lang;
+    if (!resolvedLang && typeof window !== "undefined") {
+      try {
+        const storedLang = window.localStorage.getItem("pulseid-language");
+        if (storedLang === "ar" || storedLang === "en") resolvedLang = storedLang;
+      } catch {
+        // Ignore storage error
+      }
+    }
+
+    const headers: Record<string, string> = {
+      lang: resolvedLang || "en",
+      ...options.headers,
+    };
+    if (!options.skipAuth) {
+      const token = TokenStorage.get();
+      if (token && !headers["Authorization"]) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+    }
+
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers,
+        signal: options.signal ?? controller.signal,
+      });
+      if (!response.ok) {
+        if (
+          response.status === 401 &&
+          !options.skipAuth &&
+          !options._retriedAfterRefresh &&
+          !isDemoModeActive()
+        ) {
+          const refreshed = await this.tryRefreshAccessToken();
+          if (refreshed) {
+            return this.getBlob(path, { ...options, _retriedAfterRefresh: true });
+          }
+        }
+        const rawText = await response.text();
+        let parsedJson: unknown = null;
+        try {
+          parsedJson = rawText ? JSON.parse(rawText) : null;
+        } catch {
+          parsedJson = null;
+        }
+        this.handleHttpError(response.status, parsedJson, rawText, Boolean(options.skipAuth));
+      }
+      const blob = await response.blob();
+      const contentType = response.headers.get("Content-Type") || blob.type || "application/octet-stream";
+      const disposition = response.headers.get("Content-Disposition") || "";
+      const fnMatch = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
+      const fileName = fnMatch ? decodeURIComponent(fnMatch[1].replace(/"/g, "").trim()) : undefined;
+      return { blob, contentType, fileName };
+    } finally {
+      clearTimeout(timeoutId);
+    }
   }
 }
 
