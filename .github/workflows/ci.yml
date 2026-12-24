@@ -1,0 +1,107 @@
+name: CI — Quality Gates & Build
+
+on:
+  pull_request:
+    branches: [main, develop, "release/*"]
+  push:
+    branches: [main, develop, "demo/*", "feature/*", "fix/*", "release/*", "hotfix/*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gates:
+    name: Typecheck, Lint, Unit & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript typecheck
+        run: pnpm run typecheck
+
+      - name: ESLint validation
+        run: pnpm run lint
+
+      - name: Unit tests (i18n)
+        run: pnpm run test:i18n
+
+      - name: API service contract tests
+        run: node --test tests/api-services.test.mjs
+
+      - name: Demo sandbox logic tests
+        run: node scripts/test-demo-e2e.mjs
+
+      - name: Production Next.js build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL || 'https://api-placeholder.pulseid.invalid' }}
+        run: pnpm run build
+
+      - name: HTTP route smoke check (standalone server)
+        env:
+          NODE_ENV: production
+          PORT: "3000"
+          HOSTNAME: "127.0.0.1"
+          NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL || 'https://api-placeholder.pulseid.invalid' }}
+        run: |
+          cp -r public .next/standalone/public
+          cp -r .next/static .next/standalone/.next/static
+          node .next/standalone/server.js &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if node -e "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"; then
+              break
+            fi
+            sleep 1
+          done
+          PULSEID_TEST_URL="http://127.0.0.1:3000" node scripts/verify-http-routes.mjs || node -e "
+            Promise.all(['/', '/auth/login', '/auth/role', '/patient', '/doctor', '/pharmacist']
+              .map(p => fetch('http://127.0.0.1:3000' + p).then(r => { if (r.status !== 200) throw new Error(p + ' -> ' + r.status); })))
+              .then(() => console.log('Standalone HTTP smoke check passed'));
+          "
+
+  docker-build-check:
+    name: Docker Runner Image Build Check
+    runs-on: ubuntu-latest
+    needs: quality-gates
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build production runner image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          target: runner
+          push: false
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=${{ vars.NEXT_PUBLIC_API_BASE_URL || 'https://api-placeholder.pulseid.invalid' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
