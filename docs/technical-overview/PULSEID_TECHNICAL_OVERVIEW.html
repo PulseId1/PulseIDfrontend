@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PulseID — Technical Overview</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 297mm;
+      height: 210mm;
+      overflow: hidden;
+      font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      background: #F4F8FC;
+      color: #01091E;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page {
+      width: 297mm;
+      height: 210mm;
+      display: flex;
+      flex-direction: column;
+      padding: 8mm 9mm 6mm 9mm;
+      gap: 4.5mm;
+    }
+
+    /* HEADER */
+    .header {
+      background: linear-gradient(125deg, #01091E 0%, #02307D 68%, #0768B5 100%);
+      border-radius: 10px;
+      padding: 5.5mm 7mm;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .header::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #34D8E1 0%, #078BDE 60%, #34D8E1 100%);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: rgba(52, 216, 225, 0.14);
+      border: 1.5px solid rgba(52, 216, 225, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-title span {
+      color: #34D8E1;
+    }
+
+    .brand-sub {
+      font-size: 9.5px;
+      color: #CBE7F6;
+      margin-top: 2px;
+      font-weight: 400;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .kpi-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 6px;
+      padding: 4px 8px;
+      text-align: center;
+    }
+
+    .kpi-label {
+      font-size: 6.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #9DD7EE;
+      display: block;
+    }
+
+    .kpi-value {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      display: block;
+      margin-top: 1px;
+    }
+
+    /* GRID ROWS */
+    .row-top {
+      display: grid;
+      grid-template-columns: 1.58fr 1fr;
+      gap: 4.5mm;
+      flex-shrink: 0;
+    }
+
+    .row-main {
+      display: grid;
+      grid-template-columns: 1.24fr 0.92fr 0.96fr;
+      gap: 4.5mm;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* CARDS */
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #D9E5F7;
+      border-radius: 9px;
+      padding: 4.2mm 5mm;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 6px rgba(2, 48, 125, 0.04);
+      min-height: 0;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1.5px solid #EAF1FC;
+      padding-bottom: 2.3mm;
+      margin-bottom: 2.8mm;
+      flex-shrink: 0;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-badge {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: #02307D;
+      color: #FFFFFF;
+      font-size: 9px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #02307D;
+      letter-spacing: -0.01em;
+    }
+
+    .card-tag {
+      font-size: 7px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #078BDE;
+      background: #EDF7FD;
+      border: 1px solid #CBE8FA;
+      border-radius: 4px;
+      padding: 2px 5px;
+    }
+
+    p.lead {
+      font-size: 8.1px;
+      line-height: 1.42;
+      color: #334155;
+      margin-bottom: 2.5mm;
+    }
+
+    /* ARCHITECTURE FLOW */
+    .arch-box {
+      background: #F6FAFF;
+      border: 1px solid #DCE8FA;
+      border-radius: 7px;
+      padding: 2.4mm 3mm;
+      margin-top: auto;
+    }
+
+    .arch-caption {
+      font-size: 6.8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748B;
+      margin-bottom: 1.8mm;
+    }
+
+    .arch-note {
+      display: flex;
+      gap: 8px;
+      margin-top: 2mm;
+      font-size: 7px;
+      color: #475569;
+    }
+
+    .arch-note span {
+      background: #FFFFFF;
+      border: 1px solid #DDE7FF;
+      border-radius: 4px;
+      padding: 1.5px 5px;
+    }
+
+    /* STACK GROUPS */
+    .stack-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5mm;
+    }
+
+    .stack-row {
+      display: grid;
+      grid-template-columns: 24mm 1fr;
+      gap: 1.8mm;
+      align-items: start;
+      border-bottom: 1px dashed #EDF2FA;
+      padding-bottom: 1.4mm;
+    }
+
+    .stack-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .stack-cat {
+      font-size: 6.9px;
+      font-weight: 700;
+      color: #02307D;
+      line-height: 1.25;
+      padding-top: 1px;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2.5px;
+    }
+
+    .chip {
+      font-size: 6.5px;
+      font-weight: 600;
+      color: #1E293B;
+      background: #F1F6FC;
+      border: 1px solid #D8E4F6;
+      border-radius: 3px;
+      padding: 1px 4px;
+      line-height: 1.22;
+    }
+
+    .chip.primary {
+      background: #E8F5FD;
+      border-color: #B4E0FA;
+      color: #055A94;
+    }
+
+    .chip.muted {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+      color: #64748B;
+      font-style: italic;
+    }
+
+    /* LIST ITEMS */
+    .info-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2.4mm;
+    }
+
+    .info-list li {
+      font-size: 7.5px;
+      line-height: 1.38;
+      color: #334155;
+      padding-left: 8px;
+      position: relative;
+    }
+
+    .info-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 5px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #078BDE;
+    }
+
+    .info-list strong {
+      color: #0F172A;
+      font-weight: 700;
+    }
+
+    code {
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 6.7px;
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      border-radius: 3px;
+      padding: 0 3px;
+      color: #02307D;
+    }
+
+    /* CALLOUT */
+    .callout {
+      margin-top: auto;
+      background: #F0F9FF;
+      border: 1px solid #BAE6FD;
+      border-left: 3px solid #078BDE;
+      border-radius: 5px;
+      padding: 2.4mm 3mm;
+      font-size: 7.1px;
+      line-height: 1.38;
+      color: #0C4A6E;
+    }
+
+    .callout.amber {
+      background: #FFFBEB;
+      border-color: #FDE68A;
+      border-left-color: #D97706;
+      color: #78350F;
+    }
+
+    /* RELEASE GRID */
+    .release-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.2mm;
+      margin-bottom: 2.2mm;
+    }
+
+    .mini-stat {
+      background: #F7FAFE;
+      border: 1px solid #DFEAF9;
+      border-radius: 6px;
+      padding: 2mm 2.8mm;
+    }
+
+    .mini-stat .k {
+      font-size: 6.3px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748B;
+      font-weight: 700;
+    }
+
+    .mini-stat .v {
+      font-size: 8.2px;
+      font-weight: 800;
+      color: #02307D;
+      margin-top: 1px;
+    }
+
+    .mini-stat .v.warn {
+      color: #B45309;
+    }
+
+    /* QA TABLE */
+    .qa-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.1px;
+      margin-bottom: 2.2mm;
+    }
+
+    .qa-table th {
+      text-align: left;
+      font-size: 6.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748B;
+      border-bottom: 1.5px solid #E2E8F0;
+      padding: 0 2px 3px 0;
+    }
+
+    .qa-table td {
+      padding: 3.8px 3px 3.8px 0;
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: top;
+      color: #334155;
+      line-height: 1.3;
+    }
+
+    .qa-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 6.2px;
+      font-weight: 700;
+      border-radius: 3px;
+      padding: 1px 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .status-auto {
+      background: #DCFCE7;
+      color: #166534;
+      border: 1px solid #BBF7D0;
+    }
+
+    .status-script {
+      background: #E0F2FE;
+      color: #075985;
+      border: 1px solid #BAE6FD;
+    }
+
+    .status-manual {
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FDE68A;
+    }
+
+    /* FOOTER */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 6.7px;
+      color: #64748B;
+      border-top: 1px solid #DCE6F2;
+      padding-top: 2mm;
+      flex-shrink: 0;
+    }
+
+    .footer strong {
+      color: #02307D;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M3 12H7L9.5 6L13.5 18L16.5 10L18.5 12H21" stroke="#34D8E1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Pulse<span>ID</span> — Technical Overview</div>
+          <div class="brand-sub">Engineering Fact Sheet &nbsp;·&nbsp; Frontend Platform Serving Patients, Doctors &amp; Pharmacists &nbsp;·&nbsp; Prepared for CTO &amp; Incubator Review</div>
+        </div>
+      </div>
+      <div class="header-meta">
+        <div class="kpi-pill">
+          <span class="kpi-label">Version</span>
+          <span class="kpi-value">0.1.0 (private)</span>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-label">Framework</span>
+          <span class="kpi-value">Next.js 16.4.6</span>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-label">Runtime</span>
+          <span class="kpi-value">React 19.3.0</span>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-label">Localization</span>
+          <span class="kpi-value">EN / AR (RTL)</span>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-label">Git HEAD</span>
+          <span class="kpi-value">3a5f69b</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ROW 1: PRODUCT & ARCHITECTURE + VERSIONING & RELEASE -->
+    <section class="row-top">
+      <!-- A. Product & Architecture -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="section-badge">A</span>
+            <h2 class="card-title">Product &amp; Architecture</h2>
+          </div>
+          <span class="card-tag">Frontend / Backend Split</span>
+        </div>
+        <p class="lead">
+          <strong>PulseID</strong> is a healthcare technology web platform connecting <strong>Patients</strong> (medical profiles, records, access requests),
+          <strong>Doctors</strong> (patient lookup, clinical charts, e-prescriptions), and <strong>Pharmacists</strong> (intake, dispensing, OTC workflows),
+          plus public landing and legal pages. This repository contains the <strong>Next.js App Router frontend</strong>; clinical data persistence is decoupled into an external REST API.
+        </p>
+
+        <div class="arch-box">
+          <div class="arch-caption">Verified Request &amp; Application Architecture</div>
+          <svg width="100%" height="58" viewBox="0 0 620 58" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#078BDE" />
+              </marker>
+            </defs>
+            <!-- Box 1 -->
+            <rect x="2" y="6" width="122" height="46" rx="6" fill="#FFFFFF" stroke="#02307D" stroke-width="1.3"/>
+            <text x="63" y="23" text-anchor="middle" font-size="8.5" font-weight="700" fill="#02307D">Browser / Client</text>
+            <text x="63" y="34" text-anchor="middle" font-size="6.8" fill="#475569">EN/AR RTL · Light/Dark</text>
+            <text x="63" y="44" text-anchor="middle" font-size="6.5" fill="#64748B">localStorage + Cookies</text>
+            <!-- Arrow 1 -->
+            <line x1="124" y1="29" x2="152" y2="29" stroke="#078BDE" stroke-width="1.6" marker-end="url(#arrow)"/>
+            <!-- Box 2 -->
+            <rect x="155" y="6" width="148" height="46" rx="6" fill="#EDF7FD" stroke="#078BDE" stroke-width="1.3"/>
+            <text x="229" y="23" text-anchor="middle" font-size="8.5" font-weight="700" fill="#02307D">Next.js 16 App Router</text>
+            <text x="229" y="34" text-anchor="middle" font-size="6.8" fill="#334155">RSC Default · Client Leaf UI</text>
+            <text x="229" y="44" text-anchor="middle" font-size="6.5" fill="#055A94">Role Routes: /patient /doctor /pharmacist</text>
+            <!-- Arrow 2 -->
+            <line x1="303" y1="29" x2="331" y2="29" stroke="#078BDE" stroke-width="1.6" marker-end="url(#arrow)"/>
+            <!-- Box 3 -->
+            <rect x="334" y="6" width="136" height="46" rx="6" fill="#FFFFFF" stroke="#078BDE" stroke-width="1.3"/>
+            <text x="402" y="23" text-anchor="middle" font-size="8.5" font-weight="700" fill="#02307D">Typed API Layer</text>
+            <text x="402" y="34" text-anchor="middle" font-size="6.8" fill="#475569">src/lib/api/* (16 services)</text>
+            <text x="402" y="44" text-anchor="middle" font-size="6.5" fill="#64748B">Bearer Token · lang Header</text>
+            <!-- Arrow 3 -->
+            <line x1="470" y1="29" x2="498" y2="29" stroke="#078BDE" stroke-width="1.6" marker-end="url(#arrow)"/>
+            <!-- Box 4 -->
+            <rect x="501" y="6" width="117" height="46" rx="6" fill="#02307D" stroke="#01091E" stroke-width="1.3"/>
+            <text x="559" y="23" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF">Backend REST API</text>
+            <text x="559" y="34" text-anchor="middle" font-size="6.8" fill="#34D8E1">Google Cloud Run</text>
+            <text x="559" y="44" text-anchor="middle" font-size="6.5" fill="#CBE7F6">europe-west1 · Separate Repo</text>
+          </svg>
+          <div class="arch-note">
+            <span><strong>Mode Switch:</strong> Isolated <code>demo</code> vs. live <code>backend</code> mode</span>
+            <span><strong>Env Guard:</strong> Fails fast if <code>NEXT_PUBLIC_API_BASE_URL</code> unset</span>
+            <span><strong>Pattern:</strong> Feature-driven (<code>src/features/*</code>)</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- E. Versioning & Release Process -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="section-badge">E</span>
+            <h2 class="card-title">Versioning &amp; Release Process</h2>
+          </div>
+          <span class="card-tag">Containerized</span>
+        </div>
+        <div class="release-grid">
+          <div class="mini-stat">
+            <div class="k">Package Version</div>
+            <div class="v">0.1.0 (private)</div>
+          </div>
+          <div class="mini-stat">
+            <div class="k">Git Tags</div>
+            <div class="v warn">None created</div>
+          </div>
+          <div class="mini-stat">
+            <div class="k">Active Branch</div>
+            <div class="v">demo/patient-doctor</div>
+          </div>
+          <div class="mini-stat">
+            <div class="k">CI/CD Pipeline</div>
+            <div class="v warn">Not confirmed</div>
+          </div>
+        </div>
+        <ul class="info-list">
+          <li><strong>Git Tracking:</strong> Branches <code>main</code>, <code>app</code>, and <code>demo/patient-doctor</code>; conventional commits (<code>feat</code>, <code>fix</code>, <code>build</code>, <code>chore</code>).</li>
+          <li><strong>Docker Build:</strong> 5-stage <code>Dockerfile</code> (<code>node:22-bookworm-slim</code>, <code>pnpm@11.6.0</code>, frozen lockfile, non-root user <code>nextjs</code>, port <code>8080</code>, Node HTTP healthcheck).</li>
+          <li><strong>Local Orchestration:</strong> <code>docker-compose.yml</code> builds the standalone runner for preview on port <code>3000:8080</code>.</li>
+          <li><strong>Deployment Status:</strong> No <code>.github/workflows</code> automation in repo. Commit messages note manual deployment triggers; live production frontend release is <strong>Not confirmed</strong>.</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- ROW 2: TECHNOLOGY STACK, DEV TOOLS & AI, QA & TESTING -->
+    <section class="row-main">
+      <!-- B. Technology Stack -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="section-badge">B</span>
+            <h2 class="card-title">Technology Stack</h2>
+          </div>
+          <span class="card-tag">Verified in Repo</span>
+        </div>
+        <div class="stack-grid">
+          <div class="stack-row">
+            <div class="stack-cat">Frontend &amp; UI</div>
+            <div class="chip-list">
+              <span class="chip primary">Next.js 16.4.6</span>
+              <span class="chip primary">React 19.3.0</span>
+              <span class="chip">App Router</span>
+              <span class="chip">Turbopack</span>
+              <span class="chip">motion 14.7.1</span>
+              <span class="chip">lucide-react 1.64.0</span>
+            </div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-cat">Language &amp; Types</div>
+            <div class="chip-list">
+              <span class="chip primary">TypeScript 5.x</span>
+              <span class="chip">strict: true</span>
+              <span class="chip">@/* path alias</span>
+              <span class="chip">noEmit check</span>
+            </div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-cat">Styling &amp; Theme</div>
+            <div class="chip-list">
+              <span class="chip primary">Tailwind CSS v4</span>
+              <span class="chip">@tailwindcss/turbopack</span>
+              <span class="chip">CSS Tokens (Light/Dark)</span>
+              <span class="chip">Inter / IBM Plex Arabic</span>
+            </div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-cat">Backend &amp; API</div>
+            <div class="chip-list">
+              <span class="chip primary">REST / OpenAPI DTOs</span>
+              <span class="chip">16 Service Modules</span>
+              <span class="chip">Fetch Wrapper</span>
+              <span class="chip">Multipart / FormData</span>
+            </div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-cat">Database</div>
+            <div class="chip-list">
+              <span class="chip muted">Not confirmed (separate backend repo; no DB driver in frontend)</span>
+            </div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-cat">Auth &amp; Security</div>
+            <div class="chip-list">
+              <span class="chip">Bearer Token</span>
+              <span class="chip">Role Guards (RBAC)</span>
+              <span class="chip">401 Event Handling</span>
+              <span class="chip">Cache Purge on Switch</span>
+            </div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-cat">Hosting &amp; Infra</div>
+            <div class="chip-list">
+              <span class="chip">Docker Standalone</span>
+              <span class="chip">Node 22 Slim</span>
+              <span class="chip">Backend: Cloud Run</span>
+              <span class="chip muted">FE host: Not confirmed</span>
+            </div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-cat">Dev Tooling</div>
+            <div class="chip-list">
+              <span class="chip primary">pnpm 11.6.0</span>
+              <span class="chip">ESLint 9</span>
+              <span class="chip">eslint-config-next</span>
+              <span class="chip">puppeteer-core 25.17</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- C. Development Tools & AI -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="section-badge">C</span>
+            <h2 class="card-title">Development Tools &amp; AI</h2>
+          </div>
+          <span class="card-tag">Engineering Workflow</span>
+        </div>
+        <ul class="info-list">
+          <li><strong>Version Control:</strong> Git with GitHub remote repository (<code>PulseId1/PulseIDfrontend</code>) and deterministic <code>pnpm-lock.yaml</code>.</li>
+          <li><strong>Design &amp; UI Sync:</strong> Figma design system tokens referenced directly in <code>globals.css</code> (light &amp; dark mode node IDs verified in comments).</li>
+          <li><strong>Debugging &amp; Testing Tools:</strong> Node built-in test runner, headless browser automation via <code>puppeteer-core</code>, and Python audit script (<code>tests/audit/audit_auth_suite.py</code>).</li>
+          <li><strong>Documentation:</strong> Structured Markdown engineering docs in <code>docs/</code> covering architecture, API contracts, security, testing, and changelog.</li>
+          <li><strong>AI Coding Agents (Dev Only):</strong> Repository includes <code>AGENTS.md</code> and <code>.agents/</code> definitions for specialized assistant roles (<code>architect</code>, <code>api-specialist</code>, <code>frontend-engineer</code>, <code>qa-engineer</code>, <code>code-reviewer</code>, <code>ui-ux-reviewer</code>) plus a <code>figma-pixel-perfect</code> skill. Specific model/vendor names are not pinned in repo config.</li>
+        </ul>
+        <div class="callout amber">
+          <strong>AI Scope Distinction:</strong> AI tools are verified strictly as <strong>software development assistants</strong>. No AI/LLM SDK, inference endpoint, or AI-powered clinical feature is present in PulseID’s frontend source code.
+        </div>
+      </article>
+
+      <!-- D. Quality Assurance & Testing -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="section-badge">D</span>
+            <h2 class="card-title">Quality Assurance &amp; Testing</h2>
+          </div>
+          <span class="card-tag">Verified Evidence</span>
+        </div>
+        <table class="qa-table">
+          <thead>
+            <tr>
+              <th>Check / Layer</th>
+              <th>Tool / Evidence</th>
+              <th>Type</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Type Checking</strong></td>
+              <td><code>pnpm run typecheck</code> — <strong>Pass (0 errors)</strong></td>
+              <td><span class="status-pill status-auto">Auto</span></td>
+            </tr>
+            <tr>
+              <td><strong>Linting</strong></td>
+              <td><code>pnpm run lint</code> (ESLint 9 + Next Core Web Vitals)</td>
+              <td><span class="status-pill status-auto">Auto</span></td>
+            </tr>
+            <tr>
+              <td><strong>i18n Unit Tests</strong></td>
+              <td><code>tests/i18n.test.mjs</code> — <strong>5/5 pass (0 fail)</strong></td>
+              <td><span class="status-pill status-auto">Auto</span></td>
+            </tr>
+            <tr>
+              <td><strong>i18n Browser E2E</strong></td>
+              <td><code>tests/i18n.browser.mjs</code> (<code>puppeteer-core</code>)</td>
+              <td><span class="status-pill status-script">E2E</span></td>
+            </tr>
+            <tr>
+              <td><strong>API / Auth Audit</strong></td>
+              <td><code>tests/audit/audit_auth_suite.py</code> + <code>docs/backend-audit/</code></td>
+              <td><span class="status-pill status-script">Script</span></td>
+            </tr>
+            <tr>
+              <td><strong>Responsive UI</strong></td>
+              <td>Screenshots 375–1440px in <code>docs/screenshots/</code></td>
+              <td><span class="status-pill status-manual">Visual</span></td>
+            </tr>
+            <tr>
+              <td><strong>Manual QA</strong></td>
+              <td>Workflow checklists in <code>todo/manual-test.md</code></td>
+              <td><span class="status-pill status-manual">Manual</span></td>
+            </tr>
+            <tr>
+              <td><strong>Build &amp; Container</strong></td>
+              <td><code>next build</code> standalone + Docker <code>HEALTHCHECK</code></td>
+              <td><span class="status-pill status-auto">Auto</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <strong>Evidence Note:</strong> Automated unit/browser tests currently target <strong>bilingual i18n</strong> and <strong>auth/API auditing</strong>. Full Playwright portal E2E specs outlined in <code>docs/TESTING.md</code> are documented strategy—not yet present in repo. No unverified coverage % is claimed.
+        </div>
+      </article>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <span><strong>PulseID Technical Overview</strong> &nbsp;·&nbsp; Evidence-based engineering snapshot from repository commit <code>3a5f69b</code></span>
+      <span>Sensitive URLs, tokens, credentials &amp; internal IDs omitted &nbsp;·&nbsp; Editable source: <code>docs/technical-overview/PULSEID_TECHNICAL_OVERVIEW.html</code></span>
+    </footer>
+  </div>
+</body>
+</html>
