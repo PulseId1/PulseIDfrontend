@@ -148,7 +148,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
         { label: dict.common.nav.pharmacistNav.home, href: "/pharmacist", exact: true },
         { label: dict.common.nav.pharmacistNav.patients, href: "/pharmacist/patient" },
         { label: dict.common.nav.pharmacistNav.prescriptions, href: "/pharmacist/prescriptions" },
-        { label: dict.common.nav.pharmacistNav.dispensingHistory, href: "/pharmacist/dispense" },
+        { label: dict.common.nav.pharmacistNav.dispensingHistory, href: "/pharmacist/activities" },
         { label: language === "ar" ? "الأدوية بدون وصفة" : "OTC", href: "/pharmacist/otc" },
       ]
     : isDoctor
@@ -189,9 +189,9 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
       <div className="h-[80px] max-w-[1280px] w-full relative shrink-0" data-node-id="353:10100" data-name="Container">
         <div className="bg-clip-padding border-0 border-transparent border-solid content-stretch flex items-center justify-between max-w-[inherit] px-4 xl:px-[32px] relative size-full">
           {/* Brand Logo & Name matching Figma Node 353:10101 */}
-          <div className="content-stretch flex gap-[12px] items-center justify-center relative shrink-0 w-auto sm:w-[198px]" data-node-id="353:10101">
-            <Link href={brandHref} className="flex items-center gap-[12px]">
-              <div className="h-[30px] relative shrink-0 w-[32px] flex items-center justify-center" data-node-id="353:10102">
+          <div className="content-stretch flex gap-[10px] items-center justify-start relative shrink-0 w-auto" data-node-id="353:10101">
+            <Link href={brandHref} className="flex items-center gap-[10px] shrink-0">
+              <div className="h-[30px] relative shrink-0 w-[30px] flex items-center justify-center" data-node-id="353:10102">
                 <Image
                   src="/favicon.svg"
                   alt=""
@@ -201,8 +201,8 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                   priority
                 />
               </div>
-              <div className="hidden sm:flex content-stretch flex-col items-center justify-center relative shrink-0 w-[140px]" data-node-id="353:10121" data-name="Container">
-                <div className="content-stretch flex flex-col items-start relative shrink-0 w-full" data-node-id="353:10122" data-name="Container">
+              <div className="hidden sm:flex content-stretch flex-col items-start justify-center relative shrink-0" data-node-id="353:10121" data-name="Container">
+                <div className="content-stretch flex flex-col items-start relative shrink-0" data-node-id="353:10122" data-name="Container">
                   <div className="break-words flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-white tracking-[0.9px] whitespace-nowrap" data-node-id="353:10123">
                     <p dir="ltr" className="leading-[18px]">PULSEID</p>
                   </div>
@@ -214,7 +214,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
           {/* Center Nav Links matching Figma Node 353:10124 */}
           <nav
             aria-label={dict.common.nav.mobileHeader.navigation}
-            className="hidden md:flex bg-[rgba(192,202,227,0.1)] border border-[rgba(192,202,227,0.1)] border-solid content-stretch gap-[4px] items-center p-[7px] relative rounded-[12px] shrink-0"
+            className="hidden md:flex bg-[rgba(192,202,227,0.1)] border border-[rgba(192,202,227,0.1)] border-solid content-stretch gap-[2px] items-center p-[6px] relative rounded-[12px] shrink-0"
             data-node-id="353:10124"
             data-name="Center Nav Links: Home (Active) & About"
           >
@@ -232,14 +232,14 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                 >
                   <Link
                     href={item.href}
-                    className="bg-clip-padding border-0 border-transparent border-solid content-stretch flex gap-[6px] items-center px-3 xl:px-[18px] py-[8px] relative size-full"
+                    className="bg-clip-padding border-0 border-transparent border-solid content-stretch flex gap-[5px] items-center px-2.5 xl:px-[14px] py-[8px] relative size-full"
                   >
                     {isHome && (
                       <div className="bg-[#078bde] relative rounded-[12px] shrink-0 size-[6px]" data-name="Background" />
                     )}
                     <div className={`break-words flex flex-col font-normal justify-center leading-[0] relative shrink-0 ${
                       isActive ? "text-white font-medium" : "text-[#eaedf6]"
-                    } text-[14px] whitespace-nowrap`}>
+                    } text-[13px] xl:text-[14px] whitespace-nowrap`}>
                       <p className="leading-normal">{item.label}</p>
                     </div>
                   </Link>
@@ -252,7 +252,7 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
               <LanguageToggle
                 variant="navy"
                 compact
-                className="px-3 xl:px-[16px] py-[8px] rounded-[12px] hover:bg-white/10 text-[#eaedf6]"
+                className="px-2.5 xl:px-[12px] py-[8px] rounded-[12px] hover:bg-white/10 text-[#eaedf6]"
               />
             </div>
           </nav>
@@ -266,11 +266,11 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
             {/* Theme Toggle */}
             <ThemeToggle variant="navy" />
             {/* User Quick Pill Container (Component 76 in Figma) */}
-            <div className="content-stretch flex flex-col gap-[22px] h-[40px] items-end relative shrink-0 w-auto sm:w-[201px]" data-node-id="353:10135" data-name="Component 76" ref={dropdownRef}>
+            <div className="content-stretch flex flex-col gap-[22px] h-[40px] items-end relative shrink-0 w-auto" data-node-id="353:10135" data-name="Component 76" ref={dropdownRef}>
               <button
                 type="button"
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                className="bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] border-solid content-stretch flex gap-[8px] sm:gap-[24px] items-center pb-[5px] ps-[5px] pe-[9px] pt-[7px] relative rounded-[12px] shrink-0 cursor-pointer hover:bg-white/10 transition-colors"
+                className="bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] border-solid content-stretch flex gap-[8px] sm:gap-[10px] items-center pb-[5px] ps-[5px] pe-[10px] pt-[5px] h-[40px] relative rounded-[12px] shrink-0 cursor-pointer hover:bg-white/10 transition-colors"
                 data-node-id="I353:10135;285:6404"
                 data-name="User Quick Pill"
               >
