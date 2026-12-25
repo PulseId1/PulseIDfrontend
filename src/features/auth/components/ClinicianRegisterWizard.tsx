@@ -69,8 +69,8 @@ export function ClinicianRegisterWizard({
   const [showPassword, setShowPassword] = useState(false);
   const [nationalId, setNationalId] = useState("");
   // Optional fields kept in UI per confirmed backend contract
-  const [gender, setGender] = useState<"male" | "female" | null>(null);
-  const [birthDate, setBirthDate] = useState("");
+  const [gender, setGender] = useState<"male" | "female">("male");
+  const [birthDate, setBirthDate] = useState("1990-01-01");
   const [bloodTypeId, setBloodTypeId] = useState<number | undefined>(undefined);
   const [countryId, setCountryId] = useState<number | undefined>(undefined);
   const [countryName, setCountryName] = useState("Egypt");
@@ -226,6 +226,9 @@ export function ClinicianRegisterWizard({
     if (!nationalId.trim() || nationalId.trim().length !== 14) {
       newErrors.nationalId = t.validation.invalidNationalId;
     }
+    if (!birthDate.trim()) {
+      newErrors.birthDate = t.fields.birthDate;
+    }
     if (stateId !== null && authTarget === "live" && !countryId) {
       newErrors.state = w.selectCountry;
     }
@@ -372,8 +375,8 @@ export function ClinicianRegisterWizard({
         phone: phone.trim(),
         password,
         nationalId: nationalId.trim(),
-        gender: gender ?? undefined,
-        birthDate: birthDate ? `${birthDate}T00:00:00.000Z` : undefined,
+        gender,
+        birthDate: `${birthDate}T00:00:00.000Z`,
         bloodTypeId,
         country: countryName || "Egypt",
         countryId,
@@ -716,16 +719,16 @@ export function ClinicianRegisterWizard({
               )}
             </div>
 
-            {/* Gender Selection (Optional, matching 353:9824) */}
+            {/* Gender Selection (required by Registration API) */}
             <div className="flex flex-col gap-[8px] w-full" data-node-id="353:9824">
               <span className="text-[14px] font-medium text-[#41474f] dark:text-[#bacfd7]">
-                {w.genderOptional}
+                {t.fields.gender}
               </span>
               <div className="grid grid-cols-2 gap-[14px] w-full" data-node-id="353:9826">
                 <button
                   type="button"
                   aria-pressed={gender === "female"}
-                  onClick={() => setGender((prev) => (prev === "female" ? null : "female"))}
+                  onClick={() => setGender("female")}
                   data-node-id="353:9827"
                   className={`h-[56px] rounded-[8px] flex items-center justify-center gap-[12px] bg-[#c0cae31a] dark:bg-[#2b2b2b] transition-all cursor-pointer ${
                     gender === "female"
@@ -746,7 +749,7 @@ export function ClinicianRegisterWizard({
                 <button
                   type="button"
                   aria-pressed={gender === "male"}
-                  onClick={() => setGender((prev) => (prev === "male" ? null : "male"))}
+                  onClick={() => setGender("male")}
                   data-node-id="353:9832"
                   className={`h-[56px] rounded-[8px] flex items-center justify-center gap-[12px] bg-[#c0cae31a] dark:bg-[#2b2b2b] transition-all cursor-pointer ${
                     gender === "male"
@@ -859,15 +862,21 @@ export function ClinicianRegisterWizard({
                   htmlFor="clinician-dob"
                   className="text-[12px] font-medium text-[#41474f] dark:text-[#bacfd7]"
                 >
-                  {w.birthDateOptional}
+                  {t.fields.birthDate}
                 </label>
                 <input
                   id="clinician-dob"
                   type="date"
                   value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
+                  onChange={(e) => {
+                    setBirthDate(e.target.value);
+                    if (errors.birthDate) setErrors((prev) => ({ ...prev, birthDate: "" }));
+                  }}
                   className="w-full h-[56px] px-4 bg-[#c0cae31a] dark:bg-[#2b2b2b] border-[0.5px] border-[#dde7ff] dark:border-[#292b2f] rounded-[8px] text-[15px] text-[#040A17] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1]"
                 />
+                {errors.birthDate && (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400">{errors.birthDate}</p>
+                )}
               </div>
 
               <div className="flex flex-col gap-[8px] w-full">
