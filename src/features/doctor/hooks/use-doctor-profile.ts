@@ -98,6 +98,7 @@ export function useDoctorProfile() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
+  const [verificationStatusId, setVerificationStatusId] = useState<number | null>(null);
   const [avatarFeedback, setAvatarFeedback] = useState<DoctorAvatarFeedback | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
@@ -210,6 +211,7 @@ export function useDoctorProfile() {
   if (prevResetKey !== resetKey) {
     setPrevResetKey(resetKey);
     setProfileLoadError(null);
+    setVerificationStatusId(null);
     setAvatarFeedback(null);
     setDoctorFullName(initialFullName);
     setDoctorDateOfBirth(isDemo ? "15 March 1992" : "Not provided");
@@ -322,6 +324,9 @@ export function useDoctorProfile() {
         if (typeof extra.clinic_Hospital === "string" && extra.clinic_Hospital.trim()) {
           setHospitalAffiliation(extra.clinic_Hospital.trim());
         }
+        if (typeof extra.verificationStatusId === "number") {
+          setVerificationStatusId(extra.verificationStatusId);
+        }
         if (typeof extra.profileImageUrl === "string" && extra.profileImageUrl.trim()) {
           setDoctorAvatarUrl(extra.profileImageUrl.trim());
         } else if (typeof extra.profileImageName === "string" && extra.profileImageName.trim()) {
@@ -375,6 +380,13 @@ export function useDoctorProfile() {
           setProfileLoadError("Unable to load doctor profile from backend.");
         }
       });
+    AccountService.getVerification()
+      .then((ver) => {
+        if (!cancelled && ver && typeof ver.verificationStatusId === "number") {
+          setVerificationStatusId(ver.verificationStatusId);
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -959,6 +971,7 @@ export function useDoctorProfile() {
     pulseIdDisplay: isDemo ? activeDocAccount?.id || "PID-8924-EGY" : userId || "—",
     toastMessage,
     profileLoadError,
+    verificationStatusId,
     doctorFullName,
     doctorDateOfBirth,
     doctorGender,

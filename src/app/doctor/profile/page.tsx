@@ -60,6 +60,7 @@ export default function DoctorProfilePage() {
             fullName={profile.doctorFullName}
             specialty={profile.doctorSpecialty}
             pulseIdDisplay={profile.pulseIdDisplay}
+            verificationStatusId={profile.verificationStatusId}
             avatarUrl={profile.doctorAvatarUrl}
             isUploadingAvatar={profile.isUploadingAvatar}
             avatarFeedback={profile.avatarFeedback}

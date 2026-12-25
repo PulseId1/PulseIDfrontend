@@ -12,6 +12,7 @@ interface DoctorProfileBannerProps {
   readonly fullName: string;
   readonly specialty: string;
   readonly pulseIdDisplay: string;
+  readonly verificationStatusId?: number | null;
   readonly avatarUrl: string | null;
   readonly isUploadingAvatar: boolean;
   readonly avatarFeedback: DoctorAvatarFeedback | null;
@@ -23,6 +24,7 @@ export function DoctorProfileBanner({
   fullName,
   specialty,
   pulseIdDisplay,
+  verificationStatusId,
   avatarUrl,
   isUploadingAvatar,
   avatarFeedback,
@@ -148,7 +150,7 @@ export function DoctorProfileBanner({
             className="font-['Inter'] font-semibold text-[13px] text-white whitespace-nowrap"
             data-node-id="423:5258"
           >
-            {t("Pending Review")}
+            {verificationStatusId === 2 ? t("Verified") : t("Pending Review")}
           </p>
         </div>
       </div>
