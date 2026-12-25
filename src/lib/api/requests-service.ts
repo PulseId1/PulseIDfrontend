@@ -8,6 +8,75 @@
 import { apiClient } from "./client";
 import { RequestsDTO, RequestsStatusTypeDTO, PaginatedResult } from "./types";
 
+const ALLOWED_REQUEST_CATEGORIES = new Set([
+  "AllergyMenu",
+  "ChronicDiseases",
+  "CurrentMedications",
+  "PastMedicalHistory",
+  "PreviousSurgicalProcedures",
+  "EmergencyContact",
+  "MedicalDiagnoses",
+  "MedicalHistory",
+  "Prescription",
+  "LabTests",
+  "RadiologyTests",
+  "OTC",
+  "Consultation",
+]);
+
+const REQUEST_CATEGORY_ALIASES: Record<string, string> = {
+  allergies: "AllergyMenu",
+  allergymenu: "AllergyMenu",
+  "chronic conditions": "ChronicDiseases",
+  chronicdiseases: "ChronicDiseases",
+  chronic: "ChronicDiseases",
+  medications: "CurrentMedications",
+  "current medications": "CurrentMedications",
+  currentmedications: "CurrentMedications",
+  "past medical history": "PastMedicalHistory",
+  pastmedicalhistory: "PastMedicalHistory",
+  surgeries: "PreviousSurgicalProcedures",
+  "previous surgeries": "PreviousSurgicalProcedures",
+  previoussurgicalprocedures: "PreviousSurgicalProcedures",
+  "emergency contact": "EmergencyContact",
+  emergencycontact: "EmergencyContact",
+  diagnoses: "MedicalDiagnoses",
+  "medical diagnoses": "MedicalDiagnoses",
+  medicaldiagnoses: "MedicalDiagnoses",
+  "medical history": "MedicalHistory",
+  medicalhistory: "MedicalHistory",
+  prescriptions: "Prescription",
+  prescription: "Prescription",
+  labs: "LabTests",
+  "lab tests": "LabTests",
+  labtests: "LabTests",
+  radiology: "RadiologyTests",
+  "radiology & x-rays": "RadiologyTests",
+  radiologytests: "RadiologyTests",
+  otc: "OTC",
+  consultations: "Consultation",
+  consultation: "Consultation",
+};
+
+function normalizeRequestCategories(raw?: string | null): string | undefined {
+  if (!raw || !raw.trim()) return undefined;
+  const normalized = Array.from(
+    new Set(
+      raw
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) =>
+          ALLOWED_REQUEST_CATEGORIES.has(part)
+            ? part
+            : REQUEST_CATEGORY_ALIASES[part.toLowerCase()] || ""
+        )
+        .filter((token) => ALLOWED_REQUEST_CATEGORIES.has(token))
+    )
+  );
+  return normalized.length > 0 ? normalized.join(",") : undefined;
+}
+
 export class RequestsService {
   /**
    * Fetches access requests for a patient (Swagger v2 requires PatientId on Requests/GetAll).
@@ -62,6 +131,7 @@ export class RequestsService {
     dto: Omit<RequestsDTO, "id">
   ): Promise<{ success: boolean; data?: RequestsDTO; error?: string }> {
     try {
+      const normalizedCategories = normalizeRequestCategories(dto.categories);
       const payload: RequestsDTO = {
         patientId: dto.patientId,
         doctorId: dto.doctorId,
@@ -69,7 +139,7 @@ export class RequestsService {
         note: dto.note || "",
         date: dto.date || new Date().toISOString(),
         ...(dto.permissionLevel ? { permissionLevel: dto.permissionLevel } : {}),
-        ...(dto.categories ? { categories: dto.categories } : {}),
+        ...(normalizedCategories ? { categories: normalizedCategories } : {}),
         ...(dto.expiresAt ? { expiresAt: dto.expiresAt } : {}),
         ...(dto.reason ? { reason: dto.reason } : {}),
       };

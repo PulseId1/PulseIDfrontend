@@ -79,8 +79,12 @@ export class PharmacistService {
       formData.append("Phone", payload.phone);
       formData.append("NationalId", payload.nationalId);
       formData.append("Address", payload.address || "");
-      // Pharmacist login (loginType=2 or email)
-      formData.append("UserName", payload.userName || payload.email);
+      // Backend requires UserName matching ^[a-zA-Z0-9._-]{3,50}$ (email with @/+ is rejected)
+      const sanitizedUserName =
+        payload.userName?.trim() ||
+        payload.phone?.trim() ||
+        payload.email.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 50);
+      formData.append("UserName", sanitizedUserName);
       formData.append("Password", payload.password || "");
       if (payload.license && payload.license.trim()) {
         formData.append("License", payload.license.trim());
