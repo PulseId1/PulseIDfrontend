@@ -192,22 +192,22 @@ export function localizeBloodType(
   if (lang === "en") return cleaned;
 
   const map: Record<string, string> = {
-    "o+": "O+ (موجب)",
-    "o+ (positive)": "O+ (موجب)",
-    "o-": "O- (سالب)",
-    "o- (negative)": "O- (سالب)",
-    "a+": "A+ (موجب)",
-    "a+ (positive)": "A+ (موجب)",
-    "a-": "A- (سالب)",
-    "a- (negative)": "A- (سالب)",
-    "b+": "B+ (موجب)",
-    "b+ (positive)": "B+ (موجب)",
-    "b-": "B- (سالب)",
-    "b- (negative)": "B- (سالب)",
-    "ab+": "AB+ (موجب)",
-    "ab+ (positive)": "AB+ (موجب)",
-    "ab-": "AB- (سالب)",
-    "ab- (negative)": "AB- (سالب)",
+    "o+": "O+",
+    "o+ (positive)": "O+",
+    "o-": "O-",
+    "o- (negative)": "O-",
+    "a+": "A+",
+    "a+ (positive)": "A+",
+    "a-": "A-",
+    "a- (negative)": "A-",
+    "b+": "B+",
+    "b+ (positive)": "B+",
+    "b-": "B-",
+    "b- (negative)": "B-",
+    "ab+": "AB+",
+    "ab+ (positive)": "AB+",
+    "ab-": "AB-",
+    "ab- (negative)": "AB-",
   };
   return map[cleaned.toLowerCase()] ?? cleaned;
 }

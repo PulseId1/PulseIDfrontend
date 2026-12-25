@@ -363,16 +363,16 @@ export function PatientInfoCard({
           {/* Row 2: Pulse ID and Sync status */}
           {variant === "profile" ? (
             /* Profile View (Node 299:6584): Single line Pulse ID, NO sync text */
-            <div className="flex items-center gap-1.5 text-[13px]">
-              <span className="text-[#bacfd7] font-bold">{dict.patient.messages["Pulse ID:"]}</span>
-              <span dir="ltr" className="text-white font-normal font-mono">{displayId}</span>
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px]">
+              <span className="text-[#bacfd7] font-bold whitespace-nowrap shrink-0">{dict.patient.messages["Pulse ID:"]}</span>
+              <span dir="ltr" className="text-white font-normal font-mono break-all text-[12px] sm:text-[13px]">{displayId}</span>
             </div>
           ) : (
             /* General View (Node 583:5018 / 299:1910): Horizontal inline row matching Figma */
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[13px]">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[#bacfd7] font-bold">{dict.patient.messages["Pulse ID:"]}</span>
-                <span dir="ltr" className="text-white font-normal font-mono">{displayId}</span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-3 text-[13px]">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
+                <span className="text-[#bacfd7] font-bold whitespace-nowrap shrink-0">{dict.patient.messages["Pulse ID:"]}</span>
+                <span dir="ltr" className="text-white font-normal font-mono break-all text-[12px] sm:text-[13px]">{displayId}</span>
               </div>
               <span className="text-white/40 font-normal select-none">•</span>
               {onSync ? (

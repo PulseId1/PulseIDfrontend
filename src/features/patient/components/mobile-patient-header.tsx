@@ -109,24 +109,24 @@ export function MobilePatientHeader({
       >
         <div className="flex items-center justify-between h-full w-full max-w-[390px] mx-auto">
           {/* Start Brand Container matching Figma 364:4447 */}
-          <Link href="/patient" className="flex items-center gap-2.5">
-            <div className="size-[30px] relative shrink-0 flex items-center justify-center">
+          <Link href="/patient" className="flex items-center gap-2 shrink-0 min-w-0">
+            <div className="size-[28px] sm:size-[30px] relative shrink-0 flex items-center justify-center">
               <Image
                 src="/favicon.svg"
                 alt="PulseID Logo Mark"
                 width={27}
                 height={30}
-                className="h-[30px] w-auto object-contain"
+                className="h-[28px] sm:h-[30px] w-auto object-contain"
                 priority
               />
             </div>
-            <span dir="ltr" className="font-sans font-bold text-[18px] text-white tracking-[0.9px] uppercase">
+            <span dir="ltr" className="font-sans font-bold text-[15px] sm:text-[18px] text-white tracking-[0.6px] sm:tracking-[0.9px] uppercase whitespace-nowrap shrink-0">
               PULSE ID
             </span>
           </Link>
 
           {/* End Header Actions matching Figma 364:4470 */}
-          <div className="flex items-center gap-1.5" data-node-id="364:4470">
+          <div className="flex items-center gap-1 shrink-0" data-node-id="364:4470">
             <LanguageToggle variant="navy" compact className="h-[40px] px-2" />
             <ThemeToggle variant="navy" className="size-[40px]" />
             {/* Search Button matching Figma 364:4472 */}
