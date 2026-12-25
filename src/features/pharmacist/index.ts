@@ -10,3 +10,4 @@ export * from "./personal-contact-info-cards";
 export * from "./professional-info-card";
 export * from "./pharmacist-join-requests-section";
 export * from "./account-settings-card";
+export * from "./pharmacist-portal-hub";

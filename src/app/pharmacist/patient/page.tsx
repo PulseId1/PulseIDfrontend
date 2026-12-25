@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
+import { PharmacistPatientHubView } from "@/features/pharmacist/pharmacist-patient-hub";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -26,8 +27,10 @@ export default function PharmacistPatientMedicalOverviewPage() {
   const [liveError, setLiveError] = useState<string | null>(null);
   const [hasLoadedSummary, setHasLoadedSummary] = useState(false);
 
-  const patientIdQuery = searchParams.get("id") || (isDemo ? "PT-10482" : "");
+  const patientIdQuery = searchParams.get("id") || "";
+  const tabParam = searchParams.get("tab") || "";
   const querySearchParam = searchParams.get("q") || "";
+  const showHubView = !patientIdQuery && (tabParam === "my-patients" || !isDemo || Boolean(querySearchParam) || tabParam === "find");
 
   const demoPatient = {
     id: patientIdQuery || "PT-10482",
@@ -200,6 +203,15 @@ export default function PharmacistPatientMedicalOverviewPage() {
       ]
     : [];
 
+  if (showHubView) {
+    return (
+      <PharmacistPatientHubView
+        mode={tabParam === "my-patients" ? "my-patients" : "find"}
+        initialQuery={querySearchParam}
+      />
+    );
+  }
+
   return (
     <div
       className="min-h-screen bg-white dark:bg-[#01091e] text-[#41474f] dark:text-[#bacfd7] flex flex-col font-sans selection:bg-[#078bde]/30 selection:text-[#078bde]"
@@ -313,6 +325,14 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
               {/* Action Buttons */}
               <div className="flex flex-wrap sm:flex-nowrap gap-[12px] items-center shrink-0 w-full lg:w-auto">
+                <Link
+                  href={`/pharmacist/otc?patientId=${encodeURIComponent(patient.id)}&patientName=${encodeURIComponent(patientDisplayName)}`}
+                  className="bg-white dark:bg-[#2b2b2b] hover:bg-sky-50 border border-[#078bde] content-stretch flex h-[40px] items-center justify-center px-4 relative rounded-[8px] shrink-0 w-full sm:w-auto transition-colors"
+                >
+                  <span className="font-semibold text-[#078bde] text-[13px] whitespace-nowrap">
+                    {isRtl ? "+ إضافة OTC" : "+ Add New OTC"}
+                  </span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setChangePatientModalOpen(true)}

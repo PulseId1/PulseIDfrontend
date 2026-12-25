@@ -121,12 +121,12 @@ export function QuickActionsSection() {
           </div>
         </div>
 
-        {/* Card 2: Manage Prescriptions matching Figma Node 609:12022 */}
+        {/* Card 2: Access request matching NEW Figma Node 1177:6263 */}
         <Link
-          href="/pharmacist/prescriptions"
+          href="/pharmacist/access-requests"
           className="bg-white dark:bg-[#3f4042] border border-[#d0deff] dark:border-[#292b2f] border-solid content-stretch drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-[#078bde] transition-all flex flex-1 flex-col justify-between min-w-px p-[25px] relative rounded-[16px] w-full min-h-[262.5px] group cursor-pointer"
-          data-node-id="609:12022"
-          data-name="Action Card 2: Manage Prescriptions"
+          data-node-id="1177:6263"
+          data-name="Action Card 2: Access request"
         >
           <div className="relative shrink-0 w-full" data-node-id="609:12023">
             <div className="content-stretch flex flex-col gap-[6.9px] items-start relative size-full">
@@ -157,13 +157,17 @@ export function QuickActionsSection() {
 
               <div className="content-stretch flex flex-col items-start pt-[13.1px] relative shrink-0 w-full" data-node-id="609:12031">
                 <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] dark:text-[#7cc1f3] w-full" data-node-id="609:12032">
-                  <p className="leading-normal">{t.managePrescriptions}</p>
+                  <p className="leading-normal">{dir === "rtl" ? "طلبات الوصول" : "Access request"}</p>
                 </div>
               </div>
 
               <div className="content-stretch flex flex-col items-start pb-[0.625px] relative shrink-0 w-full" data-node-id="609:12033">
                 <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="609:12034">
-                  <p className="leading-normal">{t.managePrescriptionsDescription}</p>
+                  <p className="leading-normal">
+                    {dir === "rtl"
+                      ? "أرسل طلبات للمرضى وتابع الموافقات والقرارات المعلقة في مكان واحد."
+                      : "Send requests to patients and track approvals, edits, and pending decisions in one place."}
+                  </p>
                 </div>
               </div>
             </div>
@@ -172,7 +176,7 @@ export function QuickActionsSection() {
           <div className="relative shrink-0 w-full pt-[24px]" data-node-id="609:12035">
             <div className="border-[#e9effd] dark:border-[#292b2f] border-solid border-t content-stretch flex gap-[4px] items-center pt-[17px] relative shrink-0 w-full" data-node-id="609:12036">
               <div className="[word-break:break-word] flex flex-col font-['Inter'] font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[12px] text-[#078bde] group-hover:underline whitespace-nowrap" data-node-id="609:12037">
-                <p className="leading-normal">{common.nav.pharmacistNav.prescriptions}</p>
+                <p className="leading-normal">{dir === "rtl" ? "إرسال وتتبع الطلبات" : "Send and track requests"}</p>
               </div>
               <div className="relative shrink-0 size-[16px] flex items-center justify-center" data-node-id="609:12038">
                 <Image
@@ -187,12 +191,12 @@ export function QuickActionsSection() {
           </div>
         </Link>
 
-        {/* Card 3: OTC Dispensing matching Figma Node 609:12040 */}
+        {/* Card 3: My Patients matching NEW Figma Node 1177:6263 */}
         <Link
-          href="/pharmacist/otc"
+          href="/pharmacist/patient?tab=my-patients"
           className="bg-white dark:bg-[#3f4042] border border-[#d0deff] dark:border-[#292b2f] border-solid content-stretch drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-[#078bde] transition-all flex flex-1 flex-col justify-between min-w-px p-[25px] relative rounded-[16px] w-full min-h-[262.5px] group cursor-pointer"
-          data-node-id="609:12040"
-          data-name="Action Card 3: OTC Dispensing"
+          data-node-id="1177:6263"
+          data-name="Action Card 3: My Patients"
         >
           <div className="relative shrink-0 w-full" data-node-id="609:12041">
             <div className="content-stretch flex flex-col gap-[6.9px] items-start relative size-full">
@@ -223,13 +227,17 @@ export function QuickActionsSection() {
 
               <div className="content-stretch flex flex-col items-start pt-[13.1px] relative shrink-0 w-full" data-node-id="609:12053">
                 <div className="[word-break:break-word] flex flex-col font-['Inter'] font-bold justify-center leading-[0] not-italic relative shrink-0 text-[18px] text-[#02307d] dark:text-[#7cc1f3] w-full" data-node-id="609:12054">
-                  <p className="leading-normal">{t.otcDispensing}</p>
+                  <p className="leading-normal">{dir === "rtl" ? "مرضاي" : "My Patients"}</p>
                 </div>
               </div>
 
               <div className="content-stretch flex flex-col items-start pb-[0.625px] relative shrink-0 w-full" data-node-id="609:12055">
                 <div className="[word-break:break-word] flex flex-col font-['Inter'] font-normal justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[#41474f] dark:text-[#bacfd7] w-full" data-node-id="609:12056">
-                  <p className="leading-normal">{t.otcDescription}</p>
+                  <p className="leading-normal">
+                    {dir === "rtl"
+                      ? "تصفح وأدر السجلات الطبية للمرضى تحت رعايتك بسرعة."
+                      : "Quickly browse and manage medical records of all patients under your ongoing care."}
+                  </p>
                 </div>
               </div>
             </div>
@@ -238,7 +246,7 @@ export function QuickActionsSection() {
           <div className="relative shrink-0 w-full pt-[24px]" data-node-id="609:12057">
             <div className="border-[#e9effd] dark:border-[#292b2f] border-solid border-t content-stretch flex gap-[4px] items-center pt-[17px] relative shrink-0 w-full" data-node-id="609:12058">
               <div className="[word-break:break-word] flex flex-col font-['Inter'] font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[12px] text-[#078bde] group-hover:underline whitespace-nowrap" data-node-id="609:12059">
-                <p className="leading-normal">{t.startDispensing}</p>
+                <p className="leading-normal">{dir === "rtl" ? "عرض دليل المرضى" : "View Patient Directory"}</p>
               </div>
               <div className="relative shrink-0 size-[16px] flex items-center justify-center" data-node-id="609:12060">
                 <Image
