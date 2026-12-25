@@ -6,6 +6,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 
 export interface ProfessionalInfoCardProps {
   readonly isDemo?: boolean;
+  readonly verificationStatusId?: number | null;
   readonly initialInfo?: {
     pharmacyName?: string;
     pharmacyType?: string;
@@ -13,11 +14,20 @@ export interface ProfessionalInfoCardProps {
     registrationId?: string;
     address?: string;
   };
+  readonly onSaveLive?: (updated: {
+    pharmacyName: string;
+    pharmacyType: string;
+    licenseNumber: string;
+    registrationId: string;
+    address: string;
+  }) => Promise<void>;
 }
 
 export function ProfessionalInfoCard({
   isDemo = true,
+  verificationStatusId,
   initialInfo,
+  onSaveLive,
 }: ProfessionalInfoCardProps = {}) {
   const { dict, dir } = useLanguage();
   const t = dict.pharmacist.profile;
@@ -256,10 +266,16 @@ export function ProfessionalInfoCard({
             {t.verificationStatus}
           </p>
           <p
-            className="font-semibold leading-[21px] text-[15px] text-[#047857] dark:text-emerald-300 w-full"
+            className={`font-semibold leading-[21px] text-[15px] w-full ${
+              verificationStatusId === 1
+                ? "text-amber-700 dark:text-amber-300"
+                : "text-[#047857] dark:text-emerald-300"
+            }`}
             data-node-id="609:12395"
           >
-            {t.verifiedActiveFacility}
+            {verificationStatusId === 1
+              ? (dir === "rtl" ? "قيد المراجعة" : "Pending Review")
+              : t.verifiedActiveFacility}
           </p>
         </div>
       </div>
@@ -272,8 +288,19 @@ export function ProfessionalInfoCard({
             role="dialog"
             aria-modal="true"
             aria-labelledby="pharmacist-facility-dialog-title"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
+              if (!isDemo && onSaveLive) {
+                try {
+                  await onSaveLive(draft);
+                } catch (err) {
+                  setToastMsg(
+                    err instanceof Error ? err.message : t.personalSaveFailure
+                  );
+                  setTimeout(() => setToastMsg(null), 4000);
+                  return;
+                }
+              }
               setInfo(draft);
               setEditingOpen(false);
               setToastMsg(t.facilityUpdated);

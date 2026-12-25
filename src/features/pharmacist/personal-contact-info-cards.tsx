@@ -20,6 +20,9 @@ export interface PersonalContactInfoCardsProps {
   };
   readonly onSaveLive?: (updated: {
     fullName?: string;
+    dob?: string;
+    gender?: string;
+    nationalId?: string;
     address?: string;
     phone?: string;
     email?: string;
@@ -428,12 +431,27 @@ export function PersonalContactInfoCards({
                     try {
                       await onSaveLive({
                         fullName: draftPersonal.fullName,
-                        address: draftPersonal.address,
+                        dob:
+                          draftPersonal.dob && draftPersonal.dob !== "Not provided"
+                            ? draftPersonal.dob
+                            : undefined,
+                        gender:
+                          draftPersonal.gender && draftPersonal.gender !== "Not provided"
+                            ? draftPersonal.gender
+                            : undefined,
+                        nationalId:
+                          draftPersonal.nationalId && draftPersonal.nationalId !== "Not provided"
+                            ? draftPersonal.nationalId
+                            : undefined,
+                        address:
+                          draftPersonal.address && draftPersonal.address !== "Not provided"
+                            ? draftPersonal.address
+                            : undefined,
                         phone: contact.phone !== "Not provided" ? contact.phone : undefined,
                         email: contact.email !== "Not provided" ? contact.email : undefined,
                       });
-                    } catch {
-                      showSaved(t.personalSaveFailure);
+                    } catch (err) {
+                      showSaved(err instanceof Error ? err.message : t.personalSaveFailure);
                       return;
                     }
                   }
@@ -458,9 +476,8 @@ export function PersonalContactInfoCards({
                   <div>
                     <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.dateOfBirth}</label>
                     <input
-                      type="text"
-                      value={editableProfileValue(draftPersonal.dob)}
-                      placeholder={displayProfileValue(draftPersonal.dob)}
+                      type="date"
+                      value={/^\d{4}-\d{2}-\d{2}/.test(draftPersonal.dob) ? draftPersonal.dob.slice(0, 10) : ""}
                       onChange={(e) => setDraftPersonal({ ...draftPersonal, dob: e.target.value })}
                       className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                     />
