@@ -146,16 +146,21 @@ export function AddAllergyModal({
           name: trimmedName,
           patientId: effectivePatientId,
           date: isoDate,
+          reaction: trimmedReaction || undefined,
+          severity: typedSeverity || undefined,
+          notes: notes.trim() || undefined,
         });
       } else {
         await MedicalService.createAllergy({
           name: trimmedName,
           patientId: effectivePatientId,
           date: isoDate,
+          reaction: trimmedReaction || undefined,
+          severity: typedSeverity || undefined,
+          notes: notes.trim() || undefined,
         });
       }
-      const hasSecondary = Boolean(trimmedReaction || notes.trim() || lastDate);
-      onSaved(hasSecondary ? messages.mi_live_secondary_note : undefined);
+      onSaved();
       onClose();
     } catch (err) {
       setError(

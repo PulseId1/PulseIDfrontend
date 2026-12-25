@@ -123,22 +123,33 @@ export function AddSurgeryModal({
       }
 
       const isoDate = new Date(surgeryDate).toISOString();
+      const noteParts = [
+        trimmedReason ? `Reason: ${trimmedReason}` : "",
+        complications.trim() ? `Complications: ${complications.trim()}` : "",
+      ].filter(Boolean);
+      const combinedNotes = noteParts.length > 0 ? noteParts.join(" | ") : undefined;
+
       if (isEdit && initialItem?.id !== undefined) {
         await MedicalService.updatePreviousSurgicalProcedure({
           id: initialItem.id,
           name: trimmedName,
           patientId: effectivePatientId,
           date: isoDate,
+          facilityName: trimmedHospital || undefined,
+          surgeon: trimmedSurgeon || undefined,
+          notes: combinedNotes,
         });
       } else {
         await MedicalService.createPreviousSurgicalProcedure({
           name: trimmedName,
           patientId: effectivePatientId,
           date: isoDate,
+          facilityName: trimmedHospital || undefined,
+          surgeon: trimmedSurgeon || undefined,
+          notes: combinedNotes,
         });
       }
-      const hasSecondary = Boolean(trimmedHospital || trimmedSurgeon || trimmedReason || complications.trim());
-      onSaved(hasSecondary ? messages.mi_live_secondary_note : undefined);
+      onSaved();
       onClose();
     } catch (err) {
       setError(

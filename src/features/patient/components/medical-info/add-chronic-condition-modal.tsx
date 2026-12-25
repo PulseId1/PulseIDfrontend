@@ -132,22 +132,41 @@ export function AddChronicConditionModal({
       }
 
       const isoDate = new Date(diagnosisDate).toISOString();
+      const mapClinicalStatus = (val: string): "Active" | "Controlled" | "Resolved" => {
+        const lower = val.trim().toLowerCase();
+        if (lower.includes("remission") || lower.includes("resolved")) return "Resolved";
+        if (lower.includes("stable") || lower.includes("controlled")) return "Controlled";
+        return "Active";
+      };
+      const apiClinicalStatus = mapClinicalStatus(diseaseStatus);
+      const noteParts = [
+        diseaseStatus && diseaseStatus !== apiClinicalStatus ? `Status: ${diseaseStatus}` : "",
+        currentMeds.trim() ? `Therapy: ${currentMeds.trim()}` : "",
+        treatingDoctor.trim() ? `Physician: ${treatingDoctor.trim()}` : "",
+      ].filter(Boolean);
+      const combinedNotes = noteParts.length > 0 ? noteParts.join(" | ") : undefined;
+
       if (isEdit && initialItem?.id !== undefined) {
         await MedicalService.updateChronicDisease({
           id: initialItem.id,
           name: trimmedName,
           patientId: effectivePatientId,
           date: isoDate,
+          clinicalStatus: apiClinicalStatus,
+          severity: severity || undefined,
+          notes: combinedNotes,
         });
       } else {
         await MedicalService.createChronicDisease({
           name: trimmedName,
           patientId: effectivePatientId,
           date: isoDate,
+          clinicalStatus: apiClinicalStatus,
+          severity: severity || undefined,
+          notes: combinedNotes,
         });
       }
-      const hasSecondary = Boolean(currentMeds.trim() || treatingDoctor.trim());
-      onSaved(hasSecondary ? messages.mi_live_secondary_note : undefined);
+      onSaved();
       onClose();
     } catch (err) {
       setError(
