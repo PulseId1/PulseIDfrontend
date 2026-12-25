@@ -45,6 +45,29 @@ export const DEMO_SESSION_KEY = "pulseid_demo_session";
 // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
 export const DEV_PREVIEW_SESSION_KEY = "pulseid_demo_dev_preview";
 export const AUTH_UNAUTHORIZED_EVENT = "pulseid:auth-unauthorized";
+export const AUTH_TOKEN_REFRESHED_EVENT = "pulseid:auth-token-refreshed";
+export const AUTH_LOGOUT_BROADCAST_KEY = "pulseid_auth_logout_at";
+
+/**
+ * Broadcasts logout to sibling browser tabs without storing any tokens.
+ */
+export function broadcastAuthLogout(): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const ch = new BroadcastChannel("pulseid_auth");
+      ch.postMessage({ type: "logout", at: Date.now() });
+      ch.close();
+    }
+  } catch {
+    // BroadcastChannel unavailable
+  }
+  try {
+    window.localStorage.setItem(AUTH_LOGOUT_BROADCAST_KEY, String(Date.now()));
+  } catch {
+    // Storage unavailable
+  }
+}
 
 export type AppMode = "demo" | "backend";
 
@@ -263,11 +286,27 @@ function isJwtExpired(token: string): boolean {
  * - Expired JWTs are rejected and cleared automatically; opaque non-JWT tokens remain supported.
  * - Legacy simulation/demo tokens are rejected by prefix and purged.
  */
+function clearExpiredAccessTokenOnly(): void {
+  inMemoryAuthToken = null;
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    for (const legacyKey of LEGACY_TOKEN_KEYS) {
+      window.localStorage.removeItem(legacyKey);
+      window.sessionStorage.removeItem(legacyKey);
+    }
+  } catch {
+    // Storage unavailable
+  }
+}
+
 export const TokenStorage = {
   get(): string | null {
     if (inMemoryAuthToken && !TokenStorage.isFakeToken(inMemoryAuthToken)) {
       if (isJwtExpired(inMemoryAuthToken)) {
-        TokenStorage.clear();
+        // Clear ONLY the expired access token so RefreshTokenStorage survives for automatic refresh
+        clearExpiredAccessTokenOnly();
         return null;
       }
       return inMemoryAuthToken;
@@ -277,7 +316,7 @@ export const TokenStorage = {
       const sessionToken = window.sessionStorage.getItem(AUTH_TOKEN_KEY);
       if (sessionToken && !TokenStorage.isFakeToken(sessionToken)) {
         if (isJwtExpired(sessionToken)) {
-          TokenStorage.clear();
+          clearExpiredAccessTokenOnly();
           return null;
         }
         inMemoryAuthToken = sessionToken;
@@ -464,6 +503,13 @@ export class ApiClient {
   }
 
   /**
+   * Public single-flight refresh helper for session restoration on reload.
+   */
+  async refreshSession(): Promise<boolean> {
+    return this.tryRefreshAccessToken();
+  }
+
+  /**
    * Attempts a single-flight access token refresh using RefreshTokenStorage.
    */
   private async tryRefreshAccessToken(): Promise<boolean> {
@@ -482,7 +528,12 @@ export class ApiClient {
           headers: { "Content-Type": "application/json", lang: "en" },
           body: JSON.stringify({ refreshToken }),
         });
-        if (!res.ok) return false;
+        if (!res.ok) {
+          if (res.status === 400 || res.status === 401) {
+            RefreshTokenStorage.clear();
+          }
+          return false;
+        }
         const json = (await res.json()) as {
           data?: { accessToken?: string; token?: string; refreshToken?: string };
           accessToken?: string;
@@ -491,10 +542,16 @@ export class ApiClient {
         };
         const payload = json?.data ?? json;
         const nextAccess = payload?.accessToken || payload?.token;
-        if (!nextAccess || TokenStorage.isFakeToken(nextAccess)) return false;
+        if (!nextAccess || TokenStorage.isFakeToken(nextAccess)) {
+          RefreshTokenStorage.clear();
+          return false;
+        }
         TokenStorage.set(nextAccess);
         if (payload?.refreshToken) {
           RefreshTokenStorage.set(payload.refreshToken);
+        }
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent(AUTH_TOKEN_REFRESHED_EVENT));
         }
         return true;
       } catch {
@@ -556,9 +613,28 @@ export class ApiClient {
         // Fallback to default English when storage is unavailable
       }
     }
+    const isRefreshEndpoint = path.toLowerCase().includes("/users/refreshtoken");
+
+    // Proactive single-flight refresh if access token is missing/expired but a refresh token exists
+    if (
+      !options.skipAuth &&
+      !isDemoModeActive() &&
+      !isRefreshEndpoint &&
+      !options._retriedAfterRefresh &&
+      !TokenStorage.get() &&
+      RefreshTokenStorage.get()
+    ) {
+      await this.tryRefreshAccessToken();
+    }
+
+    const sanitizedOptionsHeaders: Record<string, string> = { ...(options.headers || {}) };
+    if (options._retriedAfterRefresh) {
+      delete sanitizedOptionsHeaders["Authorization"];
+      delete sanitizedOptionsHeaders["authorization"];
+    }
     const headers: Record<string, string> = {
       lang: resolvedLang || "en",
-      ...options.headers,
+      ...sanitizedOptionsHeaders,
     };
 
     // Inject Authorization header if token exists and skipAuth is not true
@@ -883,10 +959,22 @@ export class ApiClient {
       });
     }
 
+    if (!options.skipAuth && !isDemoModeActive() && !options._retriedAfterRefresh && !TokenStorage.get() && RefreshTokenStorage.get()) {
+      await this.tryRefreshAccessToken();
+    }
+
     const url = this.buildUrl(path);
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    const onExternalAbort = () => controller.abort();
+    if (options.signal) {
+      if (options.signal.aborted) {
+        clearTimeout(timeoutId);
+        throw new DOMException("Aborted", "AbortError");
+      }
+      options.signal.addEventListener("abort", onExternalAbort, { once: true });
+    }
 
     let resolvedLang = options.lang;
     if (!resolvedLang && typeof window !== "undefined") {
@@ -898,9 +986,14 @@ export class ApiClient {
       }
     }
 
+    const sanitizedOptionsHeaders: Record<string, string> = { ...(options.headers || {}) };
+    if (options._retriedAfterRefresh) {
+      delete sanitizedOptionsHeaders["Authorization"];
+      delete sanitizedOptionsHeaders["authorization"];
+    }
     const headers: Record<string, string> = {
       lang: resolvedLang || "en",
-      ...options.headers,
+      ...sanitizedOptionsHeaders,
     };
     if (!options.skipAuth) {
       const token = TokenStorage.get();
@@ -913,7 +1006,7 @@ export class ApiClient {
       const response = await fetch(url, {
         method: "GET",
         headers,
-        signal: options.signal ?? controller.signal,
+        signal: controller.signal,
       });
       if (!response.ok) {
         if (
@@ -944,6 +1037,9 @@ export class ApiClient {
       return { blob, contentType, fileName };
     } finally {
       clearTimeout(timeoutId);
+      if (options.signal) {
+        options.signal.removeEventListener("abort", onExternalAbort);
+      }
     }
   }
 }
