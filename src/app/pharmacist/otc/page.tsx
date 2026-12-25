@@ -1,24 +1,35 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
 import { X, ChevronDown, CheckCircle2 } from "lucide-react";
-import { OTCService, PharmacyService, PatientService } from "@/lib/api";
+import { OTCService, PharmacyService, PatientService, PharmacistService } from "@/lib/api";
 import type { UserAddUpdateDTO } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 export default function PharmacistOtcDispensingPage() {
   const router = useRouter();
-  const { dict, dir } = useLanguage();
+  const searchParams = useSearchParams();
+  const { dict, dir, language } = useLanguage();
   const t = dict.pharmacist.otc;
   const common = dict.common;
-  const { isDemo, userId } = useAuth();
-  const [selectedLivePatient, setSelectedLivePatient] = useState<{ id: string; name: string } | null>(null);
+  const { isDemo, userId, userName } = useAuth();
+  const preselectedPatientId = searchParams.get("patientId")?.trim() || "";
+  const preselectedPatientName = searchParams.get("patientName")?.trim() || "";
+  const [selectedLivePatient, setSelectedLivePatient] = useState<{ id: string; name: string } | null>(
+    preselectedPatientId
+      ? { id: preselectedPatientId, name: preselectedPatientName || preselectedPatientId }
+      : null
+  );
+  const [pharmacyName, setPharmacyName] = useState("PulseID Community Pharmacy");
+  const [pharmacyDoctorName, setPharmacyDoctorName] = useState(
+    () => userName?.trim() || "PulseID Pharmacist"
+  );
   const [selectedDemoPatientId, setSelectedDemoPatientId] = useState("PT-10482");
   const demoPatients = [
     {
@@ -55,6 +66,23 @@ export default function PharmacistOtcDispensingPage() {
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [medRemoved, setMedRemoved] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isDemo || !userId) return;
+    let active = true;
+    PharmacistService.getPharmacistById(userId)
+      .then((phm) => {
+        if (!active || !phm) return;
+        const resolvedPharmacy = (phm.pharmacyName || phm.clinic_Hospital || "").trim();
+        const resolvedDocName = (phm.nameEn || phm.nameAr || userName || "").trim();
+        if (resolvedPharmacy) setPharmacyName(resolvedPharmacy);
+        if (resolvedDocName) setPharmacyDoctorName(resolvedDocName);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isDemo, userId, userName]);
 
   const triggerNotice = (msg: string) => {
     setToastMsg(msg);
@@ -544,6 +572,43 @@ export default function PharmacistOtcDispensingPage() {
               <p className="text-xs text-slate-600 dark:text-[#bacfd7] leading-relaxed">
                 {t.safetyRecordNotice}
               </p>
+              {!isDemo && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label
+                      htmlFor="otc-pharmacy-name"
+                      className="block text-xs font-semibold text-[#02307d] dark:text-[#7cc1f3] mb-1"
+                    >
+                      {language === "ar" ? "اسم الصيدلية" : "Pharmacy Name"}
+                    </label>
+                    <input
+                      id="otc-pharmacy-name"
+                      type="text"
+                      value={pharmacyName}
+                      onChange={(e) => setPharmacyName(e.target.value)}
+                      placeholder={language === "ar" ? "اسم الصيدلية" : "Pharmacy name"}
+                      className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#dde7ff] dark:border-[#292b2f] text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="otc-pharmacist-name"
+                      className="block text-xs font-semibold text-[#02307d] dark:text-[#7cc1f3] mb-1"
+                    >
+                      {language === "ar" ? "اسم الصيدلي الصارف *" : "Dispensing Pharmacist *"}
+                    </label>
+                    <input
+                      id="otc-pharmacist-name"
+                      type="text"
+                      required
+                      value={pharmacyDoctorName}
+                      onChange={(e) => setPharmacyDoctorName(e.target.value)}
+                      placeholder={language === "ar" ? "اسم الصيدلي" : "Pharmacist full name"}
+                      className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#dde7ff] dark:border-[#292b2f] text-xs"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="p-4 bg-slate-50 dark:bg-[#2b2b2b] border-t border-slate-100 dark:border-[#292b2f] flex items-center justify-end gap-3">
@@ -567,6 +632,15 @@ export default function PharmacistOtcDispensingPage() {
                     triggerNotice(t.emptyMedication);
                     return;
                   }
+                  const trimmedPharmacistName = pharmacyDoctorName.trim();
+                  if (!trimmedPharmacistName) {
+                    triggerNotice(
+                      language === "ar"
+                        ? "يرجى إدخال اسم الصيدلي الصارف قبل إتمام الصرف."
+                        : "Please enter the dispensing pharmacist name before confirming."
+                    );
+                    return;
+                  }
                   try {
                     const res = await OTCService.create({
                       patientId: selectedLivePatient?.id || undefined,
@@ -574,8 +648,8 @@ export default function PharmacistOtcDispensingPage() {
                       name: searchQuery.trim(),
                       description: instructions,
                       results: `${quantity} units • ${dosage}`,
-                      pharmacyName: "PulseID Community Pharmacy",
-                      pharmacyDoctorName: undefined,
+                      pharmacyName: pharmacyName.trim() || "PulseID Community Pharmacy",
+                      pharmacyDoctorName: trimmedPharmacistName,
                       statusId: 2,
                       date: new Date().toISOString(),
                     });
