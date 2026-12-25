@@ -101,6 +101,8 @@ export default function PatientPharmacistHistoryPage() {
             roleTitle:
               language === "ar" ? "صيدلي صرف أدوية" : "Dispensing pharmacist",
             pharmacyName:
+              dto.pharmacyName?.trim() ||
+              dto.clinic_Hospital?.trim() ||
               dto.address?.trim() ||
               (language === "ar"
                 ? "صيدلية شبكة PulseID"
