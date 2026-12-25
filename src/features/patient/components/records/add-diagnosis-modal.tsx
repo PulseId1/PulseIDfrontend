@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronDown } from "lucide-react";
-import { DiagnosesService } from "@/lib/api";
+import { AttachmentsService, DiagnosesService } from "@/lib/api";
 import { DemoService } from "@/lib/demo/demo-service";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -199,11 +199,28 @@ export function AddDiagnosisModal({
         return;
       }
 
-      const fileNotice = selectedFile
-        ? language === "ar"
-          ? `تم حفظ التشخيص (${selectedFile.name})، مع ملاحظة أن الخادم الحالي يحفظ البيانات النصية فقط دون تخزين الملفات المرفقة.`
-          : `Diagnosis saved. Note: attached file (${selectedFile.name}) is not persisted by the backend JSON-only endpoint.`
-        : undefined;
+      let fileNotice: string | undefined;
+      if (selectedFile) {
+        if (res.data?.id) {
+          const uploadRes = await AttachmentsService.upload(
+            "MedicalDiagnoses",
+            res.data.id,
+            selectedFile,
+            selectedFile.name
+          );
+          if (!uploadRes.success) {
+            fileNotice =
+              language === "ar"
+                ? `تم حفظ التشخيص، لكن فشل رفع المرفق (${selectedFile.name}): ${uploadRes.error || "خطأ في الخادم"}`
+                : `Diagnosis saved, but attachment upload failed (${selectedFile.name}): ${uploadRes.error || "server error"}`;
+          }
+        } else {
+          fileNotice =
+            language === "ar"
+              ? `تم حفظ التشخيص، لكن لم يرجع الخادم معرف السجل لرفع المرفق (${selectedFile.name}).`
+              : `Diagnosis saved, but backend did not return record ID to upload attachment (${selectedFile.name}).`;
+        }
+      }
 
       resetForm();
       onSaved(fileNotice);

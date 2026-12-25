@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { LabTestsService } from "@/lib/api";
+import { AttachmentsService, LabTestsService } from "@/lib/api";
 import { DemoService } from "@/lib/demo/demo-service";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -155,8 +155,9 @@ export function AddLabTestModal({
       const res = await LabTestsService.create({
         patientId: effectivePatientId,
         name: trimmedName,
+        description: notes.trim() || trimmedName,
         labDoctorName: requestingDoctor.trim() || undefined,
-        labDescription: performedBy.trim() || undefined,
+        labDescription: performedBy.trim() || trimmedName,
         labName: performedBy.trim() || undefined,
         note: notes.trim() || undefined,
         date: new Date(testDate).toISOString(),
@@ -168,11 +169,28 @@ export function AddLabTestModal({
         return;
       }
 
-      const fileNotice = selectedFile
-        ? language === "ar"
-          ? `تم حفظ سجل التحليل (${selectedFile.name})، مع ملاحظة أن الخادم الحالي يحفظ البيانات النصية فقط دون تخزين الملفات المرفقة.`
-          : `Lab record saved. Note: attached file (${selectedFile.name}) is not persisted by the backend JSON-only endpoint.`
-        : undefined;
+      let fileNotice: string | undefined;
+      if (selectedFile) {
+        if (res.data?.id) {
+          const uploadRes = await AttachmentsService.upload(
+            "LabTests",
+            res.data.id,
+            selectedFile,
+            selectedFile.name
+          );
+          if (!uploadRes.success) {
+            fileNotice =
+              language === "ar"
+                ? `تم حفظ سجل التحليل، لكن فشل رفع المرفق (${selectedFile.name}): ${uploadRes.error || "خطأ في الخادم"}`
+                : `Lab record saved, but attachment upload failed (${selectedFile.name}): ${uploadRes.error || "server error"}`;
+          }
+        } else {
+          fileNotice =
+            language === "ar"
+              ? `تم حفظ سجل التحليل، لكن لم يرجع الخادم معرف السجل لرفع المرفق (${selectedFile.name}).`
+              : `Lab record saved, but backend did not return record ID to upload attachment (${selectedFile.name}).`;
+        }
+      }
 
       resetForm();
       onSaved(fileNotice);

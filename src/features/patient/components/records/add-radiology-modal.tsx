@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { RadiologyTestsService } from "@/lib/api";
+import { AttachmentsService, RadiologyTestsService } from "@/lib/api";
 import { DemoService } from "@/lib/demo/demo-service";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -185,9 +185,10 @@ export function AddRadiologyModal({
       const res = await RadiologyTestsService.create({
         patientId: effectivePatientId,
         name: trimmedName,
+        description: notes.trim() || trimmedName,
         radiologyDoctorName: performedBy.trim() || requestingDoctor.trim() || undefined,
         radiologyCenterName: performedBy.trim() || undefined,
-        radiologyDescription: bodyPart.trim() || undefined,
+        radiologyDescription: bodyPart.trim() || trimmedName,
         note: notes.trim() || undefined,
         date: new Date(examDate).toISOString(),
         statusId: 2,
@@ -198,12 +199,36 @@ export function AddRadiologyModal({
         return;
       }
 
-      const fileNotice =
-        attachedFiles.length > 0
-          ? language === "ar"
-            ? `تم حفظ سجل الأشعة (${attachedFiles.length} ملف)، مع ملاحظة أن الخادم الحالي يحفظ البيانات النصية فقط دون تخزين الملفات.`
-            : `Radiology record saved. Note: ${attachedFiles.length} attached file(s) are not persisted by the backend JSON-only endpoint.`
-          : undefined;
+      let fileNotice: string | undefined;
+      if (attachedFiles.length > 0) {
+        if (res.data?.id) {
+          let failedCount = 0;
+          let lastError = "";
+          for (const file of attachedFiles) {
+            const uploadRes = await AttachmentsService.upload(
+              "RadiologyTests",
+              res.data.id,
+              file,
+              file.name
+            );
+            if (!uploadRes.success) {
+              failedCount += 1;
+              lastError = uploadRes.error || "server error";
+            }
+          }
+          if (failedCount > 0) {
+            fileNotice =
+              language === "ar"
+                ? `تم حفظ سجل الأشعة، لكن فشل رفع ${failedCount} ملف: ${lastError}`
+                : `Radiology record saved, but ${failedCount} attachment(s) failed to upload: ${lastError}`;
+          }
+        } else {
+          fileNotice =
+            language === "ar"
+              ? `تم حفظ سجل الأشعة، لكن لم يرجع الخادم معرف السجل لرفع الملفات.`
+              : `Radiology record saved, but backend did not return record ID to upload attachments.`;
+        }
+      }
 
       resetForm();
       onSaved(fileNotice);
