@@ -8,6 +8,8 @@ import type { AccessPermissionMode, DoctorPatientResult } from "../../types/acce
 const CATEGORY_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["Lab Tests", "Prescriptions"],
   ["OTC Dispensing", "Radiology"],
+  ["Medical History", "Consultations"],
+  ["Allergies", "Chronic Conditions"],
 ];
 const FULL_WIDTH_CATEGORY = "Diagnoses";
 const ALL_CATEGORIES = [
@@ -15,6 +17,10 @@ const ALL_CATEGORIES = [
   "Prescriptions",
   "OTC Dispensing",
   "Radiology",
+  "Medical History",
+  "Consultations",
+  "Allergies",
+  "Chronic Conditions",
   FULL_WIDTH_CATEGORY,
 ] as const;
 
