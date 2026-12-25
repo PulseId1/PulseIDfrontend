@@ -120,3 +120,83 @@ test("Registration forms wire CountryId and filter States by selectedCountryId",
   assert.match(selector, /selectedCountryId/);
   assert.match(refHook, /countryId:\s*countryId \?\? undefined/);
 });
+
+test("AddAllergyModal & AddChronicConditionModal send full metadata and RecordsSidebar matches Figma 526:10248", () => {
+  const allergyModal = read("src/features/patient/components/medical-info/add-allergy-modal.tsx");
+  const chronicModal = read("src/features/patient/components/medical-info/add-chronic-condition-modal.tsx");
+  const sidebar = read("src/features/patient/components/records/records-sidebar.tsx");
+
+  assert.match(allergyModal, /reaction:\s*trimmedReaction/);
+  assert.match(allergyModal, /severity:\s*typedSeverity/);
+  assert.match(chronicModal, /clinicalStatus:\s*apiClinicalStatus/);
+  assert.match(chronicModal, /severity:\s*severity/);
+  assert.match(sidebar, /bg-\[#d0e4ff\]/);
+  assert.match(sidebar, /bg-\[rgba\(142,191,222,0\.2\)\]/);
+});
+
+test("Auth refresh-token lifecycle preserves RefreshTokenStorage and broadcasts cross-tab logout", () => {
+  const client = read("src/lib/api/client.ts");
+  const authCtx = read("src/lib/auth/auth-context.tsx");
+
+  assert.match(client, /function clearExpiredAccessTokenOnly\(\)/);
+  assert.match(client, /AUTH_TOKEN_REFRESHED_EVENT/);
+  assert.match(client, /broadcastAuthLogout/);
+  assert.match(client, /async refreshSession\(\)/);
+  assert.match(client, /RefreshTokenStorage\.clear\(\)/);
+  assert.match(client, /delete sanitizedOptionsHeaders\["Authorization"\]/);
+
+  assert.match(authCtx, /AUTH_TOKEN_REFRESHED_EVENT/);
+  assert.match(authCtx, /BroadcastChannel\("pulseid_auth"\)/);
+  assert.match(authCtx, /await apiClient\.refreshSession\(\)/);
+  assert.match(authCtx, /broadcastAuthLogout\(\)/);
+});
+
+test("Surgery modal sends full metadata and Lab/Radiology/Diagnosis modals upload real attachments", () => {
+  const surgeryModal = read("src/features/patient/components/medical-info/add-surgery-modal.tsx");
+  const labModal = read("src/features/patient/components/records/add-lab-test-modal.tsx");
+  const radModal = read("src/features/patient/components/records/add-radiology-modal.tsx");
+  const diagModal = read("src/features/patient/components/records/add-diagnosis-modal.tsx");
+
+  assert.match(surgeryModal, /facilityName:\s*trimmedHospital/);
+  assert.match(surgeryModal, /surgeon:\s*trimmedSurgeon/);
+  assert.match(surgeryModal, /notes:\s*combinedNotes/);
+
+  assert.match(labModal, /labDescription:\s*performedBy\.trim\(\)\s*\|\|\s*trimmedName/);
+  assert.match(labModal, /AttachmentsService\.upload\(\s*"LabTests"/);
+  assert.match(radModal, /AttachmentsService\.upload\(\s*"RadiologyTests"/);
+  assert.match(diagModal, /AttachmentsService\.upload\(\s*"MedicalDiagnoses"/);
+});
+
+test("ChronicDiseases ClinicalStatus allowlist & RequestsService category normalization", () => {
+  const chronicModal = read("src/features/patient/components/medical-info/add-chronic-condition-modal.tsx");
+  const reqService = read("src/lib/api/requests-service.ts");
+
+  assert.match(chronicModal, /"Active"\s*\|\s*"Controlled"\s*\|\s*"Resolved"/);
+  assert.match(chronicModal, /clinicalStatus:\s*apiClinicalStatus/);
+  assert.match(reqService, /normalizeRequestCategories/);
+  assert.match(reqService, /allergies:\s*"AllergyMenu"/);
+  assert.match(reqService, /"chronic conditions":\s*"ChronicDiseases"/);
+});
+
+test("New Figma role implementation: Pharmacist OTC, Profile CRUD, Access Requests & Activities", () => {
+  const otcPage = read("src/app/pharmacist/otc/page.tsx");
+  const phmProfile = read("src/app/pharmacist/profile/page.tsx");
+  const phmAccess = read("src/app/pharmacist/access-requests/page.tsx");
+  const phmActivities = read("src/app/pharmacist/activities/page.tsx");
+  const mobileHeader = read("src/features/patient/components/mobile-patient-header.tsx");
+  const docBanner = read("src/features/doctor/components/profile/doctor-profile-banner.tsx");
+
+  assert.doesNotMatch(otcPage, /pharmacyDoctorName:\s*undefined/);
+  assert.match(otcPage, /pharmacyDoctorName:\s*trimmedPharmacistName/);
+  assert.match(phmProfile, /onSaveLive=/);
+  assert.match(phmProfile, /pharmacyName:/);
+  assert.match(phmProfile, /dob:/);
+  assert.match(phmProfile, /gender:/);
+  assert.match(phmProfile, /AccountService\.uploadProfileImage/);
+  assert.match(phmProfile, /\/pharmacist\/activities/);
+  assert.match(phmAccess, /RequestsService\.delete/);
+  assert.match(phmActivities, /PharmacyService\.getIncomingPrescriptions/);
+  assert.match(phmActivities, /PharmacyService\.getOtcHistory/);
+  assert.match(mobileHeader, /whitespace-nowrap/);
+  assert.match(docBanner, /verificationStatusId === 2/);
+});
