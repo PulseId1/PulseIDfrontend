@@ -171,7 +171,7 @@ export function ChronicConditionsPanel({
                     data-node-id="299:1805"
                   />
                   <span
-                    className="font-medium text-[#001f27] dark:text-cyan-300 text-[12px] whitespace-nowrap leading-[16px] font-['Space_Grotesk']"
+                    className="font-medium text-[#001f27] dark:text-cyan-300 text-[12px] whitespace-nowrap leading-[16px] font-sans"
                     data-node-id="299:1806"
                   >
                     {messages["Active Follow-up"]}
@@ -260,7 +260,7 @@ export function ChronicConditionsPanel({
                 128/82
               </span>
               <span
-                className="font-medium text-[#404751] dark:text-[#bacfd7] text-[12px] leading-[16px] font-['Space_Grotesk']"
+                className="font-medium text-[#404751] dark:text-[#bacfd7] text-[12px] leading-[16px] font-sans"
                 data-node-id="299:1822"
               >
                 mmHg

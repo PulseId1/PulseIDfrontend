@@ -295,7 +295,7 @@ export function SubcategoryNav({
                   className={`text-[12px] whitespace-nowrap leading-[16px] ${
                     isActive
                       ? "text-white font-normal font-sans"
-                      : "text-[#404751] dark:text-[#bacfd7] font-medium font-['Space_Grotesk']"
+                      : "text-[#404751] dark:text-[#bacfd7] font-medium font-sans"
                   }`}
                   data-node-id={isActive ? "299:1733" : undefined}
                 >
