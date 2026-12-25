@@ -9,6 +9,7 @@ import React, {
   useMemo,
 } from "react";
 import {
+  apiClient,
   TokenStorage,
   RefreshTokenStorage,
   AUTH_ROLE_KEY,
@@ -19,6 +20,9 @@ import {
   // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
   DEV_PREVIEW_SESSION_KEY,
   AUTH_UNAUTHORIZED_EVENT,
+  AUTH_TOKEN_REFRESHED_EVENT,
+  AUTH_LOGOUT_BROADCAST_KEY,
+  broadcastAuthLogout,
   AppMode,
   getStoredAppMode,
   setStoredAppMode,
@@ -144,12 +148,75 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setError(getDictionary(getStoredLanguage()).common.errors.sessionExpired);
     };
 
+    const syncTokenRefreshed = () => {
+      const next = TokenStorage.get();
+      if (next) {
+        setToken(next);
+        setIsAuthenticated(true);
+        setMode("backend");
+      }
+    };
+
+    const syncRemoteLogout = () => {
+      TokenStorage.clear();
+      setStoredAppMode("backend");
+      purgeUserSpecificCaches();
+      setToken(null);
+      setUserId(null);
+      setUserName(null);
+      setUserNameAr(null);
+      setUserRole(null);
+      setProfileImageUrl(null);
+      setIsProfileCompleted(null);
+      setIsAuthenticated(false);
+      setIsTokenVerified(false);
+      setMode("backend");
+      setIsDevPreview(false);
+      setStatus("unauthenticated");
+      setError(null);
+    };
+
+    const onStorageEvent = (e: StorageEvent) => {
+      if (e.key === AUTH_LOGOUT_BROADCAST_KEY && e.newValue) {
+        syncRemoteLogout();
+      }
+    };
+
+    let authChannel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        authChannel = new BroadcastChannel("pulseid_auth");
+        authChannel.onmessage = (event) => {
+          if (event?.data?.type === "logout") {
+            syncRemoteLogout();
+          }
+        };
+      }
+    } catch {
+      authChannel = null;
+    }
+
     window.addEventListener(AUTH_UNAUTHORIZED_EVENT, syncUnauthenticatedBackend);
+    window.addEventListener(AUTH_TOKEN_REFRESHED_EVENT, syncTokenRefreshed);
+    window.addEventListener("storage", onStorageEvent);
+
+    let cancelledInit = false;
 
     const initTimer = setTimeout(() => {
+      void (async () => {
       try {
-        const storedToken = TokenStorage.get();
+        let storedToken = TokenStorage.get();
         const storedMode = getStoredAppMode();
+        const hasRefreshToken = Boolean(RefreshTokenStorage.get());
+
+        // Attempt automatic refresh on page reload when access token is missing/expired but refresh token exists
+        if (storedMode === "backend" && !storedToken && hasRefreshToken) {
+          const refreshed = await apiClient.refreshSession();
+          if (cancelledInit) return;
+          if (refreshed) {
+            storedToken = TokenStorage.get();
+          }
+        }
 
         // 1. Explicit or token-backed Backend Mode (strictly takes precedence)
         if (storedMode === "backend" || (storedToken && !TokenStorage.isFakeToken(storedToken))) {
@@ -334,13 +401,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setMode("backend");
         setStatus("unauthenticated");
       } finally {
-        setIsLoading(false);
+        if (!cancelledInit) {
+          setIsLoading(false);
+        }
       }
+      })();
     }, 0);
 
     return () => {
+      cancelledInit = true;
       clearTimeout(initTimer);
       window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, syncUnauthenticatedBackend);
+      window.removeEventListener(AUTH_TOKEN_REFRESHED_EVENT, syncTokenRefreshed);
+      window.removeEventListener("storage", onStorageEvent);
+      try {
+        authChannel?.close();
+      } catch {}
     };
   }, []);
 
@@ -581,12 +657,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    */
   const logout = useCallback((redirectPath: string | null = "/") => {
     setIsLoggingOut(true);
-    const hasLiveToken = !isDemo && Boolean(TokenStorage.get());
+    const hasLiveSession = !isDemo && Boolean(TokenStorage.get() || RefreshTokenStorage.get());
     const finish = () => {
       TokenStorage.clear();
       setStoredAppMode("backend");
       purgeAllDemoSessionData();
       purgeUserSpecificCaches();
+      broadcastAuthLogout();
       try {
         window.sessionStorage.removeItem(AUTH_USER_NAME_AR_KEY);
         window.localStorage.removeItem(AUTH_USER_NAME_AR_KEY);
@@ -611,7 +688,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsLoggingOut(false);
       }
     };
-    if (hasLiveToken) {
+    if (hasLiveSession) {
       AuthService.logout(false).finally(finish);
     } else {
       finish();
