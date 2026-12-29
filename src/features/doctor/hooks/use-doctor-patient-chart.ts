@@ -243,11 +243,15 @@ export function useDoctorPatientChart(rawPatientId: string) {
         linkedPatientsRes.status === "fulfilled" ? linkedPatientsRes.value : [];
       const reqList = doctorReqsRes.status === "fulfilled" ? doctorReqsRes.value : [];
 
+      const normalizedTargetId = String(patientId || "").toLowerCase();
+      const getLinkedPatientId = (lp: Record<string, unknown>): string =>
+        String(lp.patientId ?? lp.id ?? "").toLowerCase();
+
       const isLinked = linkedList.some(
-        (lp) => (lp.id || "").toLowerCase() === patientId.toLowerCase()
+        (lp) => getLinkedPatientId(lp as Record<string, unknown>) === normalizedTargetId
       );
       const matchingReqs = reqList.filter(
-        (r) => (r.patientId || "").toLowerCase() === patientId.toLowerCase()
+        (r) => String(r.patientId ?? "").toLowerCase() === normalizedTargetId
       );
       const approvedReq = matchingReqs.find((r) => r.statusId === 2);
       const pendingReq = matchingReqs.find(
@@ -291,7 +295,7 @@ export function useDoctorPatientChart(rawPatientId: string) {
 
       if (!authorized) {
         const matchedStub = linkedList.find(
-          (lp) => (lp.id || "").toLowerCase() === patientId.toLowerCase()
+          (lp) => getLinkedPatientId(lp as Record<string, unknown>) === normalizedTargetId
         ) || matchingReqs[0];
         const stubName =
           language === "ar"

@@ -201,6 +201,8 @@ export function PatientMedicalRecordsWorkspace({
           doctorId: userId || "",
           patientId,
           statusId: 1,
+          permissionLevel: reqPermission,
+          categories: reqCategories.join(","),
           note: `[Permission: ${reqPermission}] Categories: ${reqCategories.join(" · ")}${
             reqReason.trim() ? ` | Reason: ${reqReason.trim()}` : ""
           }`,
