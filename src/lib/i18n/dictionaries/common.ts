@@ -312,6 +312,7 @@ export const commonEn = {
     requiredField: "This field is required.",
     noData: "No data available.",
     notAvailable: "N/A",
+    notFoundTitle: "Page Not Found",
   },
   units: {
     years: "yrs",
@@ -640,6 +641,7 @@ export const commonAr: CommonDictionary = {
     requiredField: "هذا الحقل مطلوب.",
     noData: "لا توجد بيانات متاحة.",
     notAvailable: "غير متاح",
+    notFoundTitle: "الصفحة غير موجودة",
   },
   units: {
     years: "سنة",

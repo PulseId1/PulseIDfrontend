@@ -50,7 +50,11 @@ export function presentAuthError(
   ) {
     return messages.authentication;
   }
-  if (/backend server error|internal server error|returned no authentication token/.test(normalized)) {
+  if (
+    /backend server error|internal server error|returned no authentication token|otp email could not be sent|temporarily unavailable|service unavailable|\b503\b/.test(
+      normalized
+    )
+  ) {
     return messages.server;
   }
   if (/failed to connect|network connection failure|network error/.test(normalized)) {

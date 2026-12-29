@@ -106,15 +106,15 @@ export class DemoService {
   }
 
   /**
-   * Fixed canonical demo OTP code.
+   * Fixed canonical demo OTP code (5 digits, aligned with OTP_LENGTH = 5).
    */
-  static readonly DEMO_OTP = "1234";
+  static readonly DEMO_OTP = "12345";
 
   /**
-   * Validates simulated prototype OTP. Accepts canonical 1234 or any 4 numeric digits.
+   * Validates simulated prototype OTP. Accepts canonical 12345 or any 5 numeric digits.
    */
   static verifySimulatedOtp(otp: string): boolean {
-    return /^\d{4}$/.test(otp.trim());
+    return /^\d{5}$/.test(otp.trim());
   }
 
   static isPhoneRegistered(phone: string): boolean {

@@ -169,7 +169,7 @@ export function StateCitySelector({
   const isFigma = variant === "figma";
   const selectBaseClass = isFigma
     ? "w-full h-[56px] ps-4 pe-10 bg-[#c0cae31a] dark:bg-[#2b2b2b] border-[0.5px] rounded-[8px] text-[15px] text-[#040A17] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-    : "w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
+    : "w-full h-[46px] ps-3.5 pe-10 bg-white dark:bg-[#2b2b2b] border rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
 
   return (
     <div className={isFigma ? "grid grid-cols-1 sm:grid-cols-2 gap-[16px] w-full" : "grid grid-cols-1 sm:grid-cols-2 gap-4 w-full"}>

@@ -149,6 +149,10 @@ export function LoginForm() {
     }
   };
 
+  const showDemoMode =
+    process.env.NODE_ENV !== "production" ||
+    process.env.NEXT_PUBLIC_ENABLE_DEMO_MODE === "true";
+
   return (
     <div className="w-full flex flex-col items-center gap-8">
       <AuthCardShell heroImage="/assets/auth/auth-login-hero.png">
@@ -200,7 +204,8 @@ export function LoginForm() {
             ).map((opt) => {
               const Icon = opt.icon;
               const active = selectedRole === opt.key;
-              return (
+
+  return (
                 <button
                   key={opt.key}
                   type="button"
@@ -453,6 +458,8 @@ export function LoginForm() {
         </div>
       </AuthCardShell>
 
+      {(process.env.NODE_ENV !== "production" ||
+        process.env.NEXT_PUBLIC_ENABLE_DEMO_MODE === "true") && (
       <section
         aria-label={t.exploreDemo}
         className="w-full max-w-[1100px] mx-auto px-6 sm:px-8 py-6 rounded-[24px] border border-[#DDE7FF] dark:border-[#292b2f] bg-white/95 dark:bg-[#232529] shadow-[0_8px_30px_rgba(2,48,125,0.06)] flex flex-col gap-6"
@@ -484,6 +491,7 @@ export function LoginForm() {
             {/* Option 1: Demo Patient Card */}
             <button
               type="button"
+              data-demo-role="patient"
               onClick={() => {
                 loginDemo("patient");
                 router.push("/patient");
@@ -512,6 +520,7 @@ export function LoginForm() {
             {/* Option 2: Demo Doctor Card */}
             <button
               type="button"
+              data-demo-role="doctor"
               onClick={() => {
                 loginDemo("doctor");
                 router.push("/doctor");
@@ -540,6 +549,7 @@ export function LoginForm() {
             {/* Option 3: Demo Pharmacist Card */}
             <button
               type="button"
+              data-demo-role="pharmacist"
               onClick={() => {
                 loginDemo("pharmacist");
                 router.push("/pharmacist");
@@ -567,6 +577,7 @@ export function LoginForm() {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }

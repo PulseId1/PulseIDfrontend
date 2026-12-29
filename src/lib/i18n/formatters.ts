@@ -225,3 +225,48 @@ export function interpolate(
     return val === null || val === undefined ? "" : String(val);
   });
 }
+
+export interface PluralForms {
+  readonly enOne: string;
+  readonly enOther: string;
+  readonly arZero?: string;
+  readonly arOne: string;
+  readonly arTwo?: string;
+  readonly arFew?: string;
+  readonly arOther: string;
+}
+
+/**
+ * Formats a count with grammatically accurate English and Arabic pluralization.
+ * Uses Western digits (`ar-EG-u-nu-latn`) consistent with PulseID clinical UI.
+ */
+export function formatPluralCount(
+  count: number,
+  lang: Language,
+  forms: PluralForms,
+): string {
+  const safe = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  if (lang === "ar") {
+    if (safe === 0 && forms.arZero) return forms.arZero;
+    if (safe === 1) return forms.arOne;
+    if (safe === 2 && forms.arTwo) return forms.arTwo;
+    const mod100 = safe % 100;
+    if (mod100 >= 3 && mod100 <= 10 && forms.arFew) {
+      return `${safe} ${forms.arFew}`;
+    }
+    return `${safe} ${forms.arOther}`;
+  }
+  return `${safe} ${safe === 1 ? forms.enOne : forms.enOther}`;
+}
+
+/**
+ * Extracts 1-2 uppercase initials for neutral avatar fallbacks.
+ */
+export function getInitials(name?: string | null, fallback = "PT"): string {
+  if (!name || !name.trim()) return fallback;
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase() || fallback;
+}

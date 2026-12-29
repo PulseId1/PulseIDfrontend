@@ -352,7 +352,7 @@ export function OtpVerification() {
                 <>
                   <strong className="dark:text-[#fbfeff]">{t.demoTitle}</strong>{" "}
                   {t.demoMessage.split("12345")[0]}
-                  <strong className="font-mono dark:text-[#fbfeff]">1234</strong>
+                  <strong className="font-mono dark:text-[#fbfeff]">12345</strong>
                   {t.demoMessage.split("12345").slice(1).join("12345")}
                 </>
               ) : (
