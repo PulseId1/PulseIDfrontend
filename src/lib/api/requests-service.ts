@@ -54,6 +54,7 @@ const REQUEST_CATEGORY_ALIASES: Record<string, string> = {
   "radiology & x-rays": "RadiologyTests",
   radiologytests: "RadiologyTests",
   otc: "OTC",
+  "otc dispensing": "OTC",
   consultations: "Consultation",
   consultation: "Consultation",
 };
@@ -165,11 +166,16 @@ export class RequestsService {
     dto: RequestsDTO
   ): Promise<{ success: boolean; data?: RequestsDTO; error?: string }> {
     try {
+      const normalizedCategories = normalizeRequestCategories(dto.categories);
+      const payload: RequestsDTO = {
+        ...dto,
+        ...(normalizedCategories !== undefined ? { categories: normalizedCategories } : {}),
+      };
       const response = await apiClient.post<RequestsDTO>(
         "/api/v1/Requests/Update",
-        dto
+        payload
       );
-      return { success: true, data: response.data || dto };
+      return { success: true, data: response.data || payload };
     } catch (err: unknown) {
       return {
         success: false,

@@ -522,11 +522,21 @@ export class ApiClient {
     }
 
     refreshInFlight = (async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+      const langHeader =
+        typeof window !== "undefined"
+          ? localStorage.getItem("pulseid-language") === "ar" ||
+            document.documentElement.lang === "ar"
+            ? "ar"
+            : "en"
+          : "en";
       try {
         const res = await fetch(this.buildUrl("/api/v1/Users/RefreshToken"), {
           method: "POST",
-          headers: { "Content-Type": "application/json", lang: "en" },
+          headers: { "Content-Type": "application/json", lang: langHeader },
           body: JSON.stringify({ refreshToken }),
+          signal: controller.signal,
         });
         if (!res.ok) {
           if (res.status === 400 || res.status === 401) {
@@ -557,6 +567,7 @@ export class ApiClient {
       } catch {
         return false;
       } finally {
+        clearTimeout(timeoutId);
         refreshInFlight = null;
       }
     })();
@@ -883,8 +894,12 @@ export class ApiClient {
 
     // Case 4: 403 Forbidden
     if (status === 403) {
+      const forbiddenMsg =
+        (typeof errorBody.error === "string" && errorBody.error.trim()) ||
+        (typeof errorBody.message === "string" && errorBody.message.trim()) ||
+        "You do not have permission to access this healthcare resource.";
       throw new ApiError({
-        message: "You do not have permission to access this healthcare resource.",
+        message: forbiddenMsg,
         kind: "FORBIDDEN",
         statusCode: status,
         rawBody: json,

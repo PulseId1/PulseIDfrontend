@@ -67,6 +67,7 @@ export interface AuthResponse {
   role?: RoleType;
   message?: string;
   error?: string;
+  statusCode?: number;
   validationErrors?: Record<string, string[]>;
 }
 
@@ -219,7 +220,8 @@ export const AuthService = {
       const requestedRoleTypeId = credentials.role
         ? mapRoleToTypeId(credentials.role)
         : credentials.typeId ?? undefined;
-      const loginType = credentials.loginType ?? requestedRoleTypeId ?? 1;
+      const loginType =
+        credentials.loginType ?? (credentials.userName.includes("@") ? 2 : 1);
       const response = await apiClient.post<Record<string, unknown>>(
         "/api/v1/Users/Login",
         {
@@ -270,6 +272,7 @@ export const AuthService = {
         return {
           success: false,
           error: err.message,
+          statusCode: err.statusCode,
           validationErrors: err.validationErrors,
         };
       }
@@ -314,6 +317,7 @@ export const AuthService = {
         return {
           success: false,
           error: err.message,
+          statusCode: err.statusCode,
           validationErrors: err.validationErrors,
         };
       }
@@ -446,7 +450,7 @@ export const AuthService = {
    * Resend Email OTP
    * Endpoint: POST /api/v1/Users/ResendOTp?UserId={userId}
    */
-  async resendOtp(userId: string): Promise<{ success: boolean; message?: string; error?: string }> {
+  async resendOtp(userId: string): Promise<{ success: boolean; message?: string; error?: string; statusCode?: number }> {
     if (!userId || !userId.trim()) {
       return {
         success: false,
@@ -464,7 +468,7 @@ export const AuthService = {
       };
     } catch (err: unknown) {
       if (err instanceof ApiError) {
-        return { success: false, error: err.message };
+        return { success: false, error: err.message, statusCode: err.statusCode };
       }
       return {
         success: false,

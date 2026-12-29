@@ -666,20 +666,119 @@ export interface VerificationDecisionDTO {
   note?: string | null;
 }
 
+export interface RagSourceDto {
+  source_id?: string | null;
+  title?: string | null;
+  publisher?: string | null;
+  url?: string | null;
+  section?: string | null;
+  version?: string | null;
+}
+
+export interface RagWarningDto {
+  type?: string | null;
+  rule_id?: string | null;
+  severity?: string | null;
+  message_ar?: string | null;
+  message_en?: string | null;
+  message?: string | null;
+}
+
 export interface AIChatRequest {
   message: string;
   patientId?: string | null;
+  sessionId?: number | null;
 }
 
 export interface AIChatResponse {
+  sessionId?: number | null;
+  sessionTitle?: string | null;
   reply?: string | null;
   userType?: number;
   patientId?: string | null;
   consentVerified?: boolean;
+  status?: string | null;
+  sources?: RagSourceDto[] | null;
+  warnings?: RagWarningDto[] | null;
+  needsClarification?: boolean;
+  clarificationQuestions?: string[] | null;
 }
 
 export interface AIScanChatResponse extends AIChatResponse {
   ocrResult?: unknown;
+}
+
+export interface OcrReviewedMedicationItem {
+  drugName: string;
+  dosageForm?: string | null;
+  instructions?: string | null;
+  notes?: string | null;
+  category?: string | null;
+}
+
+export interface OcrConfirmAndSaveRequest {
+  patientId?: string | null;
+  items: OcrReviewedMedicationItem[];
+  diagnosisOrNotes?: string | null;
+  date?: string | null;
+}
+
+export interface ClinicalSafetyWarning {
+  type?: string | null;
+  rule_id?: string | null;
+  severity?: string | null;
+  message_ar?: string | null;
+  message_en?: string | null;
+  message?: string | null;
+}
+
+export interface ClinicalSafetyCheckResult {
+  status?: string | null;
+  emergencyAlert?: ClinicalSafetyWarning | null;
+  warnings?: ClinicalSafetyWarning[] | null;
+  hasAlerts?: boolean;
+}
+
+export interface OcrConfirmAndSaveResponse {
+  recordType?: string | null;
+  savedIds?: number[] | null;
+  savedCount?: number;
+  addedByName?: string | null;
+  addedByRole?: string | null;
+  safetyCheck?: ClinicalSafetyCheckResult | null;
+}
+
+export interface ChatSessionSummaryDto {
+  id: number;
+  title?: string | null;
+  patientId?: string | null;
+  messageCount?: number;
+  lastMessageAtUtc?: string | null;
+  createDate?: string | null;
+}
+
+export interface ChatSessionListResponse {
+  sessions?: ChatSessionSummaryDto[] | null;
+  totalCount?: number;
+  hasMore?: boolean;
+  maxRetentionLimit?: number;
+}
+
+export interface ChatMessageDto {
+  id: number;
+  role?: string | null;
+  content?: string | null;
+  hasImage?: boolean;
+  status?: string | null;
+  createDate?: string | null;
+}
+
+export interface ChatSessionDetailDto {
+  id: number;
+  title?: string | null;
+  patientId?: string | null;
+  lastMessageAtUtc?: string | null;
+  messages?: ChatMessageDto[] | null;
 }
 
 export interface PatientClinicalRecordDTO {
