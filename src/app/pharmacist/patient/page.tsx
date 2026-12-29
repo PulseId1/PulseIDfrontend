@@ -3,19 +3,21 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { PharmacistPatientHubView } from "@/features/pharmacist/pharmacist-patient-hub";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
-import { PharmacyService, PatientService } from "@/lib/api";
+import { PharmacyService, PatientService, ReferenceService } from "@/lib/api";
 import type { UserAddUpdateDTO } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { getInitials } from "@/lib/i18n/formatters";
 
 export default function PharmacistPatientMedicalOverviewPage() {
+  const params = useParams<{ id?: string | string[] }>();
   const searchParams = useSearchParams();
-  const { dict, dir, isRtl } = useLanguage();
+  const { dict, dir, isRtl, language } = useLanguage();
   const t = dict.pharmacist.patient;
   const common = dict.common;
   const { isDemo } = useAuth();
@@ -27,7 +29,8 @@ export default function PharmacistPatientMedicalOverviewPage() {
   const [liveError, setLiveError] = useState<string | null>(null);
   const [hasLoadedSummary, setHasLoadedSummary] = useState(false);
 
-  const patientIdQuery = searchParams.get("id") || "";
+  const routeIdParam = Array.isArray(params?.id) ? params.id[0] : params?.id;
+  const patientIdQuery = searchParams.get("id") || routeIdParam || "";
   const tabParam = searchParams.get("tab") || "";
   const querySearchParam = searchParams.get("q") || "";
   const showHubView = !patientIdQuery && (tabParam === "my-patients" || !isDemo || Boolean(querySearchParam) || tabParam === "find");
@@ -102,11 +105,23 @@ export default function PharmacistPatientMedicalOverviewPage() {
       if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1;
       return age > 0 && age < 130 ? age : 0;
     };
-    PharmacyService.getPatientSummary(patientIdQuery)
-      .then((summary) => {
+    Promise.all([
+      PharmacyService.getPatientSummary(patientIdQuery),
+      ReferenceService.getBloodTypes().catch(() => []),
+    ])
+      .then(([summary, bloodTypes]) => {
         if (!active || !summary) return;
         setLiveError(null);
         setHasLoadedSummary(true);
+        const btMatch = summary.bloodTypeId
+          ? bloodTypes.find((bt) => bt.id === summary.bloodTypeId)
+          : undefined;
+        const resolvedBloodType = btMatch
+          ? (language === "ar" ? btMatch.nameAr || btMatch.nameEn : btMatch.nameEn || btMatch.nameAr) ||
+            `#${summary.bloodTypeId}`
+          : summary.bloodTypeId
+          ? `#${summary.bloodTypeId}`
+          : "Not recorded";
         setLivePatient((prev) => ({
           ...prev,
           id: summary.patientId ? String(summary.patientId) : patientIdQuery,
@@ -119,7 +134,7 @@ export default function PharmacistPatientMedicalOverviewPage() {
               : summary.genderTypeId === 1
               ? "Male"
               : "Not recorded",
-          bloodType: summary.bloodTypeId ? `#${summary.bloodTypeId}` : "Not recorded",
+          bloodType: resolvedBloodType,
           bloodNote: "Loaded from PulseID backend",
           allergies:
             summary.allergies && summary.allergies.length > 0
@@ -155,7 +170,7 @@ export default function PharmacistPatientMedicalOverviewPage() {
     return () => {
       active = false;
     };
-  }, [isDemo, patientIdQuery, dict.common.errors.unexpectedError]);
+  }, [isDemo, patientIdQuery, dict.common.errors.unexpectedError, language]);
 
   useEffect(() => {
     if (isDemo || patientIdQuery || !querySearchParam.trim()) return;
@@ -284,18 +299,24 @@ export default function PharmacistPatientMedicalOverviewPage() {
               {/* Identity details with Avatar */}
               <div className="flex gap-[16px] items-center flex-1 min-w-0">
                 <div
-                  className="relative rounded-[12px] shrink-0 size-[56px] overflow-hidden"
+                  className="relative rounded-[12px] shrink-0 size-[56px] overflow-hidden bg-[#e0f2fe] dark:bg-[#078bde]/20 border border-[#d0deff] dark:border-[#292b2f] flex items-center justify-center"
                   data-node-id="463:1133"
                   data-name="Pulse / Patient avatar"
                 >
-                  <Image
-                    src="/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png"
-                    alt={patientDisplayName}
-                    width={56}
-                    height={56}
-                    className="absolute inset-0 max-w-none object-cover pointer-events-none rounded-[12px] size-full"
-                    priority
-                  />
+                  {isDemo ? (
+                    <Image
+                      src="/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png"
+                      alt={patientDisplayName}
+                      width={56}
+                      height={56}
+                      className="absolute inset-0 max-w-none object-cover pointer-events-none rounded-[12px] size-full"
+                      priority
+                    />
+                  ) : (
+                    <span className="font-bold text-base text-[#02307d] dark:text-[#7cc1f3] select-none">
+                      {getInitials(patientDisplayName, "PT")}
+                    </span>
+                  )}
                 </div>
                 <div
                   className="break-words content-stretch flex flex-col gap-[4px] lg:gap-[6px] items-start min-w-px not-italic relative flex-1"

@@ -9,9 +9,10 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { PharmacyService } from "@/lib/api";
 import type { IncomingPrescriptionDTO, OTCDTO } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { formatDate } from "@/lib/i18n/formatters";
+import { formatDate, formatPluralCount } from "@/lib/i18n/formatters";
 
 type ActivityFilter = "all" | "rx" | "otc";
+type ActivityStatusKind = "dispensed" | "partial" | "pending" | "cancelled";
 
 interface DispensingActivityItem {
   id: string;
@@ -25,6 +26,7 @@ interface DispensingActivityItem {
   dispensedBy: string;
   prescribingDoctor?: string;
   pharmacyBranch: string;
+  statusKind: ActivityStatusKind;
   statusLabel: string;
   details: Array<{
     medication: string;
@@ -48,6 +50,7 @@ const DEMO_ACTIVITIES: DispensingActivityItem[] = [
     dispensedBy: "Dr. Mohamed Abdo",
     prescribingDoctor: "Dr. Salma Farouk",
     pharmacyBranch: "Al-Shifa Clinical Pharmacy Network · Downtown Cairo Branch",
+    statusKind: "dispensed",
     statusLabel: "Dispensed",
     details: [
       { medication: "Amoxicillin 500 mg", dosage: "1 capsule", frequency: "Every 8 hours", duration: "7 days", quantity: "21 capsules" },
@@ -64,6 +67,7 @@ const DEMO_ACTIVITIES: DispensingActivityItem[] = [
     dispensedDate: "2026-12-18T11:16:00",
     dispensedBy: "Dr. Mohamed Abdo",
     pharmacyBranch: "Al-Shifa Clinical Pharmacy Network · Downtown Cairo Branch",
+    statusKind: "dispensed",
     statusLabel: "Dispensed",
     details: [
       { medication: "Cetirizine 10 mg", dosage: "1 tablet", frequency: "Once daily", duration: "5 days", quantity: "5 tablets" },
@@ -82,6 +86,7 @@ const DEMO_ACTIVITIES: DispensingActivityItem[] = [
     dispensedBy: "Dr. Mohamed Abdo",
     prescribingDoctor: "Dr. Sherif Mansour",
     pharmacyBranch: "Al-Shifa Clinical Pharmacy Network · Downtown Cairo Branch",
+    statusKind: "dispensed",
     statusLabel: "Dispensed",
     details: [
       { medication: "Metformin 500 mg", dosage: "1 tablet", frequency: "Twice daily", duration: "30 days", quantity: "60 tablets" },
@@ -110,11 +115,17 @@ export default function PharmacistActivitiesPage() {
     let active = true;
     Promise.allSettled([
       PharmacyService.getIncomingPrescriptions({ pageNumber: 1, pageSize: 50 }),
+      PharmacyService.getIncomingPrescriptions({ statusId: 2, pageNumber: 1, pageSize: 50 }),
+      PharmacyService.getIncomingPrescriptions({ statusId: 3, pageNumber: 1, pageSize: 50 }),
       PharmacyService.getOtcHistory({ pageNumber: 1, pageSize: 50 }),
     ])
-      .then(([rxRes, otcRes]) => {
+      .then(([rxOpenRes, rxDispensedRes, rxCancelledRes, otcRes]) => {
         if (!active) return;
-        if (rxRes.status === "rejected" && otcRes.status === "rejected") {
+        const anyRxOk =
+          rxOpenRes.status === "fulfilled" ||
+          rxDispensedRes.status === "fulfilled" ||
+          rxCancelledRes.status === "fulfilled";
+        if (!anyRxOk && otcRes.status === "rejected") {
           setErrorMsg(
             isAr
               ? "تعذر تحميل سجل الصرف من الخادم."
@@ -124,10 +135,32 @@ export default function PharmacistActivitiesPage() {
         }
         setErrorMsg(null);
         const merged: DispensingActivityItem[] = [];
-        if (rxRes.status === "fulfilled") {
-          (rxRes.value.result || []).forEach((rx: IncomingPrescriptionDTO, idx: number) => {
+        const seenRxIds = new Set<string>();
+        const rxGroups = [rxOpenRes, rxDispensedRes, rxCancelledRes];
+        rxGroups.forEach((group) => {
+          if (group.status !== "fulfilled") return;
+          (group.value.result || []).forEach((rx: IncomingPrescriptionDTO, idx: number) => {
+            const dedupeKey = rx.id !== undefined && rx.id !== null ? String(rx.id) : `idx-${merged.length}-${idx}`;
+            if (seenRxIds.has(dedupeKey)) return;
+            seenRxIds.add(dedupeKey);
+            const statusKind: ActivityStatusKind =
+              rx.statusId === 2
+                ? "dispensed"
+                : rx.statusId === 4
+                ? "partial"
+                : rx.statusId === 3
+                ? "cancelled"
+                : "pending";
+            const statusLabel =
+              statusKind === "dispensed"
+                ? isAr ? "تم الصرف" : "Dispensed"
+                : statusKind === "partial"
+                ? isAr ? "تم الصرف جزئياً" : "Partially Dispensed"
+                : statusKind === "cancelled"
+                ? isAr ? "ملغاة" : "Cancelled"
+                : isAr ? "قيد الانتظار" : "Pending";
             merged.push({
-              id: `rx-${rx.id ?? idx}`,
+              id: `rx-${dedupeKey}`,
               kind: "rx",
               patientName: rx.patientNameEn || rx.patientNameAr || rx.patientId || (isAr ? "مريض" : "Patient"),
               patientId: rx.patientId || "—",
@@ -138,7 +171,8 @@ export default function PharmacistActivitiesPage() {
               dispensedBy: userName || (isAr ? "صيدلي PulseID" : "PulseID Pharmacist"),
               prescribingDoctor: rx.doctorNameEn || rx.doctorNameAr || (rx.doctorId ? `Doctor ${rx.doctorId.slice(0, 8)}` : undefined),
               pharmacyBranch: rx.pharmacyName || (isAr ? "صيدلية PulseID" : "PulseID Pharmacy"),
-              statusLabel: rx.statusId === 2 ? (isAr ? "تم الصرف" : "Dispensed") : (isAr ? "قيد الانتظار" : "Pending"),
+              statusKind,
+              statusLabel,
               details: [
                 {
                   medication: rx.name || "—",
@@ -150,9 +184,25 @@ export default function PharmacistActivitiesPage() {
               ],
             });
           });
-        }
+        });
         if (otcRes.status === "fulfilled") {
           (otcRes.value.result || []).forEach((otc: OTCDTO, idx: number) => {
+            const statusKind: ActivityStatusKind =
+              otc.statusId === 3
+                ? "cancelled"
+                : otc.statusId === 1
+                ? "pending"
+                : otc.statusId === 4
+                ? "partial"
+                : "dispensed";
+            const statusLabel =
+              statusKind === "dispensed"
+                ? isAr ? "تم الصرف" : "Dispensed"
+                : statusKind === "partial"
+                ? isAr ? "تم الصرف جزئياً" : "Partially Dispensed"
+                : statusKind === "cancelled"
+                ? isAr ? "ملغاة" : "Cancelled"
+                : isAr ? "قيد الانتظار" : "Pending";
             merged.push({
               id: `otc-${otc.id ?? idx}`,
               kind: "otc",
@@ -163,7 +213,8 @@ export default function PharmacistActivitiesPage() {
               dispensedDate: otc.date || "",
               dispensedBy: otc.pharmacyDoctorName || userName || (isAr ? "صيدلي PulseID" : "PulseID Pharmacist"),
               pharmacyBranch: otc.pharmacyName || (isAr ? "صيدلية PulseID" : "PulseID Pharmacy"),
-              statusLabel: isAr ? "تم الصرف" : "Dispensed",
+              statusKind,
+              statusLabel,
               details: [
                 {
                   medication: otc.name || "—",
@@ -305,9 +356,32 @@ export default function PharmacistActivitiesPage() {
 
           <div className="flex items-center justify-between text-xs text-[#64748b] dark:text-[#94a3b8]">
             <span>
-              {isAr
-                ? `${filtered.length} معاملة مسجلة`
-                : `${filtered.length} completed transactions`}
+              {(() => {
+                const completedCount = filtered.filter((i) => i.statusKind === "dispensed").length;
+                if (filtered.length === completedCount) {
+                  return formatPluralCount(filtered.length, language, {
+                    enOne: "completed transaction",
+                    enOther: "completed transactions",
+                    arZero: "لا توجد معاملات مكتملة",
+                    arOne: "معاملة واحدة مكتملة",
+                    arTwo: "معاملتان مكتملتان",
+                    arFew: "معاملات مكتملة",
+                    arOther: "معاملة مكتملة",
+                  });
+                }
+                const totalLabel = formatPluralCount(filtered.length, language, {
+                  enOne: "transaction",
+                  enOther: "transactions",
+                  arZero: "لا توجد معاملات",
+                  arOne: "معاملة واحدة",
+                  arTwo: "معاملتان",
+                  arFew: "معاملات",
+                  arOther: "معاملة",
+                });
+                return isAr
+                  ? `${totalLabel} (${completedCount} مكتملة)`
+                  : `${totalLabel} (${completedCount} completed)`;
+              })()}
             </span>
             <span>{isAr ? "الأحدث أولاً" : "Newest first"}</span>
           </div>
@@ -364,7 +438,17 @@ export default function PharmacistActivitiesPage() {
                               ? (isAr ? "وصفة طبية" : "Doctor Prescription")
                               : "OTC"}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#ecfdf5] text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              item.statusKind === "dispensed"
+                                ? "bg-[#ecfdf5] text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300"
+                                : item.statusKind === "partial"
+                                ? "bg-[#fef3c7] text-[#b45309] dark:bg-amber-950/60 dark:text-amber-300"
+                                : item.statusKind === "cancelled"
+                                ? "bg-[#ffe4e6] text-[#be123c] dark:bg-rose-950/60 dark:text-rose-300"
+                                : "bg-[#f1f5f9] text-[#475569] dark:bg-slate-800 dark:text-slate-300"
+                            }`}
+                          >
                             {item.statusLabel}
                           </span>
                         </div>

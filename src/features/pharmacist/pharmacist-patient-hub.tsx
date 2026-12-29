@@ -247,7 +247,7 @@ export function PharmacistPatientHubView({
       patientId: selectedPatient.id,
       doctorId: userId,
       statusId: 1,
-      permissionLevel: "View",
+      permissionLevel: "Read",
       categories: selectedCategories.join(","),
       note: requestNote.trim() || "Pharmacist access request for safe dispensing review.",
       reason: requestNote.trim() || "Pharmacist access request for safe dispensing review.",

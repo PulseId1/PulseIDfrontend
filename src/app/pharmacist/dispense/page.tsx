@@ -58,6 +58,7 @@ function DispensingContent() {
   const [alertsAcknowledged, setAlertsAcknowledged] = useState<boolean>(false);
   const [aiAssistantOpen, setAiAssistantOpen] = useState<boolean>(false);
   const [confirmedModalOpen, setConfirmedModalOpen] = useState<boolean>(false);
+  const [isDispensing, setIsDispensing] = useState<boolean>(false);
   const [liveNotice, setLiveNotice] = useState<string | null>(null);
   const [liveRxOptions, setLiveRxOptions] = useState<PrescriptionOption[]>([]);
 
@@ -1818,18 +1819,55 @@ function DispensingContent() {
                 >
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!isDemo) {
-                        setLiveNotice(t.mutationUnavailable);
+                    disabled={isDispensing}
+                    onClick={async () => {
+                      if (isDemo) {
+                        setConfirmedModalOpen(true);
                         return;
                       }
-                      setConfirmedModalOpen(true);
+                      const numericId = Number(selectedPrescription.id);
+                      if (!Number.isFinite(numericId) || numericId <= 0) {
+                        setLiveNotice(t.noLivePrescriptions);
+                        return;
+                      }
+                      setIsDispensing(true);
+                      setLiveNotice(null);
+                      const hasExcluded = medications.some((m) => m.excluded);
+                      const res = await PharmacyService.dispense({
+                        prescriptionId: numericId,
+                        statusId: hasExcluded ? 4 : 2,
+                        pharmacyName: "PulseID Live Pharmacy",
+                        pharmacyDoctorName: userName || undefined,
+                        receiptNumber:
+                          selectedPrescription.rxNumber !== "—"
+                            ? selectedPrescription.rxNumber
+                            : undefined,
+                      });
+                      setIsDispensing(false);
+                      if (res.success) {
+                        setLiveRxOptions((prev) =>
+                          prev.map((opt) =>
+                            opt.id === selectedPrescription.id
+                              ? {
+                                  ...opt,
+                                  status: hasExcluded
+                                    ? "Partially Dispensed"
+                                    : opt.status,
+                                  statusVariant: hasExcluded ? "emerald" : opt.statusVariant,
+                                }
+                              : opt
+                          )
+                        );
+                        setConfirmedModalOpen(true);
+                      } else {
+                        setLiveNotice(res.error || t.mutationUnavailable);
+                      }
                     }}
-                    className="bg-[#008fe5] hover:bg-[#007cc7] text-white font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[320px] rounded-[8px] flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                    className="bg-[#008fe5] hover:bg-[#007cc7] disabled:opacity-50 text-white font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[320px] rounded-[8px] flex items-center justify-center cursor-pointer shadow-xs transition-colors"
                     data-node-id="609:11789"
                     data-name="@confirm"
                   >
-                    {t.confirmComplete}
+                    {isDispensing ? "..." : t.confirmComplete}
                   </button>
 
                   <button

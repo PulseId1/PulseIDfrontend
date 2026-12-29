@@ -9,7 +9,7 @@ import { Footer } from "@/components/common";
 import { PharmacyService } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { formatDate } from "@/lib/i18n/formatters";
+import { formatDate, formatPluralCount, getInitials } from "@/lib/i18n/formatters";
 
 interface MedicationDetail {
   name: string;
@@ -266,7 +266,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
               rxNumber: item.receiptNumber || `RX-${item.id || idx + 1}`,
               patientName: pName,
               patientId: item.patientId || "—",
-              patientAvatar: "/assets/pharmacist/e36177f193c85b45ffc5c98695a3a33c15facbf4.png",
+              patientAvatar: "",
               doctorName: dName,
               doctorSpecialty: t.prescribedDoctor,
               status: st,
@@ -383,7 +383,16 @@ export default function PharmacistIncomingPrescriptionsPage() {
   };
   const medicationCount = (value: string) => {
     const count = Number.parseInt(value, 10);
-    return t.medicationsCount.replace("{count}", String(Number.isNaN(count) ? 0 : count));
+    const safeCount = Number.isNaN(count) ? 0 : count;
+    return formatPluralCount(safeCount, language, {
+      enOne: "medication",
+      enOther: "medications",
+      arZero: "لا توجد أدوية",
+      arOne: "دواء واحد",
+      arTwo: "دواءان",
+      arFew: "أدوية",
+      arOther: "دواء",
+    });
   };
   const beforeDateLabel = t.beforeDate.replace("{date}", formatDate("2026-10-14", language));
 
@@ -439,7 +448,15 @@ export default function PharmacistIncomingPrescriptionsPage() {
                   className="font-semibold text-xs leading-[20px] text-[#07377f] dark:text-[#7cc1f3]"
                   data-node-id="609:10864"
                 >
-                  {t.count.replace("{count}", String(activePool.length))}
+                  {formatPluralCount(activePool.length, language, {
+                    enOne: "prescription",
+                    enOther: "prescriptions",
+                    arZero: "لا توجد وصفات",
+                    arOne: "وصفة واحدة",
+                    arTwo: "وصفتان",
+                    arFew: "وصفات",
+                    arOther: "وصفة",
+                  })}
                 </span>
               </div>
             </div>
@@ -813,16 +830,21 @@ export default function PharmacistIncomingPrescriptionsPage() {
                     >
                       {/* Patient identity */}
                       <div className="flex gap-[16px] h-[56px] items-center w-full sm:w-[360px]">
-                        <div className="relative rounded-[12px] size-[56px] shrink-0 overflow-hidden bg-slate-100 dark:bg-[#2b2b2b] border border-slate-200 dark:border-[#292b2f]">
-                          <img
-                            alt={rx.patientName}
-                            className="absolute inset-0 object-cover rounded-[12px] size-full"
-                            src={rx.patientAvatar}
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src =
-                                "/assets/pharmacist/aa824485f5de52e1131d4a4b59799f31d35747b1.png";
-                            }}
-                          />
+                        <div className="relative rounded-[12px] size-[56px] shrink-0 overflow-hidden bg-[#e0f2fe] dark:bg-[#078bde]/20 border border-[#d0deff] dark:border-[#292b2f] flex items-center justify-center">
+                          {rx.patientAvatar ? (
+                            <img
+                              alt={rx.patientName}
+                              className="absolute inset-0 object-cover rounded-[12px] size-full"
+                              src={rx.patientAvatar}
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).style.display = "none";
+                              }}
+                            />
+                          ) : (
+                            <span className="font-bold text-base text-[#02307d] dark:text-[#7cc1f3] select-none">
+                              {getInitials(rx.patientName, "PT")}
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-col gap-[4px] items-start flex-1 min-w-0">
                           <p className="font-semibold text-[18px] leading-[26px] text-[#07377f] dark:text-[#7cc1f3] truncate w-full">
