@@ -2,10 +2,10 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, Upload, CheckCircle2, Info } from "lucide-react";
+import { X, Upload, CheckCircle2, Info, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
-import { AiOcrService, AttachmentsService, PrescriptionService } from "@/lib/api";
+import { AiOcrService } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, interpolate } from "@/lib/i18n/formatters";
 
@@ -76,6 +76,8 @@ export function UploadPrescriptionModal({
   const [ocrError, setOcrError] = useState<string | null>(null);
   const [isSavingLive, setIsSavingLive] = useState(false);
   const [liveSaveNotice, setLiveSaveNotice] = useState(false);
+  const [hasReviewedOcr, setHasReviewedOcr] = useState(false);
+  const [safetyWarnings, setSafetyWarnings] = useState<string[]>([]);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
   if (prevIsOpen !== isOpen) {
@@ -89,6 +91,8 @@ export function UploadPrescriptionModal({
       setOcrError(null);
       setIsSavingLive(false);
       setLiveSaveNotice(false);
+      setHasReviewedOcr(false);
+      setSafetyWarnings([]);
     }
   }
 
@@ -101,6 +105,8 @@ export function UploadPrescriptionModal({
     setOcrError(null);
     setIsSavingLive(false);
     setLiveSaveNotice(false);
+    setHasReviewedOcr(false);
+    setSafetyWarnings([]);
     onClose();
   };
 
@@ -193,7 +199,22 @@ export function UploadPrescriptionModal({
       setIsAnalyzing(false);
       return;
     }
-    const res = await AiOcrService.scanPrescription(file);
+    const allowedTypes = ["image/jpeg", "image/png", "application/pdf"];
+    if (!allowedTypes.includes(file.type) && !/\.(jpe?g|png|pdf)$/i.test(file.name)) {
+      setIsAnalyzing(false);
+      setOcrResult(null);
+      setOcrError("Unsupported file format. Please upload a JPEG, PNG, or PDF file.");
+      setIsExtracted(true);
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setIsAnalyzing(false);
+      setOcrResult(null);
+      setOcrError("File exceeds the 10MB upload limit.");
+      setIsExtracted(true);
+      return;
+    }
+    const res = await AiOcrService.scanPrescription(file, userId ?? undefined);
     setIsAnalyzing(false);
     if (res.success && res.data) {
       setOcrResult(res.data);
@@ -206,36 +227,52 @@ export function UploadPrescriptionModal({
 
   const handleSave = async () => {
     if (!isDemo) {
+      if (ocrError || !ocrResult || !hasReviewedOcr) {
+        return;
+      }
       if (!userId) {
         setOcrError("Sign in to save scanned prescriptions to your medical record.");
         setLiveSaveNotice(true);
         return;
       }
       setIsSavingLive(true);
-      const medSummary =
+      const items =
         extractedData.medications.length > 0
-          ? extractedData.medications.map((m) => `${m.name} (${m.dosage})`).join(", ")
-          : selectedFileName || "Scanned Prescription";
-      const createRes = await PrescriptionService.createPrescription({
+          ? extractedData.medications.map((m) => ({
+              drugName: m.name,
+              dosageForm: m.dosage,
+              instructions: m.frequency,
+              notes: extractedData.diagnosisNotes,
+              category: "Prescription",
+            }))
+          : [
+              {
+                drugName: selectedFileName || "Scanned Prescription",
+                instructions: liveOcrText || "Patient-uploaded OCR scan",
+                notes: extractedData.diagnosisNotes,
+                category: "Prescription",
+              },
+            ];
+      const saveRes = await AiOcrService.confirmAndSave({
         patientId: userId,
-        name: medSummary.slice(0, 120),
-        description: extractedData.medications
-          .map((m) => `${m.name} · ${m.dosage} · ${m.frequency}`)
-          .join("\n"),
-        note: extractedData.diagnosisNotes,
-        statusId: 1,
+        items,
+        diagnosisOrNotes: extractedData.diagnosisNotes,
         date: new Date().toISOString(),
       });
-      if (!createRes.success) {
-        setIsSavingLive(false);
-        setOcrError(createRes.error || "Failed to save prescription.");
+      setIsSavingLive(false);
+      if (!saveRes.success) {
+        setOcrError(saveRes.error || "Failed to confirm and save OCR prescription.");
         setLiveSaveNotice(true);
         return;
       }
-      if (selectedFile && typeof createRes.data?.id === "number") {
-        await AttachmentsService.upload("Prescription", createRes.data.id, selectedFile);
+      const returnedWarnings = (saveRes.data?.safetyCheck?.warnings || [])
+        .map((w) => w.message_en || w.message || w.message_ar || "")
+        .filter(Boolean);
+      if (saveRes.data?.safetyCheck?.hasAlerts && returnedWarnings.length > 0) {
+        setSafetyWarnings(returnedWarnings);
+        onSaveSuccess?.();
+        return;
       }
-      setIsSavingLive(false);
       onSaveSuccess?.();
       resetAndClose();
       return;
@@ -395,6 +432,43 @@ export function UploadPrescriptionModal({
                   {extractedData.diagnosisNotes}
                 </p>
               )}
+              {!isDemo && ocrError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-xs"
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{ocrError}</span>
+                </div>
+              )}
+
+              {!isDemo && !ocrError && (
+                <label className="flex items-center gap-2 pt-2 text-xs font-medium text-slate-700 dark:text-[#bacfd7] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hasReviewedOcr}
+                    onChange={(e) => setHasReviewedOcr(e.target.checked)}
+                    className="rounded border-slate-300"
+                  />
+                  <span>
+                    {language === "ar"
+                      ? "أقرّ بمراجعة تفاصيل الوصفة المستخرجة قبل الحفظ."
+                      : "I have reviewed the extracted prescription details before saving."}
+                  </span>
+                </label>
+              )}
+
+              {safetyWarnings.length > 0 && (
+                <div
+                  role="alert"
+                  className="flex flex-col gap-1 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs"
+                >
+                  <p className="font-bold">Saved with Clinical Safety Alerts:</p>
+                  {safetyWarnings.map((w, i) => (
+                    <p key={i}>• {w}</p>
+                  ))}
+                </div>
+              )}
             </div>
 
             {!isDemo && liveSaveNotice && (
@@ -430,7 +504,7 @@ export function UploadPrescriptionModal({
             {dict.patient.messages.Cancel}
           </button>
           {isExtracted ? (
-            !isDemo && liveSaveNotice ? (
+            !isDemo && (liveSaveNotice || Boolean(ocrError)) ? (
               <button
                 type="button"
                 onClick={handleNavigateManualEntry}
@@ -443,7 +517,7 @@ export function UploadPrescriptionModal({
             ) : (
               <button
                 type="button"
-                disabled={isSavingLive}
+                disabled={isSavingLive || (!isDemo && (!hasReviewedOcr || Boolean(ocrError)))}
                 onClick={handleSave}
                 className="px-6 py-2.5 rounded-xl bg-[#078BDE] hover:bg-[#0072C6] text-white font-semibold text-sm shadow-[0px_4px_10px_rgba(7,139,222,0.3)] transition-all disabled:opacity-50 cursor-pointer"
               >

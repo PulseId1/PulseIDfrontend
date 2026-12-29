@@ -4,7 +4,7 @@ import React from "react";
 import Image from "next/image";
 import { RecordCategory } from "../../hooks/use-medical-records";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { interpolate } from "@/lib/i18n/formatters";
+import { formatPluralCount } from "@/lib/i18n/formatters";
 
 export interface CategoryMeta {
   readonly id: RecordCategory;
@@ -99,7 +99,7 @@ export function RecordsSidebar({
   readonly categoryHeaderLabel?: string;
   readonly scopeFooter?: React.ReactNode;
 }) {
-  const { dict } = useLanguage();
+  const { dict, language } = useLanguage();
   const messages = dict.patient.messages;
   const categoryName = (category: RecordCategory) => {
     switch (category) {
@@ -193,8 +193,13 @@ export function RecordsSidebar({
                     {isDemo
                       ? cat.subtitle
                       : (categoryCounts?.[cat.id] ?? 0) > 0
-                      ? interpolate(messages["{count} Records"], {
-                          count: categoryCounts?.[cat.id] ?? 0,
+                      ? formatPluralCount(categoryCounts?.[cat.id] ?? 0, language, {
+                          enOne: "Record",
+                          enOther: "Records",
+                          arOne: "سجل واحد",
+                          arTwo: "سجلان",
+                          arFew: "سجلات",
+                          arOther: "سجلاً",
                         })
                       : messages["Not recorded"]}
                   </span>
