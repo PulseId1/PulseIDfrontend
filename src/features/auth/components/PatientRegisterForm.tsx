@@ -10,8 +10,7 @@ import { DemoService } from "@/lib/demo/demo-service";
 import { useAuth } from "@/lib/auth/auth-context";
 import { isEgyptianMobile } from "../schemas/authValidation";
 import { StateCitySelector, StateCityLookupMeta } from "./StateCitySelector";
-import { Loader2, Camera, X } from "lucide-react";
-import Image from "next/image";
+import { Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { getLocalizedName } from "@/lib/i18n/formatters";
 import { presentAuthError } from "../utils/present-auth-error";
@@ -68,8 +67,6 @@ export function PatientRegisterForm({
     availableCityIds: [],
   });
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
-  const [profilePreviewUrl, setProfilePreviewUrl] = useState<string | null>(null);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -87,14 +84,6 @@ export function PatientRegisterForm({
       }
     };
   }, []);
-
-  useEffect(() => {
-    return () => {
-      if (profilePreviewUrl) {
-        URL.revokeObjectURL(profilePreviewUrl);
-      }
-    };
-  }, [profilePreviewUrl]);
 
   useEffect(() => {
     if (authTarget === "demo") {
@@ -116,26 +105,6 @@ export function PatientRegisterForm({
       cancelled = true;
     };
   }, [authTarget]);
-
-  const handleProfilePhotoChange = (file: File | null) => {
-    if (!file) return;
-    const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
-    if (!allowedTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setErrors((prev) => ({
-        ...prev,
-        profileImage: dict.patient.messages["Please choose a PNG, JPG, or WebP image under 5 MB."],
-      }));
-      return;
-    }
-    if (profilePreviewUrl) URL.revokeObjectURL(profilePreviewUrl);
-    setProfileImageFile(file);
-    setProfilePreviewUrl(URL.createObjectURL(file));
-    setErrors((prev) => {
-      const next = { ...prev };
-      delete next.profileImage;
-      return next;
-    });
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,16 +198,6 @@ export function PatientRegisterForm({
         });
 
         if (result.success && result.account) {
-          const accountId = result.account.id;
-          if (profileImageFile && typeof FileReader !== "undefined") {
-            const reader = new FileReader();
-            reader.onload = () => {
-              if (typeof reader.result === "string") {
-                DemoService.updatePatientAvatar(reader.result, accountId);
-              }
-            };
-            reader.readAsDataURL(profileImageFile);
-          }
           router.push(
             `/auth/verify?mode=register&email=${encodeURIComponent(email.trim())}&role=patient&demo=1`
           );
@@ -268,7 +227,6 @@ export function PatientRegisterForm({
         address: fullAddressString,
         stateId: stateId || undefined,
         cityId: validCityId,
-        profileImageFile: profileImageFile || undefined,
       });
 
       if (!isMountedRef.current) return;
@@ -540,63 +498,6 @@ export function PatientRegisterForm({
           onChange={(e) => setAddress(e.target.value)}
           className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-[#A0AEC0] dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors"
         />
-      </div>
-
-      {/* Optional Profile Photo */}
-      <div className="flex flex-col gap-1.5 w-full">
-        <span className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
-          {t.fields.profilePhotoLabel}
-        </span>
-        <div className="flex items-center gap-3.5 p-3 rounded-xl border border-dashed border-[#CBD5E1] dark:border-[#4b5563] bg-slate-50/70 dark:bg-[#2b2b2b]">
-          <div className="size-12 rounded-full overflow-hidden bg-[#02307D]/10 dark:bg-[#078bde]/20 border border-[#D0DEFF] dark:border-[#292b2f] flex items-center justify-center shrink-0 relative">
-            {profilePreviewUrl ? (
-              <Image
-                src={profilePreviewUrl}
-                alt={t.fields.profilePhotoLabel}
-                fill
-                unoptimized
-                className="object-cover"
-              />
-            ) : (
-              <Camera className="w-5 h-5 text-[#078BDE] dark:text-[#34d8e1]" />
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium text-[#01091E] dark:text-[#fbfeff] truncate">
-              {profileImageFile ? profileImageFile.name : t.fields.profilePhotoHint}
-            </p>
-            <div className="flex items-center gap-2 mt-1">
-              <label className="text-xs font-semibold text-[#078BDE] dark:text-[#7cc1f3] hover:underline cursor-pointer">
-                <span>{t.fields.uploadProfilePhoto}</span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  onChange={(e) => {
-                    handleProfilePhotoChange(e.target.files?.[0] || null);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {profileImageFile && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (profilePreviewUrl) URL.revokeObjectURL(profilePreviewUrl);
-                    setProfileImageFile(null);
-                    setProfilePreviewUrl(null);
-                  }}
-                  className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline inline-flex items-center gap-0.5 cursor-pointer"
-                >
-                  <X className="w-3 h-3" /> {t.fields.remove}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-        {errors.profileImage && (
-          <p className="text-[11px] text-red-600 dark:text-rose-400">{errors.profileImage}</p>
-        )}
       </div>
 
       {/* Terms & Conditions */}

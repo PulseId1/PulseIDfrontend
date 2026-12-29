@@ -288,3 +288,14 @@ test("FE-12, FE-13 & FE-14: Pharmacist activities statuses/count, neutral avatar
   assert.match(phmRx, /formatPluralCount\(/);
   assert.match(activities, /formatPluralCount\(/);
 });
+
+test("Same-origin API proxy avoids cross-origin CORS blocks & PatientRegisterForm omits profile photo", () => {
+  const nextCfg = read("next.config.ts");
+  const client = read("src/lib/api/client.ts");
+  const patientReg = read("src/features/auth/components/PatientRegisterForm.tsx");
+
+  assert.match(nextCfg, /async rewrites\(\)/);
+  assert.match(nextCfg, /\/api\/v1\/:path\*/);
+  assert.match(client, /new URL\(normalized\)\.origin !== window\.location\.origin/);
+  assert.doesNotMatch(patientReg, /profileImageFile|uploadProfilePhoto/);
+});
