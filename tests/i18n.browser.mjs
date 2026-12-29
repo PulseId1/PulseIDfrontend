@@ -227,7 +227,12 @@ try {
       account.identifier,
     );
 
-    await page.click('form button[type="submit"]');
+    const demoBtnSelector = `[data-demo-role="${role}"]`;
+    await page.waitForSelector(demoBtnSelector, {
+      visible: true,
+      timeout: 15_000,
+    });
+    await page.click(demoBtnSelector);
     await page.waitForFunction(
       (expected) => window.location.pathname === `/${expected}`,
       { timeout: 20_000 },

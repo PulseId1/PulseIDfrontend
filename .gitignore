@@ -69,4 +69,3 @@ scripts/*
 !scripts/verify-http-routes.mjs
 todo
 /admin-console/
-/tests

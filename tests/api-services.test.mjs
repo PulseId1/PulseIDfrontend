@@ -200,3 +200,91 @@ test("New Figma role implementation: Pharmacist OTC, Profile CRUD, Access Reques
   assert.match(mobileHeader, /whitespace-nowrap/);
   assert.match(docBanner, /verificationStatusId === 2/);
 });
+
+test("FE-01..FE-09: Admin AI security, OCR ConfirmAndSave guard, Live dispensing, and AI safety/session wiring", () => {
+  const adminPage = read("src/app/admin/ai/page.tsx");
+  const safetyPage = read("src/app/ai/safety-states/page.tsx");
+  const adminConsole = read("src/features/ai/components/admin-ai-console.tsx");
+  const loginForm = read("src/features/auth/components/LoginForm.tsx");
+  const uploadRx = read("src/features/patient/components/upload-prescription-modal.tsx");
+  const aiShared = read("src/features/ai/components/ai-shared-ui.tsx");
+  const aiOcrSvc = read("src/lib/api/ai-ocr-service.ts");
+  const dispensePage = read("src/app/pharmacist/dispense/page.tsx");
+  const docWorkspace = read("src/features/doctor/components/patient-medical-records-workspace.tsx");
+  const phmHub = read("src/features/pharmacist/pharmacist-patient-hub.tsx");
+  const uploadReport = read("src/features/patient/components/records/upload-report-modal.tsx");
+
+  // FE-01: Admin & safety-states protection + Demo Mode gating
+  assert.match(adminPage, /NEXT_PUBLIC_ENABLE_DEMO_MODE/);
+  assert.match(adminPage, /Administrator Access Required/);
+  assert.match(safetyPage, /RoleGuard/);
+  assert.doesNotMatch(adminConsole, /europe-west1\.run\.app/);
+  assert.doesNotMatch(adminConsole, /pharmacist_review_queue\.csv/);
+  assert.match(adminConsole, /\/api\/v1\/Health/);
+  assert.match(loginForm, /NEXT_PUBLIC_ENABLE_DEMO_MODE/);
+
+  // FE-02: OCR error guard, review confirmation, ConfirmAndSave, fail-closed safety state
+  assert.match(uploadRx, /if \(ocrError \|\| !ocrResult \|\| !hasReviewedOcr\)/);
+  assert.match(uploadRx, /hasReviewedOcr/);
+  assert.match(uploadRx, /AiOcrService\.confirmAndSave/);
+  assert.match(aiShared, /mapBackendStatusToSafetyState/);
+  assert.match(aiShared, /return "UNVERIFIED"/);
+
+  // FE-03: Pharmacist live dispense wired to PharmacyService.dispense
+  assert.match(dispensePage, /PharmacyService\.dispense\(/);
+
+  // FE-04: AI Swagger DTO alignment & session methods
+  assert.match(aiOcrSvc, /confirmAndSave\(/);
+  assert.match(aiOcrSvc, /getSessions\(/);
+  assert.match(aiOcrSvc, /getSessionMessages\(/);
+  assert.doesNotMatch(aiOcrSvc, /role:\s*request\.role/);
+
+  // FE-06: RequestsService create passes permissionLevel & categories
+  assert.match(docWorkspace, /permissionLevel:\s*reqPermission/);
+  assert.match(docWorkspace, /categories:\s*reqCategories\.join/);
+  assert.match(phmHub, /permissionLevel:\s*"Read"/);
+
+  // FE-08: UploadReportModal wired to AttachmentsService.upload
+  assert.match(uploadReport, /AttachmentsService\.upload\(/);
+  assert.match(uploadReport, /handleFileChange/);
+});
+
+test("FE-10 & FE-11: Doctor linked-patient numeric id safety & Pharmacist blood type lookup", () => {
+  const docChart = read("src/features/doctor/hooks/use-doctor-patient-chart.ts");
+  const phmPatient = read("src/app/pharmacist/patient/page.tsx");
+
+  // FE-10: Never call .toLowerCase() directly on possibly-numeric lp.id
+  assert.doesNotMatch(docChart, /\(lp\.id \|\| ""\)\.toLowerCase\(\)/);
+  assert.match(docChart, /String\(lp\.patientId \?\? lp\.id \?\? ""\)\.toLowerCase\(\)/);
+
+  // FE-11: Resolve Pharmacist summary bloodTypeId via ReferenceService.getBloodTypes()
+  assert.match(phmPatient, /ReferenceService\.getBloodTypes\(\)/);
+  assert.match(phmPatient, /bloodType:\s*resolvedBloodType/);
+});
+
+test("FE-12, FE-13 & FE-14: Pharmacist activities statuses/count, neutral avatars, and EN/AR pluralization", () => {
+  const activities = read("src/app/pharmacist/activities/page.tsx");
+  const phmPatient = read("src/app/pharmacist/patient/page.tsx");
+  const phmRx = read("src/app/pharmacist/prescriptions/page.tsx");
+  const recSidebar = read("src/features/patient/components/records/records-sidebar.tsx");
+  const formatters = read("src/lib/i18n/formatters.ts");
+
+  // FE-12: Activities fetches statuses 2 & 3, maps 4 -> partial / 3 -> cancelled, distinguishes completedCount
+  assert.match(activities, /statusId:\s*2/);
+  assert.match(activities, /statusId:\s*3/);
+  assert.match(activities, /rx\.statusId === 4/);
+  assert.match(activities, /Partially Dispensed/);
+  assert.match(activities, /completedCount/);
+
+  // FE-13: Live pharmacist views use neutral initials fallback instead of hardcoded male stock portrait
+  assert.match(phmPatient, /getInitials\(patientDisplayName/);
+  assert.match(phmRx, /patientAvatar:\s*""/);
+  assert.match(phmRx, /getInitials\(rx\.patientName/);
+
+  // FE-14: EN/AR plural helper wired in records sidebar, prescriptions, and activities
+  assert.match(formatters, /export function formatPluralCount\(/);
+  assert.match(formatters, /export function getInitials\(/);
+  assert.match(recSidebar, /formatPluralCount\(/);
+  assert.match(phmRx, /formatPluralCount\(/);
+  assert.match(activities, /formatPluralCount\(/);
+});
