@@ -32,7 +32,20 @@ export function resolveApiBaseUrl(explicitUrl?: string): string {
       "Please set NEXT_PUBLIC_API_BASE_URL in your environment or .env.local file."
     );
   }
-  return envUrl.replace(/\/+$/, "");
+  const normalized = envUrl.replace(/\/+$/, "");
+  if (
+    typeof window !== "undefined" &&
+    process.env.NEXT_PUBLIC_DISABLE_API_PROXY !== "true"
+  ) {
+    try {
+      if (new URL(normalized).origin !== window.location.origin) {
+        return "";
+      }
+    } catch {
+      // Fall through to normalized URL
+    }
+  }
+  return normalized;
 }
 
 export const AUTH_TOKEN_KEY = "pulseid_auth_token";
