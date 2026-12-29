@@ -146,7 +146,8 @@ export function ConnectsEveryoneSection() {
                   src="/assets/landing-new/quote-card-665.svg"
                   alt=""
                   width={24}
-                  height={18}
+                  height={17}
+                  style={{ height: "auto" }}
                   unoptimized
                 />
               </div>
@@ -198,7 +199,8 @@ export function ConnectsEveryoneSection() {
                   src="/assets/landing-new/quote-card-665.svg"
                   alt=""
                   width={34}
-                  height={25}
+                  height={24}
+                  style={{ height: "auto" }}
                   unoptimized
                 />
               </div>
@@ -245,7 +247,8 @@ export function ConnectsEveryoneSection() {
                   src="/assets/landing-new/quote-card-665.svg"
                   alt=""
                   width={24}
-                  height={18}
+                  height={17}
+                  style={{ height: "auto" }}
                   unoptimized
                 />
               </div>
@@ -271,6 +274,7 @@ export function ConnectsEveryoneSection() {
                     alt=""
                     width={28}
                     height={20}
+                    style={{ height: "auto" }}
                     unoptimized
                   />
                 </div>

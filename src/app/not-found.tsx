@@ -10,10 +10,10 @@ export default function NotFound() {
     <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-24 text-center">
       <p className="font-mono text-sm text-[#078BDE]">404</p>
       <h1 className="text-3xl font-semibold">
-        {dict.common.errors.unexpectedError}
+        {dict.common.errors.notFoundTitle}
       </h1>
       <p className="max-w-md text-slate-600 dark:text-[#bacfd7]">
-        {dict.common.errors.notAvailable}
+        {dict.common.errors.noData}
       </p>
       <Link
         href="/"
