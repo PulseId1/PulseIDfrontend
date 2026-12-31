@@ -111,12 +111,22 @@ export class PatientService {
     }
 
     // Sanitize payload to match OpenAPI UserAddUpdateDTO strictly
+    // Handles both new GCS streaming URLs (/api/v1/Files/profile/{key}) and legacy (/ProfileImage/{key})
     const cleanImageName = (() => {
       const raw = profile.profileImageName?.trim();
       if (!raw) return undefined;
-      const marker = "/ProfileImage/";
-      const idx = raw.lastIndexOf(marker);
-      return idx >= 0 ? raw.slice(idx + marker.length) : raw;
+      for (const marker of ["/api/v1/Files/profile/", "/Files/profile/", "/ProfileImage/"]) {
+        const idx = raw.lastIndexOf(marker);
+        if (idx >= 0) {
+          const tail = raw.slice(idx + marker.length).split("?")[0];
+          try {
+            return decodeURIComponent(tail);
+          } catch {
+            return tail;
+          }
+        }
+      }
+      return raw;
     })();
     const cleanBirthDate = profile.birthDate?.trim();
     const payload: UserAddUpdateDTO = {

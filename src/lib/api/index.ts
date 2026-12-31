@@ -19,5 +19,6 @@ export * from "./consultation-service";
 export * from "./pharmacy-service";
 export * from "./notifications-service";
 export * from "./ai-ocr-service";
+export * from "./reminders-service";
 export * from "./use-reference-data";
 export * from "./user-name-resolver";

@@ -121,10 +121,19 @@ export function UploadPrescriptionModal({
           }
           if (m && typeof m === "object") {
             const obj = m as Record<string, unknown>;
+            const resolvedName = String(
+              obj.drug_after || obj.drugAfter || obj.drugName || obj.name || obj.drug_before || obj.drugBefore || obj.medication || obj.text || "Medication"
+            ).trim();
+            const resolvedDosage = String(
+              obj.dosage_form || obj.dosageForm || obj.dosage || obj.dose || "As directed"
+            ).trim();
+            const resolvedInstructions = String(
+              obj.instructions_after || obj.instructionsAfter || obj.frequency || obj.instructions || obj.instructions_before || "As prescribed"
+            ).trim();
             return {
-              name: String(obj.name || obj.medication || obj.text || "Medication"),
-              dosage: String(obj.dosage || obj.dose || "As directed"),
-              frequency: String(obj.frequency || obj.instructions || "As prescribed"),
+              name: resolvedName || "Medication",
+              dosage: resolvedDosage || "As directed",
+              frequency: resolvedInstructions || "As prescribed",
             };
           }
           return null;
@@ -134,14 +143,19 @@ export function UploadPrescriptionModal({
     return [];
   })();
 
-  const liveOcrText =
-    typeof ocrResult?.rawText === "string"
-      ? ocrResult.rawText
-      : typeof ocrResult?.text === "string"
-      ? ocrResult.text
-      : typeof ocrResult?.summary === "string"
-      ? ocrResult.summary
-      : "";
+  const liveOcrText = (() => {
+    const parts: string[] = [];
+    const theme = ocrResult?.clinical_theme ?? ocrResult?.clinicalTheme;
+    if (typeof theme === "string" && theme.trim()) parts.push(`Clinical Theme: ${theme.trim()}`);
+    const warnings = ocrResult?.context_warnings_ar ?? ocrResult?.contextWarningsAr;
+    if (Array.isArray(warnings) && warnings.length > 0) {
+      parts.push(...warnings.map((w) => `⚠️ ${String(w)}`));
+    }
+    if (typeof ocrResult?.rawText === "string" && ocrResult.rawText.trim()) parts.push(ocrResult.rawText.trim());
+    else if (typeof ocrResult?.text === "string" && ocrResult.text.trim()) parts.push(ocrResult.text.trim());
+    else if (typeof ocrResult?.summary === "string" && ocrResult.summary.trim()) parts.push(ocrResult.summary.trim());
+    return parts.join("\n");
+  })();
 
   const extractedData = isDemo
     ? {

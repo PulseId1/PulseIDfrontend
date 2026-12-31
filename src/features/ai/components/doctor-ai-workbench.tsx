@@ -23,6 +23,7 @@ import {
   BackendCompatibilityBanner,
   mapBackendStatusToSafetyState,
 } from "./ai-shared-ui";
+import { AiSessionsBar } from "./ai-sessions-bar";
 
 const CONSENT_SCOPES = [
   { label: "Allergies", granted: true },
@@ -37,6 +38,7 @@ export function DoctorAiWorkbench() {
   const { isDemo } = useAuth();
   const [livePatientId, setLivePatientId] = useState("");
   const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessionsRefresh, setSessionsRefresh] = useState(0);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -128,6 +130,7 @@ export function DoctorAiWorkbench() {
     }
     if (typeof res.data.sessionId === "number") {
       setSessionId(res.data.sessionId);
+      setSessionsRefresh((n) => n + 1);
     }
     setMessages((prev) => [
       ...prev,
@@ -340,6 +343,28 @@ export function DoctorAiWorkbench() {
                 Zero Hallucinated IDs
               </span>
             </div>
+
+            <AiSessionsBar
+              isDemo={isDemo}
+              patientId={livePatientId.trim() || undefined}
+              activeSessionId={sessionId}
+              refreshTrigger={sessionsRefresh}
+              onSelectSession={(id, history) => {
+                setSessionId(id);
+                setMessages(history.length > 0 ? history : messages);
+              }}
+              onNewSession={() => {
+                setSessionId(null);
+                setMessages([
+                  {
+                    id: `doc-new-${Date.now()}`,
+                    sender: "assistant",
+                    time: "Just now",
+                    text: "Started a new clinical co-pilot session.",
+                  },
+                ]);
+              }}
+            />
 
             <div className="flex flex-col gap-3 max-h-[440px] overflow-y-auto pr-1">
               {messages.map((m) => (

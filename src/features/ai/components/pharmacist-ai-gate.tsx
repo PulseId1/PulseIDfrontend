@@ -25,6 +25,7 @@ import {
   BackendCompatibilityBanner,
   mapBackendStatusToSafetyState,
 } from "./ai-shared-ui";
+import { AiSessionsBar } from "./ai-sessions-bar";
 
 /**
  * Pharmacist OCR Verification & RAG Safety Gate — Figma Node 1266:7639
@@ -38,6 +39,7 @@ export function PharmacistAiGate() {
 
   const [livePatientId, setLivePatientId] = useState("");
   const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessionsRefresh, setSessionsRefresh] = useState(0);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [lastFile, setLastFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -124,6 +126,7 @@ export function PharmacistAiGate() {
 
     if (typeof res.data.sessionId === "number") {
       setSessionId(res.data.sessionId);
+      setSessionsRefresh((n) => n + 1);
     }
     showAppToast(`OCR scan completed for ${file.name}.`);
     setMessages((prev) => [
@@ -188,6 +191,7 @@ export function PharmacistAiGate() {
     }
     if (typeof res.data.sessionId === "number") {
       setSessionId(res.data.sessionId);
+      setSessionsRefresh((n) => n + 1);
     }
     setMessages((prev) => [
       ...prev,
@@ -532,6 +536,28 @@ export function PharmacistAiGate() {
                 SPL + EDA Grounded
               </span>
             </div>
+
+            <AiSessionsBar
+              isDemo={isDemo}
+              patientId={livePatientId.trim() || undefined}
+              activeSessionId={sessionId}
+              refreshTrigger={sessionsRefresh}
+              onSelectSession={(id, history) => {
+                setSessionId(id);
+                setMessages(history.length > 0 ? history : messages);
+              }}
+              onNewSession={() => {
+                setSessionId(null);
+                setMessages([
+                  {
+                    id: `phm-new-${Date.now()}`,
+                    sender: "assistant",
+                    time: "Just now",
+                    text: "Started a new dispensing safety session.",
+                  },
+                ]);
+              }}
+            />
 
             <div className="flex flex-col gap-3 max-h-[380px] overflow-y-auto pr-1">
               {messages.map((m) => (

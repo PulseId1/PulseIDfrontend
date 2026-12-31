@@ -14,14 +14,22 @@ export interface OcrLineItem {
   indexLabel: string;
   badgeText: string;
   badgeTone: "verified" | "ddi" | "ambiguous" | "lab";
-  category: "medication" | "topical" | "lab";
+  category: "medication" | "topical" | "lab" | "imaging" | "other";
   rawLine: string;
   correctedName: string;
   arabicInstruction: string;
+  rawInstruction?: string;
+  dosageForm?: string;
+  drugChanged?: boolean;
+  instructionsChanged?: boolean;
+  edaNote?: string;
   confidence?: number;
+  confidenceLevel?: "high" | "medium" | "low";
   needsClarification?: boolean;
   clarificationOptions?: string[];
   clarificationNote?: string;
+  reviewStatus?: "pending" | "accepted" | "rejected";
+  manualOverride?: string;
 }
 
 export interface DailyMedFlag {

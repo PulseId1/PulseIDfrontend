@@ -781,6 +781,45 @@ export interface ChatSessionDetailDto {
   messages?: ChatMessageDto[] | null;
 }
 
+export interface MedicationReminderResponse {
+  id: number;
+  patientId: string;
+  currentMedicationId?: number | null;
+  medicationName: string;
+  dosage?: string | null;
+  reminderTime?: string | null;
+  daysOfWeek?: string | null;
+  timezoneOffsetMinutes: number;
+  isEnabled: boolean;
+  notes?: string | null;
+  lastTriggeredAtUtc?: string | null;
+  lastTakenAtUtc?: string | null;
+  snoozedUntilUtc?: string | null;
+}
+
+export interface CreateMedicationReminderRequest {
+  patientId?: string | null;
+  currentMedicationId?: number | null;
+  medicationName?: string | null;
+  dosage?: string | null;
+  reminderTime: string;
+  daysOfWeek?: string | null;
+  timezoneOffsetMinutes?: number | null;
+  isEnabled?: boolean | null;
+  notes?: string | null;
+}
+
+export interface UpdateMedicationReminderRequest {
+  id: number;
+  medicationName?: string | null;
+  dosage?: string | null;
+  reminderTime?: string | null;
+  daysOfWeek?: string | null;
+  timezoneOffsetMinutes?: number | null;
+  isEnabled?: boolean | null;
+  notes?: string | null;
+}
+
 export interface PatientClinicalRecordDTO {
   recordType?: string | null;
   id?: number;

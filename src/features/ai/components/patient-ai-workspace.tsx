@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { Send, ShieldAlert, Sparkles } from "lucide-react";
+import { Bell, Send, ShieldAlert, Sparkles } from "lucide-react";
 import { Header } from "@/components/common/Header";
 import { Footer } from "@/components/common/Footer";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -17,6 +17,7 @@ import {
   TrustBadgesRow,
   mapBackendStatusToSafetyState,
 } from "./ai-shared-ui";
+import { AiSessionsBar } from "./ai-sessions-bar";
 
 export function PatientAiWorkspace() {
   const { isDemo, userId, userName } = useAuth();
@@ -42,6 +43,7 @@ export function PatientAiWorkspace() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessionsRefresh, setSessionsRefresh] = useState(0);
 
   const handleSend = async (textOverride?: string) => {
     const trimmed = (textOverride ?? input).trim();
@@ -117,6 +119,7 @@ export function PatientAiWorkspace() {
 
     if (typeof res.data.sessionId === "number") {
       setSessionId(res.data.sessionId);
+      setSessionsRefresh((n) => n + 1);
     }
 
     setMessages((prev) => [
@@ -167,6 +170,13 @@ export function PatientAiWorkspace() {
               ]}
             />
             <Link
+              href="/patient/reminders"
+              className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#bfdbfe] dark:border-[#1e3a5f] bg-[#eff6ff] dark:bg-[#0d1b33] px-3.5 py-2.5 text-[13px] font-semibold text-[#02307d] dark:text-[#38bdf8] hover:opacity-90"
+            >
+              <Bell className="size-4" />
+              Dose Reminders
+            </Link>
+            <Link
               href="/ai/safety-states"
               className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#cbd5e1] dark:border-[#1e3a5f] bg-white dark:bg-[#0284c7] px-4 py-2.5 text-[13px] font-semibold text-[#02307d] dark:text-white hover:opacity-90"
             >
@@ -211,9 +221,31 @@ export function PatientAiWorkspace() {
             </div>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#ecfdf5] dark:bg-[#052e24] px-2.5 py-0.5 text-[11px] font-bold text-[#047857] dark:text-[#6ee7b7]">
               <ShieldAlert className="size-3" />
-              Grounded RAG V2
+              Grounded RAG V3
             </span>
           </div>
+
+          <AiSessionsBar
+            isDemo={isDemo}
+            patientId={userId ?? undefined}
+            activeSessionId={sessionId}
+            refreshTrigger={sessionsRefresh}
+            onSelectSession={(id, history) => {
+              setSessionId(id);
+              setMessages(history.length > 0 ? history : messages);
+            }}
+            onNewSession={() => {
+              setSessionId(null);
+              setMessages([
+                {
+                  id: nextId("new"),
+                  sender: "assistant",
+                  time: "Just now",
+                  text: "Started a new conversation. Ask a health question or check medication guidance.",
+                },
+              ]);
+            }}
+          />
 
           <div className="flex flex-col gap-3 max-h-[420px] overflow-y-auto pr-1">
             {messages.map((m) => (

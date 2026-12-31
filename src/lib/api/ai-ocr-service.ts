@@ -60,7 +60,7 @@ export class AiOcrService {
       const response = await apiClient.post<AIChatResponse>(
         "/api/v1/AIAssistant/Chat",
         cleanPayload,
-        { timeoutMs: 45000 }
+        { timeoutMs: 180000 }
       );
       return { success: true, statusCode: 200, data: response.data };
     } catch (err) {
@@ -83,7 +83,7 @@ export class AiOcrService {
       const response = await apiClient.post<AIScanChatResponse>(
         "/api/v1/AIAssistant/ScanAndChat",
         fd,
-        { timeoutMs: 45000 }
+        { timeoutMs: 180000 }
       );
       return { success: true, statusCode: 200, data: response.data };
     } catch (err) {
@@ -102,7 +102,7 @@ export class AiOcrService {
       const response = await apiClient.post<Record<string, unknown>>(
         "/api/v1/OCR/ScanPrescription",
         fd,
-        { timeoutMs: 45000 }
+        { timeoutMs: 180000 }
       );
       return {
         success: true,
@@ -124,7 +124,7 @@ export class AiOcrService {
       const response = await apiClient.post<OcrConfirmAndSaveResponse>(
         "/api/v1/OCR/ConfirmAndSave",
         payload,
-        { timeoutMs: 45000 }
+        { timeoutMs: 180000 }
       );
       return { success: true, statusCode: 200, data: response.data };
     } catch (err) {

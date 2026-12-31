@@ -299,3 +299,26 @@ test("Same-origin API proxy avoids cross-origin CORS blocks & PatientRegisterFor
   assert.match(client, /new URL\(normalized\)\.origin !== window\.location\.origin/);
   assert.doesNotMatch(patientReg, /profileImageFile|uploadProfilePhoto/);
 });
+
+test("V3 backend sync: 180s AI/OCR timeout, GCS Files/profile URL, snake_case OCR parsing, Sessions UI & MedicationReminders", () => {
+  const aiSvc = read("src/lib/api/ai-ocr-service.ts");
+  const patSvc = read("src/lib/api/patient-service.ts");
+  const uploadModal = read("src/features/patient/components/upload-prescription-modal.tsx");
+  const patAi = read("src/features/ai/components/patient-ai-workspace.tsx");
+  const docAi = read("src/features/ai/components/doctor-ai-workbench.tsx");
+  const phmAi = read("src/features/ai/components/pharmacist-ai-gate.tsx");
+  const remSvc = read("src/lib/api/reminders-service.ts");
+  const idx = read("src/lib/api/index.ts");
+
+  assert.ok((aiSvc.match(/timeoutMs:\s*180000/g) || []).length >= 4, "Expected 180s timeout on AI/OCR methods");
+  assert.match(patSvc, /\/api\/v1\/Files\/profile\//);
+  assert.match(uploadModal, /drug_after/);
+  assert.match(uploadModal, /context_warnings_ar/);
+  assert.match(uploadModal, /clinical_theme/);
+  assert.match(patAi, /<AiSessionsBar/);
+  assert.match(docAi, /<AiSessionsBar/);
+  assert.match(phmAi, /<AiSessionsBar/);
+  assert.match(remSvc, /\/api\/v1\/MedicationReminders\/GetAll/);
+  assert.match(remSvc, /\/api\/v1\/MedicationReminders\/MarkTaken/);
+  assert.match(idx, /\.\/reminders-service/);
+});
