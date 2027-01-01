@@ -13,21 +13,15 @@ interface RoleGuardProps {
 
 export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const router = useRouter();
-  const { isAuthenticated, userRole, isLoading, isLoggingOut, status, mode, isDevPreview } = useAuth();
+  const { isAuthenticated, userRole, isLoading, isLoggingOut, status, mode } = useAuth();
   const { dict } = useLanguage();
 
-  // TEMPORARY — REMOVE AFTER BACKEND LOGIN FIX
-  const isActiveDevPreview =
-    process.env.NODE_ENV === "development" &&
-    mode === "demo" &&
-    isDevPreview &&
-    Boolean(userRole);
-  const canAccessWorkspace = isAuthenticated || isActiveDevPreview;
+  const canAccessWorkspace = isAuthenticated;
 
   useEffect(() => {
     if (isLoading || isLoggingOut || status === "initializing") return;
 
-    // 1. Unauthenticated users cannot access protected dashboards (unless local dev preview)
+    // 1. Unauthenticated users cannot access protected dashboards
     if (!canAccessWorkspace) {
       router.replace("/");
       return;

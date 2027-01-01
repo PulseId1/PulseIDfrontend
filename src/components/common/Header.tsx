@@ -121,8 +121,6 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
         : "Ahmed Hassan"
       : resolvedUserName
       ? resolvedUserName
-      : userId
-      ? `${isPharmacistRole ? dict.common.nav.roles.pharmacist : isDoctorRole ? dict.common.nav.roles.doctorShort : dict.common.nav.roles.patient} (${userId.slice(0, 8)})`
       : fallbackRoleTitle;
 
   // Pill short name (e.g. "Mohamed", "Ahmed H.")
@@ -247,22 +245,13 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
               );
             })}
 
-            {/* Unified Global Language Toggle */}
-            <div className="relative rounded-[12px] shrink-0" data-node-id="353:10132" data-name="Link">
-              <LanguageToggle
-                variant="navy"
-                compact
-                className="px-2.5 xl:px-[12px] py-[8px] rounded-[12px] hover:bg-white/10 text-[#eaedf6]"
-              />
-            </div>
+            {/* Dedicated AI Assistant / Notifications / Controls */}
           </nav>
 
           {/* Right Actions matching Figma Node 353:10134 */}
           <div className="content-stretch flex gap-[8px] sm:gap-[12px] items-center relative shrink-0" data-node-id="353:10134" data-name="Right Actions: Secondary 'Log In' & Primary 'Create Account">
-            {/* Compact mobile language toggle when center nav is hidden */}
-            <div className="md:hidden">
-              <LanguageToggle variant="navy" compact />
-            </div>
+            {/* Unified Global Language Toggle outside main nav pill, beside Theme Toggle */}
+            <LanguageToggle variant="navy" compact />
             {/* Theme Toggle */}
             <ThemeToggle variant="navy" />
             {/* User Quick Pill Container (Component 76 in Figma) */}
@@ -371,39 +360,41 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
                         </div>
                       </Link>
 
-                      {/* Row 2: Personal information */}
-                      <Link
-                        href={personalInfoHref}
-                        onClick={() => setProfileDropdownOpen(false)}
-                        className="bg-white dark:bg-[#2b2b2b] border-b border-[#e9effd] dark:border-[#292b2f] border-solid content-stretch flex h-[35px] items-center justify-between px-[12px] py-[20px] relative rounded-[10px] shrink-0 w-full hover:bg-slate-50 dark:hover:bg-[#2b2b2b]/80 transition-colors"
-                        data-node-id="I353:10135;285:6462"
-                      >
-                        <div className="content-stretch flex gap-[8px] items-center relative shrink-0">
-                          <div className="overflow-clip relative shrink-0 size-[16px]" data-node-id="I353:10135;285:6465" data-name="reicon:side-profile">
-                            <Image
-                              src="/assets/doctor/imgGroup1.svg"
-                              alt=""
-                              width={16}
-                              height={16}
-                              className="absolute block inset-0 max-w-none size-full dark:invert"
-                            />
+                      {/* Row 2: Personal information (only when distinct from My Profile) */}
+                      {personalInfoHref !== profileHref && (
+                        <Link
+                          href={personalInfoHref}
+                          onClick={() => setProfileDropdownOpen(false)}
+                          className="bg-white dark:bg-[#2b2b2b] border-b border-[#e9effd] dark:border-[#292b2f] border-solid content-stretch flex h-[35px] items-center justify-between px-[12px] py-[20px] relative rounded-[10px] shrink-0 w-full hover:bg-slate-50 dark:hover:bg-[#2b2b2b]/80 transition-colors"
+                          data-node-id="I353:10135;285:6462"
+                        >
+                          <div className="content-stretch flex gap-[8px] items-center relative shrink-0">
+                            <div className="overflow-clip relative shrink-0 size-[16px]" data-node-id="I353:10135;285:6465" data-name="reicon:side-profile">
+                              <Image
+                                src="/assets/doctor/imgGroup1.svg"
+                                alt=""
+                                width={16}
+                                height={16}
+                                className="absolute block inset-0 max-w-none size-full dark:invert"
+                              />
+                            </div>
+                            <p className="font-normal text-[11px] text-[#040a17] dark:text-[#fbfeff] leading-[20px] whitespace-nowrap">
+                              {dict.common.nav.dropdown.personalInfo}
+                            </p>
                           </div>
-                          <p className="font-normal text-[11px] text-[#040a17] dark:text-[#fbfeff] leading-[20px] whitespace-nowrap">
-                            {dict.common.nav.dropdown.personalInfo}
-                          </p>
-                        </div>
-                        <div className="flex items-center justify-center relative shrink-0 rotate-180 rtl:rotate-0">
-                          <div className="relative size-[16px]">
-                            <Image
-                              src="/assets/doctor/imgIcRoundArrowBackIos.svg"
-                              alt=""
-                              width={16}
-                              height={16}
-                              className="absolute block inset-0 max-w-none size-full dark:invert"
-                            />
+                          <div className="flex items-center justify-center relative shrink-0 rotate-180 rtl:rotate-0">
+                            <div className="relative size-[16px]">
+                              <Image
+                                src="/assets/doctor/imgIcRoundArrowBackIos.svg"
+                                alt=""
+                                width={16}
+                                height={16}
+                                className="absolute block inset-0 max-w-none size-full dark:invert"
+                              />
+                            </div>
                           </div>
-                        </div>
-                      </Link>
+                        </Link>
+                      )}
 
                       {/* Row 3: Medical Information */}
                       <Link
@@ -479,8 +470,8 @@ export function Header({ role, onOpenAiAssistant }: HeaderProps) {
               </div>
             </Link>
 
-            {/* Dedicated AI Assistant Trigger (does not hijack Notifications bell) */}
-            {onOpenAiAssistant && (
+            {/* Dedicated AI Assistant Trigger (Pharmacist uses Figma 1257:7547 floating pill CTA) */}
+            {onOpenAiAssistant && role !== "pharmacist" && (
               <button
                 type="button"
                 onClick={onOpenAiAssistant}
