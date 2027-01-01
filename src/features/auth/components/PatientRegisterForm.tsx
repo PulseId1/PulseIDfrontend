@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useSyncExternalStore } from "react";
+import { DatePicker } from "@/components/ui/date-picker";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthService } from "@/lib/api/auth-service";
@@ -199,7 +200,7 @@ export function PatientRegisterForm({
 
         if (result.success && result.account) {
           router.push(
-            `/auth/verify?mode=register&email=${encodeURIComponent(email.trim())}&role=patient&demo=1`
+            `/auth/login?registered=true&role=patient&email=${encodeURIComponent(email.trim())}`
           );
         } else {
           setErrors({
@@ -234,7 +235,7 @@ export function PatientRegisterForm({
       if (result.success) {
         enterBackendMode();
         router.push(
-          `/auth/verify?mode=register&email=${encodeURIComponent(email.trim())}&userId=${encodeURIComponent(result.userId || "")}&role=patient`
+          `/auth/login?registered=true&role=patient&email=${encodeURIComponent(email.trim())}`
         );
       } else {
         setErrors({
@@ -345,11 +346,11 @@ export function PatientRegisterForm({
           <label htmlFor="patient-dob" className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7] block">
             {t.fields.birthDate}
           </label>
-          <input
+          <DatePicker
             id="patient-dob"
-            type="date"
             value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
+            max={new Date().toISOString().slice(0, 10)}
+            onChange={(val) => setBirthDate(val)}
             className="w-full h-[46px] px-3.5 bg-white dark:bg-[#2b2b2b] border border-[#E1E6ED] dark:border-[#292b2f] rounded-xl text-[14px] text-slate-800 dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1] focus:ring-1 focus:ring-[#078BDE] transition-colors"
           />
         </div>

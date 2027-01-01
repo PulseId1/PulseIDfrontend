@@ -35,11 +35,14 @@ export function LoginForm() {
   const [selectedRole, setSelectedRole] = useState<UserRole>(
     initialRole === "doctor" || initialRole === "pharmacist" ? initialRole : "patient"
   );
+  const emailParam = searchParams.get("email") || "";
   const [activeTab, setActiveTab] = useState<"phone" | "email">(
-    initialRole === "doctor" || initialRole === "pharmacist" ? "email" : "phone"
+    emailParam || initialRole === "doctor" || initialRole === "pharmacist"
+      ? "email"
+      : "phone"
   );
   const [phone, setPhone] = useState(() => searchParams.get("phone") || "");
-  const [email, setEmail] = useState(() => searchParams.get("email") || "");
+  const [email, setEmail] = useState(() => emailParam);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -362,10 +365,24 @@ export function LoginForm() {
             </div>
           )}
 
-          {/* Password Input matching Figma node 116:1005 */}
+          {/* Password Input matching Figma node 116:1005 & 1318:6646 */}
           <div className="flex flex-col gap-1.5 w-full">
-            <label className="text-[12px] font-medium text-[#41474F] dark:text-[#bacfd7]">{t.passwordLabel}</label>
-            <div className="bg-[#C0CAE3]/10 dark:bg-[#2b2b2b] border border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[56px] relative flex items-center px-4 focus-within:border-[#078BDE] transition-colors w-full">
+            <label
+              className={`text-[12px] font-medium ${
+                error
+                  ? "text-[#ef4444]"
+                  : "text-[#41474F] dark:text-[#bacfd7]"
+              }`}
+            >
+              {t.passwordLabel}
+            </label>
+            <div
+              className={`bg-[#C0CAE3]/10 dark:bg-[#2b2b2b] border rounded-[8px] h-[56px] relative flex items-center px-4 transition-colors w-full ${
+                error
+                  ? "border-[#ef4444] focus-within:border-[#ef4444]"
+                  : "border-[#DDE7FF] dark:border-[#292b2f] focus-within:border-[#078BDE]"
+              }`}
+            >
               <div className="pr-3 flex items-center justify-center shrink-0">
                 <div className="w-5 h-5 relative opacity-70">
                   <Image
@@ -407,6 +424,15 @@ export function LoginForm() {
                   className="w-full h-full object-contain"
                 />
               </button>
+            </div>
+
+            <div className="flex items-center justify-start pt-0.5">
+              <Link
+                href={`/auth/forgot-password?role=${selectedRole}`}
+                className="text-[12px] font-semibold text-[#02307D] dark:text-[#7cc1f3] hover:text-[#078BDE] dark:hover:text-[#34d8e1] hover:underline transition-colors"
+              >
+                {t.forgotPassword}
+              </Link>
             </div>
           </div>
 

@@ -8,6 +8,7 @@ export * from "./components/AuthHeader";
 export * from "./components/AuthCardShell";
 export * from "./components/RoleSelector";
 export * from "./components/LoginForm";
+export * from "./components/ForgotPasswordFlow";
 export * from "./components/RegisterForm";
 export * from "./components/RegisterEntryForm";
 export * from "./components/PersonalInfoForm";

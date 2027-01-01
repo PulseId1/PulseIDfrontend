@@ -76,6 +76,17 @@ export function OtpVerification() {
     inputRefs.current[0]?.focus();
   }, []);
 
+  // Registration no longer requires post-register OTP: redirect manual mode=register visits to Login.
+  useEffect(() => {
+    if (mode !== "register") return;
+    const loginQs = new URLSearchParams({
+      registered: "true",
+      role,
+    });
+    if (email) loginQs.set("email", email);
+    router.replace(`/auth/login?${loginQs.toString()}`);
+  }, [mode, role, email, router]);
+
   // Prevent already-authenticated live sessions from getting stranded on /auth/verify
   // (e.g. if a dev reload or browser back happens right after OTP verification sets the token).
   useEffect(() => {

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useSyncExternalStore } from "react";
+import { DatePicker } from "@/components/ui/date-picker";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -354,9 +355,9 @@ export function ClinicianRegisterWizard({
 
         if (demoRes.success && demoRes.account) {
           router.push(
-            `/auth/verify?mode=register&email=${encodeURIComponent(
+            `/auth/login?registered=true&role=${role}&email=${encodeURIComponent(
               email.trim()
-            )}&role=${role}&demo=1`
+            )}`
           );
         } else {
           setErrors({
@@ -398,9 +399,9 @@ export function ClinicianRegisterWizard({
       if (result.success) {
         enterBackendMode();
         router.push(
-          `/auth/verify?mode=register&email=${encodeURIComponent(
+          `/auth/login?registered=true&role=${role}&email=${encodeURIComponent(
             email.trim()
-          )}&userId=${encodeURIComponent(result.userId || "")}&role=${role}`
+          )}`
         );
       } else {
         setErrors({
@@ -864,12 +865,12 @@ export function ClinicianRegisterWizard({
                 >
                   {t.fields.birthDate}
                 </label>
-                <input
+                <DatePicker
                   id="clinician-dob"
-                  type="date"
                   value={birthDate}
-                  onChange={(e) => {
-                    setBirthDate(e.target.value);
+                  max={new Date().toISOString().slice(0, 10)}
+                  onChange={(val) => {
+                    setBirthDate(val);
                     if (errors.birthDate) setErrors((prev) => ({ ...prev, birthDate: "" }));
                   }}
                   className="w-full h-[56px] px-4 bg-[#c0cae31a] dark:bg-[#2b2b2b] border-[0.5px] border-[#dde7ff] dark:border-[#292b2f] rounded-[8px] text-[15px] text-[#040A17] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE] dark:focus:border-[#34d8e1]"
