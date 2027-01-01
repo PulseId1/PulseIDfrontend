@@ -1,0 +1,563 @@
+{
+  "audit_meta": {
+    "title": "PulseID Backend Authentication, Registration & CORS Audit",
+    "timestamp": "2026-11-23T14:46:23.224936",
+    "target_api": "https://pulseid-api-566271518532.europe-west1.run.app",
+    "specification": "https://pulseid-api-566271518532.europe-west1.run.app/swagger/v1/swagger.json"
+  },
+  "cors_evaluation": [
+    {
+      "origin": "https://pulseideg.com",
+      "endpoint": "/api/v1/Users/Login",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseideg.com",
+      "endpoint": "/api/v1/Patient/Create",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseideg.com",
+      "endpoint": "/api/v1/Registration/Registration",
+      "method": "OPTIONS",
+      "status_code": 400,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseideg.com",
+      "endpoint": "/api/v1/Doctor/Create",
+      "method": "OPTIONS",
+      "status_code": 400,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseideg.com",
+      "endpoint": "/api/Patient",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseideg.com",
+      "endpoint": "/api/Patient/AuthenticatUser",
+      "method": "OPTIONS",
+      "status_code": 200,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "endpoint": "/api/v1/Users/Login",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "endpoint": "/api/v1/Patient/Create",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "endpoint": "/api/v1/Registration/Registration",
+      "method": "OPTIONS",
+      "status_code": 400,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "endpoint": "/api/v1/Doctor/Create",
+      "method": "OPTIONS",
+      "status_code": 400,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "endpoint": "/api/Patient",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "endpoint": "/api/Patient/AuthenticatUser",
+      "method": "OPTIONS",
+      "status_code": 200,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "http://localhost:3000",
+      "endpoint": "/api/v1/Users/Login",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "http://localhost:3000",
+      "endpoint": "/api/v1/Patient/Create",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "http://localhost:3000",
+      "endpoint": "/api/v1/Registration/Registration",
+      "method": "OPTIONS",
+      "status_code": 400,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "http://localhost:3000",
+      "endpoint": "/api/v1/Doctor/Create",
+      "method": "OPTIONS",
+      "status_code": 400,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "http://localhost:3000",
+      "endpoint": "/api/Patient",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "http://localhost:3000",
+      "endpoint": "/api/Patient/AuthenticatUser",
+      "method": "OPTIONS",
+      "status_code": 200,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://unauthorized-attacker.com",
+      "endpoint": "/api/v1/Users/Login",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://unauthorized-attacker.com",
+      "endpoint": "/api/v1/Patient/Create",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://unauthorized-attacker.com",
+      "endpoint": "/api/v1/Registration/Registration",
+      "method": "OPTIONS",
+      "status_code": 400,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://unauthorized-attacker.com",
+      "endpoint": "/api/v1/Doctor/Create",
+      "method": "OPTIONS",
+      "status_code": 400,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://unauthorized-attacker.com",
+      "endpoint": "/api/Patient",
+      "method": "OPTIONS",
+      "status_code": 415,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    },
+    {
+      "origin": "https://unauthorized-attacker.com",
+      "endpoint": "/api/Patient/AuthenticatUser",
+      "method": "OPTIONS",
+      "status_code": 200,
+      "acao_present": false,
+      "access_control_allow_origin": null,
+      "access_control_allow_methods": null,
+      "access_control_allow_headers": null,
+      "browser_cors_verdict": "BLOCKED_BY_BROWSER"
+    }
+  ],
+  "registration_evaluation": [
+    {
+      "case_id": "REG-CRASH-001",
+      "name": "Registration with GenderTypeId & BloodTypeId provided (FK Constraint Crash)",
+      "endpoint": "/api/v1/Registration/Registration",
+      "method": "POST",
+      "content_type": "multipart/form-data",
+      "status_code": 500,
+      "body": "",
+      "bug_summary": "Unseeded FK or null navigation property in DB throws 500 Internal Server Error when GenderTypeId or BloodTypeId is passed."
+    },
+    {
+      "case_id": "REG-OK-PATIENT",
+      "role": "PATIENT",
+      "typeId": 1,
+      "endpoint": "/api/v1/Registration/Registration",
+      "status_code": 200,
+      "success": true,
+      "plaintext_password_leaked_in_response": true,
+      "response_data": {
+        "code": 200,
+        "data": {
+          "userId": null,
+          "nameAr": "\u0645\u0633\u062a\u062e\u062f\u0645 \u062a\u062c\u0631\u064a\u0628\u064a PATIENT",
+          "nameEn": "Audit Patient User",
+          "birthDate": "0001-01-01T00:00:00",
+          "genderTypeId": null,
+          "typeId": 1,
+          "email": "pat_1795437978@pulseid.eg",
+          "nationalId": "2959543797800",
+          "address": "Cairo, Egypt",
+          "bloodTypeId": null,
+          "userName": "user_pat_1795437978",
+          "password": "[REDACTED]",
+          "medicalLicenseName": null,
+          "professionalIDName": null,
+          "medicalLicenseNamePath": null,
+          "professionalIDNamePath": null,
+          "genderType": null,
+          "userType": null,
+          "bloodType": null,
+          "allergyMenu": [],
+          "chronicDiseases": [],
+          "currentMedications": null,
+          "pastMedicalHistory": [],
+          "previousSurgicalProcedures": [],
+          "id": "57a50102-0b91-4b5e-ac1a-0032a65c82d5"
+        }
+      }
+    },
+    {
+      "case_id": "REG-OK-DOCTOR",
+      "role": "DOCTOR",
+      "typeId": 2,
+      "endpoint": "/api/v1/Registration/Registration",
+      "status_code": 200,
+      "success": true,
+      "plaintext_password_leaked_in_response": true,
+      "response_data": {
+        "code": 200,
+        "data": {
+          "userId": null,
+          "nameAr": "\u0645\u0633\u062a\u062e\u062f\u0645 \u062a\u062c\u0631\u064a\u0628\u064a DOCTOR",
+          "nameEn": "Audit Doctor User",
+          "birthDate": "0001-01-01T00:00:00",
+          "genderTypeId": null,
+          "typeId": 2,
+          "email": "doc_1795437978@pulseid.eg",
+          "nationalId": "2859543797800",
+          "address": "Cairo, Egypt",
+          "bloodTypeId": null,
+          "userName": "user_doc_1795437978",
+          "password": "[REDACTED]",
+          "medicalLicenseName": null,
+          "professionalIDName": null,
+          "medicalLicenseNamePath": null,
+          "professionalIDNamePath": null,
+          "genderType": null,
+          "userType": null,
+          "bloodType": null,
+          "allergyMenu": [],
+          "chronicDiseases": [],
+          "currentMedications": null,
+          "pastMedicalHistory": [],
+          "previousSurgicalProcedures": [],
+          "id": "e4185fd9-823d-4050-bb58-4c6fefed80f3"
+        }
+      }
+    },
+    {
+      "case_id": "REG-OK-PHARMACIST",
+      "role": "PHARMACIST",
+      "typeId": 3,
+      "endpoint": "/api/v1/Registration/Registration",
+      "status_code": 200,
+      "success": true,
+      "plaintext_password_leaked_in_response": true,
+      "response_data": {
+        "code": 200,
+        "data": {
+          "userId": null,
+          "nameAr": "\u0645\u0633\u062a\u062e\u062f\u0645 \u062a\u062c\u0631\u064a\u0628\u064a PHARMACIST",
+          "nameEn": "Audit Pharmacist User",
+          "birthDate": "0001-01-01T00:00:00",
+          "genderTypeId": null,
+          "typeId": 3,
+          "email": "pharma_1795437978@pulseid.eg",
+          "nationalId": "2909543797800",
+          "address": "Cairo, Egypt",
+          "bloodTypeId": null,
+          "userName": "user_pharma_1795437978",
+          "password": "[REDACTED]",
+          "medicalLicenseName": null,
+          "professionalIDName": null,
+          "medicalLicenseNamePath": null,
+          "professionalIDNamePath": null,
+          "genderType": null,
+          "userType": null,
+          "bloodType": null,
+          "allergyMenu": [],
+          "chronicDiseases": [],
+          "currentMedications": null,
+          "pastMedicalHistory": [],
+          "previousSurgicalProcedures": [],
+          "id": "9cd3f7be-5e24-4b1e-880c-3828325cabe5"
+        }
+      }
+    }
+  ],
+  "login_evaluation": [
+    {
+      "role": "PATIENT",
+      "typeId": 1,
+      "endpoint": "/api/v1/Users/Login",
+      "phone_as_username": {
+        "status": 200,
+        "success": true
+      },
+      "email_as_username": {
+        "status": 400,
+        "success": false
+      },
+      "raw_username_as_username": {
+        "status": 400,
+        "success": false
+      },
+      "actual_contract": "Expects Phone for Patient (typeId=1); Expects Email for Doctor (typeId=2) & Pharmacist (typeId=3). Actual username rejected."
+    },
+    {
+      "role": "DOCTOR",
+      "typeId": 2,
+      "endpoint": "/api/v1/Users/Login",
+      "phone_as_username": {
+        "status": 400,
+        "success": false
+      },
+      "email_as_username": {
+        "status": 200,
+        "success": true
+      },
+      "raw_username_as_username": {
+        "status": 400,
+        "success": false
+      },
+      "actual_contract": "Expects Phone for Patient (typeId=1); Expects Email for Doctor (typeId=2) & Pharmacist (typeId=3). Actual username rejected."
+    },
+    {
+      "role": "PHARMACIST",
+      "typeId": 3,
+      "endpoint": "/api/v1/Users/Login",
+      "phone_as_username": {
+        "status": 400,
+        "success": false
+      },
+      "email_as_username": {
+        "status": 200,
+        "success": true
+      },
+      "raw_username_as_username": {
+        "status": 400,
+        "success": false
+      },
+      "actual_contract": "Expects Phone for Patient (typeId=1); Expects Email for Doctor (typeId=2) & Pharmacist (typeId=3). Actual username rejected."
+    }
+  ],
+  "backdoor_evaluation": {
+    "endpoint": "/api/Patient/AuthenticatUser",
+    "method": "POST",
+    "url_spelling_error": "Missing 'e' in AuthenticatUser",
+    "status_code": 200,
+    "authentication_bypassed": true,
+    "token_returned": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ...",
+    "decoded_claims": {
+      "nameid": "1",
+      "unique_name": "Admin",
+      "Type": "3",
+      "nbf": 1795437982,
+      "exp": 1795441582,
+      "iat": 1795437982,
+      "iss": "http://www.Dolf.com",
+      "aud": "api://default"
+    },
+    "security_verdict": "CRITICAL_VULNERABILITY: Universal authentication bypass returning Admin role token for arbitrary credentials."
+  },
+  "unprotected_data_evaluation": [
+    {
+      "endpoint": "/api/v1/Patient/GetAll",
+      "status_without_auth": 200,
+      "data_leaked_publicly": true,
+      "swagger_security_annotation": "Bearer",
+      "actual_enforcement": "NONE (Publicly Accessible without Auth Header)"
+    },
+    {
+      "endpoint": "/api/v1/Doctor/GetAll",
+      "status_without_auth": 200,
+      "data_leaked_publicly": true,
+      "swagger_security_annotation": "Bearer",
+      "actual_enforcement": "NONE (Publicly Accessible without Auth Header)"
+    },
+    {
+      "endpoint": "/api/v1/DashBoard/GetPatients",
+      "status_without_auth": 200,
+      "data_leaked_publicly": true,
+      "swagger_security_annotation": "Bearer",
+      "actual_enforcement": "NONE (Publicly Accessible without Auth Header)"
+    }
+  ],
+  "decoded_active_jwts": {
+    "PATIENT": {
+      "header": {
+        "alg": "HS256",
+        "typ": "JWT"
+      },
+      "claims": {
+        "UserId": "57a50102-0b91-4b5e-ac1a-0032a65c82d5",
+        "NameAr": "\u0645\u0633\u062a\u062e\u062f\u0645 \u062a\u062c\u0631\u064a\u0628\u064a PATIENT",
+        "NameEn": "Audit Patient User",
+        "BirthDate": "01/01/0001 00:00:00",
+        "GenderTypeId": "",
+        "TypeId": "1",
+        "Email": "pat_1795437978@pulseid.eg",
+        "NationalId": "2959543797800",
+        "Address": "Cairo, Egypt",
+        "BloodTypeId": "",
+        "UserName": "user_pat_1795437978",
+        "exp": 1903437980
+      }
+    },
+    "DOCTOR": {
+      "header": {
+        "alg": "HS256",
+        "typ": "JWT"
+      },
+      "claims": {
+        "UserId": "e4185fd9-823d-4050-bb58-4c6fefed80f3",
+        "NameAr": "\u0645\u0633\u062a\u062e\u062f\u0645 \u062a\u062c\u0631\u064a\u0628\u064a DOCTOR",
+        "NameEn": "Audit Doctor User",
+        "BirthDate": "01/01/0001 00:00:00",
+        "GenderTypeId": "",
+        "TypeId": "2",
+        "Email": "doc_1795437978@pulseid.eg",
+        "NationalId": "2859543797800",
+        "Address": "Cairo, Egypt",
+        "BloodTypeId": "",
+        "UserName": "user_doc_1795437978",
+        "exp": 1903437981
+      }
+    },
+    "PHARMACIST": {
+      "header": {
+        "alg": "HS256",
+        "typ": "JWT"
+      },
+      "claims": {
+        "UserId": "9cd3f7be-5e24-4b1e-880c-3828325cabe5",
+        "NameAr": "\u0645\u0633\u062a\u062e\u062f\u0645 \u062a\u062c\u0631\u064a\u0628\u064a PHARMACIST",
+        "NameEn": "Audit Pharmacist User",
+        "BirthDate": "01/01/0001 00:00:00",
+        "GenderTypeId": "",
+        "TypeId": "3",
+        "Email": "pharma_1795437978@pulseid.eg",
+        "NationalId": "2909543797800",
+        "Address": "Cairo, Egypt",
+        "BloodTypeId": "",
+        "UserName": "user_pharma_1795437978",
+        "exp": 1903437982
+      }
+    }
+  }
+}

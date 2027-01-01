@@ -1,0 +1,2857 @@
+{
+  "meta": {
+    "timestamp_utc": "2026-11-26T10:45:28Z",
+    "base_url": "https://pulseid-api-566271518532.europe-west1.run.app",
+    "swagger_url": "https://pulseid-api-566271518532.europe-west1.run.app/swagger/v1/swagger.json",
+    "synthetic_run_tag": "Audit_1795689928",
+    "note": "All passwords, secrets, Authorization headers, raw JWT strings, and pre-existing user PII have been redacted."
+  },
+  "cors_tests": [
+    {
+      "origin": "https://pulseideg.com",
+      "path": "/api/v1/Users/Login",
+      "status": 415,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://pulseideg.com",
+      "path": "/api/v1/Registration/Registration",
+      "status": 400,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://pulseideg.com",
+      "path": "/api/v1/Patient/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://pulseideg.com",
+      "path": "/api/v1/Prescription/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://pulseideg.com",
+      "path": "/api/v1/States/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "path": "/api/v1/Users/Login",
+      "status": 415,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "path": "/api/v1/Registration/Registration",
+      "status": 400,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "path": "/api/v1/Patient/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "path": "/api/v1/Prescription/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://pulseidfrontend-566271518532.europe-west1.run.app",
+      "path": "/api/v1/States/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "http://localhost:3000",
+      "path": "/api/v1/Users/Login",
+      "status": 415,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "http://localhost:3000",
+      "path": "/api/v1/Registration/Registration",
+      "status": 400,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "http://localhost:3000",
+      "path": "/api/v1/Patient/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "http://localhost:3000",
+      "path": "/api/v1/Prescription/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "http://localhost:3000",
+      "path": "/api/v1/States/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://untrusted-origin.example.com",
+      "path": "/api/v1/Users/Login",
+      "status": 415,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://untrusted-origin.example.com",
+      "path": "/api/v1/Registration/Registration",
+      "status": 400,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://untrusted-origin.example.com",
+      "path": "/api/v1/Patient/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://untrusted-origin.example.com",
+      "path": "/api/v1/Prescription/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    },
+    {
+      "origin": "https://untrusted-origin.example.com",
+      "path": "/api/v1/States/GetAll",
+      "status": 200,
+      "acao": null,
+      "acam": null,
+      "acah": null,
+      "acac": null
+    }
+  ],
+  "reference_lookups": {
+    "Countries_GetAll": {
+      "status": 200,
+      "elapsed_ms": 264.77,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "page_info": {
+        "pageNumber": 1,
+        "pageSize": 20,
+        "totalCount": 0
+      },
+      "result_count": 0
+    },
+    "Countries_getById_1": {
+      "status": 200,
+      "elapsed_ms": 347.1,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "body_sanitized": {
+        "code": 200,
+        "data": null
+      }
+    },
+    "States_GetAll_en": {
+      "status": 200,
+      "elapsed_ms": 257.53,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "page_info": {
+        "pageNumber": 1,
+        "pageSize": 50,
+        "totalCount": 2
+      },
+      "result_count": 2,
+      "first_item_keys": [
+        "nameAr",
+        "nameEn",
+        "id"
+      ],
+      "has_plaintext_password_key": false,
+      "sample": [
+        {
+          "nameAr": "القاهرة",
+          "nameEn": "cairo",
+          "id": 1
+        },
+        {
+          "nameAr": "string",
+          "nameEn": "string",
+          "id": 2
+        }
+      ]
+    },
+    "States_GetAll_ar": {
+      "status": 200,
+      "elapsed_ms": 262.75,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "page_info": {
+        "pageNumber": 1,
+        "pageSize": 50,
+        "totalCount": 2
+      },
+      "result_count": 2,
+      "first_item_keys": [
+        "nameAr",
+        "nameEn",
+        "id"
+      ],
+      "has_plaintext_password_key": false,
+      "sample": [
+        {
+          "nameAr": "القاهرة",
+          "nameEn": "cairo",
+          "id": 1
+        },
+        {
+          "nameAr": "string",
+          "nameEn": "string",
+          "id": 2
+        }
+      ]
+    },
+    "States_FilterCountry1": {
+      "status": 200,
+      "elapsed_ms": 252.76,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "page_info": {
+        "pageNumber": 0,
+        "pageSize": 0,
+        "totalCount": 2
+      },
+      "result_count": 2,
+      "first_item_keys": [
+        "nameAr",
+        "nameEn",
+        "id"
+      ],
+      "has_plaintext_password_key": false,
+      "sample": [
+        {
+          "nameAr": "القاهرة",
+          "nameEn": "cairo",
+          "id": 1
+        },
+        {
+          "nameAr": "string",
+          "nameEn": "string",
+          "id": 2
+        }
+      ]
+    },
+    "States_getById_1": {
+      "status": 200,
+      "elapsed_ms": 211.45,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "data": {
+        "nameAr": "القاهرة",
+        "nameEn": "cairo",
+        "id": 1
+      }
+    },
+    "Citys_GetAll": {
+      "status": 200,
+      "elapsed_ms": 247.67,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "page_info": {
+        "pageNumber": 1,
+        "pageSize": 50,
+        "totalCount": 1
+      },
+      "result_count": 1,
+      "first_item_keys": [
+        "nameAr",
+        "nameEn",
+        "stateId",
+        "id"
+      ],
+      "has_plaintext_password_key": false,
+      "sample": [
+        {
+          "nameAr": "string",
+          "nameEn": "string",
+          "stateId": 0,
+          "id": 1
+        }
+      ]
+    },
+    "Citys_FilterState1": {
+      "status": 200,
+      "elapsed_ms": 256.66,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "page_info": {
+        "pageNumber": 0,
+        "pageSize": 0,
+        "totalCount": 1
+      },
+      "result_count": 1,
+      "first_item_keys": [
+        "nameAr",
+        "nameEn",
+        "stateId",
+        "id"
+      ],
+      "has_plaintext_password_key": false,
+      "sample": [
+        {
+          "nameAr": "string",
+          "nameEn": "string",
+          "stateId": 0,
+          "id": 1
+        }
+      ]
+    },
+    "Citys_getById_1": {
+      "status": 200,
+      "elapsed_ms": 260.0,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "data": {
+        "nameAr": "string",
+        "nameEn": "string",
+        "stateId": 0,
+        "id": 1
+      }
+    },
+    "RequestsStatusType_GetAll": {
+      "status": 200,
+      "elapsed_ms": 362.83,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "page_info": {
+        "pageNumber": 0,
+        "pageSize": 0,
+        "totalCount": 0
+      },
+      "result_count": 0
+    },
+    "RequestsStatusType_getById_1": {
+      "status": 200,
+      "elapsed_ms": 912.75,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "body_sanitized": {
+        "code": 200,
+        "data": null
+      }
+    },
+    "BloodType_GetAll_FrontendBug": {
+      "status": 404,
+      "elapsed_ms": 326.33,
+      "error": "HTTPError 404",
+      "body_preview": ""
+    }
+  },
+  "registration_tests": {
+    "Registration_with_Gender_Blood_FK": {
+      "status": 500,
+      "body_preview": ""
+    },
+    "Registration_empty_payload": {
+      "status": 400,
+      "body_preview": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"NameAr\":[\"The NameAr field is required.\"],\"NameEn\":[\"The NameEn field is required.\"]},\"traceId\":\"00-e94e91a4473feac3aee7a3cb4304ffe6-e8fe6eab8e655bbd-00\"}"
+    },
+    "Registration_Doctor_WithBinaryFiles_Probe": {
+      "status": 500,
+      "body_preview": ""
+    },
+    "Registration_Role_patient": {
+      "status": 200,
+      "elapsed_ms": 351.53,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "data": {
+        "userId": null,
+        "nameAr": "مريض تجريبي 1795689928",
+        "nameEn": "Audit Patient 1795689928",
+        "birthDate": "1990-01-15T00:00:00Z",
+        "genderTypeId": null,
+        "typeId": 1,
+        "email": "audit_pat_1795689928@example.com",
+        "nationalId": "29595689928111",
+        "address": "Cairo Audit Street, Egypt",
+        "bloodTypeId": null,
+        "userName": "audit_pat_1795689928",
+        "password": "[REDACTED]",
+        "medicalLicenseName": null,
+        "professionalIDName": null,
+        "medicalLicenseNamePath": null,
+        "professionalIDNamePath": null,
+        "genderType": null,
+        "userType": null,
+        "bloodType": null,
+        "allergyMenu": [],
+        "chronicDiseases": [],
+        "currentMedications": null,
+        "pastMedicalHistory": [],
+        "previousSurgicalProcedures": [],
+        "id": "186bf449-5ffe-4072-bb74-e87c8961c6f5"
+      }
+    },
+    "Registration_Role_doctor": {
+      "status": 200,
+      "elapsed_ms": 292.27,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "data": {
+        "userId": null,
+        "nameAr": "دكتور تجريبي 1795689928",
+        "nameEn": "Audit Doctor 1795689928",
+        "birthDate": "1990-01-15T00:00:00Z",
+        "genderTypeId": null,
+        "typeId": 2,
+        "email": "audit_doc_1795689928@example.com",
+        "nationalId": "28595689928222",
+        "address": "Cairo Audit Street, Egypt",
+        "bloodTypeId": null,
+        "userName": "audit_doc_1795689928",
+        "password": "[REDACTED]",
+        "medicalLicenseName": null,
+        "professionalIDName": null,
+        "medicalLicenseNamePath": null,
+        "professionalIDNamePath": null,
+        "genderType": null,
+        "userType": null,
+        "bloodType": null,
+        "allergyMenu": [],
+        "chronicDiseases": [],
+        "currentMedications": null,
+        "pastMedicalHistory": [],
+        "previousSurgicalProcedures": [],
+        "id": "215bf436-8084-47cb-8efd-d25983179c11"
+      }
+    },
+    "Registration_Role_pharmacist": {
+      "status": 200,
+      "elapsed_ms": 258.96,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "data": {
+        "userId": null,
+        "nameAr": "صيدلي تجريبي 1795689928",
+        "nameEn": "Audit Pharmacist 1795689928",
+        "birthDate": "1990-01-15T00:00:00Z",
+        "genderTypeId": null,
+        "typeId": 3,
+        "email": "audit_phm_1795689928@example.com",
+        "nationalId": "28895689928333",
+        "address": "Cairo Audit Street, Egypt",
+        "bloodTypeId": null,
+        "userName": "audit_phm_1795689928",
+        "password": "[REDACTED]",
+        "medicalLicenseName": null,
+        "professionalIDName": null,
+        "medicalLicenseNamePath": null,
+        "professionalIDNamePath": null,
+        "genderType": null,
+        "userType": null,
+        "bloodType": null,
+        "allergyMenu": [],
+        "chronicDiseases": [],
+        "currentMedications": null,
+        "pastMedicalHistory": [],
+        "previousSurgicalProcedures": [],
+        "id": "310ce162-27b8-4441-8720-900db654a7be"
+      }
+    },
+    "Registration_duplicate_patient": {
+      "status": 200,
+      "body_preview": "{\"code\":200,\"data\":{\"userId\":null,\"nameAr\":\"مريض تجريبي 1795689928\",\"nameEn\":\"Audit Patient 1795689928\",\"birthDate\":\"0001-01-01T00:00:00\",\"genderTypeId\":null,\"typeId\":1,\"email\":\"audit_pat_1795689928@example.com\",\"nationalId\":\"29595689928111\",\"address\":null,\"bloodTypeId\":null,\"userName\":\"audit_pat_1795689928\",\"password\":\"AuditPass@2026!\",\"medicalLicenseName\":null,\"professionalIDName\":null,\"medicalLicenseNamePath\":null,\"professionalIDNamePath\":null,\"genderType\":null,\"userType\":null,\"bloodType\":nul"
+    },
+    "Patient_Create_FrontendEndpoint": {
+      "status": 400,
+      "elapsed_ms": 234.32,
+      "error": "HTTPError 400",
+      "envelope_keys": [
+        "type",
+        "title",
+        "status",
+        "errors",
+        "traceId"
+      ],
+      "code": null,
+      "message": null,
+      "body_sanitized": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+        "title": "One or more validation errors occurred.",
+        "status": 400,
+        "errors": {
+          "Id": [
+            "The Id field is required."
+          ]
+        },
+        "traceId": "00-48d0b84dd2de6136c66882efde331956-fee2c1995680f21a-00"
+      }
+    },
+    "Doctor_Create_FrontendEndpoint": {
+      "status": 400,
+      "body_preview": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Id\":[\"The Id field is required.\"]},\"traceId\":\"00-5cb142d319d083471cf779d1494e86b6-70091122bd4dae0b-00\"}"
+    }
+  },
+  "login_and_auth_tests": {
+    "Users_Login_patient": {
+      "missing_loginType": {
+        "status": 400,
+        "elapsed_ms": 225.5,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "with_phone": {
+        "status": 200,
+        "elapsed_ms": 329.47,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "userId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "nameAr": "مريض تجريبي 1795689928",
+          "nameEn": "Audit Patient 1795689928",
+          "birthDate": "1990-01-15T00:00:00",
+          "genderTypeId": null,
+          "typeId": 1,
+          "email": null,
+          "nationalId": "29595689928111",
+          "address": "Cairo Audit Street, Egypt",
+          "bloodTypeId": null,
+          "userName": null,
+          "password": null,
+          "genderType": null,
+          "userType": null,
+          "bloodType": null,
+          "token": "[REDACTED]"
+        }
+      },
+      "with_email": {
+        "status": 400,
+        "elapsed_ms": 267.35,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "with_username": {
+        "status": 400,
+        "elapsed_ms": 240.39,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "wrong_password": {
+        "status": 400,
+        "elapsed_ms": 317.46,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "jwt_decoded": {
+        "valid_format": true,
+        "token_preview": "eyJhbGciOi...[JWT_REDACTED len=579]",
+        "header": {
+          "alg": "HS256",
+          "typ": "JWT"
+        },
+        "claims": {
+          "UserId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "NameAr": "مريض تجريبي 1795689928",
+          "NameEn": "Audit Patient 1795689928",
+          "BirthDate": "01/15/1990 00:00:00",
+          "GenderTypeId": "",
+          "TypeId": "1",
+          "Email": "audit_pat_1795689928@example.com",
+          "NationalId": "29595689928111",
+          "Address": "Cairo Audit Street, Egypt",
+          "BloodTypeId": "",
+          "UserName": "audit_pat_1795689928",
+          "exp": 1903689944
+        }
+      },
+      "resolved_account_ids": {
+        "from_registration": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+        "from_login_data": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+        "jwt_claim_keys": [
+          "UserId",
+          "NameAr",
+          "NameEn",
+          "BirthDate",
+          "GenderTypeId",
+          "TypeId",
+          "Email",
+          "NationalId",
+          "Address",
+          "BloodTypeId",
+          "UserName",
+          "exp"
+        ],
+        "jwt_sub_or_uid": null
+      }
+    },
+    "Users_Login_doctor": {
+      "missing_loginType": {
+        "status": 400,
+        "elapsed_ms": 267.52,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "with_phone": {
+        "status": 400,
+        "elapsed_ms": 772.76,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "with_email": {
+        "status": 200,
+        "elapsed_ms": 397.69,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "userId": "215bf436-8084-47cb-8efd-d25983179c11",
+          "nameAr": "دكتور تجريبي 1795689928",
+          "nameEn": "Audit Doctor 1795689928",
+          "birthDate": "1990-01-15T00:00:00",
+          "genderTypeId": null,
+          "typeId": 2,
+          "email": null,
+          "nationalId": "28595689928222",
+          "address": "Cairo Audit Street, Egypt",
+          "bloodTypeId": null,
+          "userName": null,
+          "password": null,
+          "genderType": null,
+          "userType": null,
+          "bloodType": null,
+          "token": "[REDACTED]"
+        }
+      },
+      "with_username": {
+        "status": 400,
+        "elapsed_ms": 426.88,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "wrong_password": {
+        "status": 400,
+        "elapsed_ms": 472.69,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "jwt_decoded": {
+        "valid_format": true,
+        "token_preview": "eyJhbGciOi...[JWT_REDACTED len=580]",
+        "header": {
+          "alg": "HS256",
+          "typ": "JWT"
+        },
+        "claims": {
+          "UserId": "215bf436-8084-47cb-8efd-d25983179c11",
+          "NameAr": "دكتور تجريبي 1795689928",
+          "NameEn": "Audit Doctor 1795689928",
+          "BirthDate": "01/15/1990 00:00:00",
+          "GenderTypeId": "",
+          "TypeId": "2",
+          "Email": "audit_doc_1795689928@example.com",
+          "NationalId": "28595689928222",
+          "Address": "Cairo Audit Street, Egypt",
+          "BloodTypeId": "",
+          "UserName": "audit_doc_1795689928",
+          "exp": 1903689947
+        }
+      },
+      "resolved_account_ids": {
+        "from_registration": "215bf436-8084-47cb-8efd-d25983179c11",
+        "from_login_data": "215bf436-8084-47cb-8efd-d25983179c11",
+        "jwt_claim_keys": [
+          "UserId",
+          "NameAr",
+          "NameEn",
+          "BirthDate",
+          "GenderTypeId",
+          "TypeId",
+          "Email",
+          "NationalId",
+          "Address",
+          "BloodTypeId",
+          "UserName",
+          "exp"
+        ],
+        "jwt_sub_or_uid": null
+      }
+    },
+    "Users_Login_pharmacist": {
+      "missing_loginType": {
+        "status": 400,
+        "elapsed_ms": 491.25,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "with_phone": {
+        "status": 400,
+        "elapsed_ms": 1780.01,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "with_email": {
+        "status": 200,
+        "elapsed_ms": 724.58,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "userId": "310ce162-27b8-4441-8720-900db654a7be",
+          "nameAr": "صيدلي تجريبي 1795689928",
+          "nameEn": "Audit Pharmacist 1795689928",
+          "birthDate": "1990-01-15T00:00:00",
+          "genderTypeId": null,
+          "typeId": 3,
+          "email": null,
+          "nationalId": "28895689928333",
+          "address": "Cairo Audit Street, Egypt",
+          "bloodTypeId": null,
+          "userName": null,
+          "password": null,
+          "genderType": null,
+          "userType": null,
+          "bloodType": null,
+          "token": "[REDACTED]"
+        }
+      },
+      "with_username": {
+        "status": 400,
+        "elapsed_ms": 513.5,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "wrong_password": {
+        "status": 400,
+        "elapsed_ms": 542.32,
+        "error": "HTTPError 400",
+        "envelope_keys": [
+          "code",
+          "error",
+          "errors"
+        ],
+        "code": 404,
+        "message": null,
+        "body_sanitized": {
+          "code": 404,
+          "error": "user not found",
+          "errors": null
+        }
+      },
+      "jwt_decoded": {
+        "valid_format": true,
+        "token_preview": "eyJhbGciOi...[JWT_REDACTED len=585]",
+        "header": {
+          "alg": "HS256",
+          "typ": "JWT"
+        },
+        "claims": {
+          "UserId": "310ce162-27b8-4441-8720-900db654a7be",
+          "NameAr": "صيدلي تجريبي 1795689928",
+          "NameEn": "Audit Pharmacist 1795689928",
+          "BirthDate": "01/15/1990 00:00:00",
+          "GenderTypeId": "",
+          "TypeId": "3",
+          "Email": "audit_phm_1795689928@example.com",
+          "NationalId": "28895689928333",
+          "Address": "Cairo Audit Street, Egypt",
+          "BloodTypeId": "",
+          "UserName": "audit_phm_1795689928",
+          "exp": 1903689950
+        }
+      },
+      "resolved_account_ids": {
+        "from_registration": "310ce162-27b8-4441-8720-900db654a7be",
+        "from_login_data": "310ce162-27b8-4441-8720-900db654a7be",
+        "jwt_claim_keys": [
+          "UserId",
+          "NameAr",
+          "NameEn",
+          "BirthDate",
+          "GenderTypeId",
+          "TypeId",
+          "Email",
+          "NationalId",
+          "Address",
+          "BloodTypeId",
+          "UserName",
+          "exp"
+        ],
+        "jwt_sub_or_uid": null
+      }
+    },
+    "Legacy_Duplicate_Auth_Endpoints": {
+      "POST_/api/v1/Patient/Login": {
+        "status": 200,
+        "elapsed_ms": 350.33,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "userId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "nameAr": "مريض تجريبي 1795689928",
+          "nameEn": "Audit Patient 1795689928",
+          "birthDate": "1990-01-15T00:00:00",
+          "genderTypeId": null,
+          "typeId": 1,
+          "email": null,
+          "nationalId": "29595689928111",
+          "address": "Cairo Audit Street, Egypt",
+          "bloodTypeId": null,
+          "userName": null,
+          "password": null,
+          "genderType": null,
+          "userType": null,
+          "bloodType": null,
+          "token": "[REDACTED]"
+        }
+      },
+      "POST_/api/Patient": {
+        "status": 200,
+        "elapsed_ms": 284.36,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "userId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "nameAr": "مريض تجريبي 1795689928",
+          "nameEn": "Audit Patient 1795689928",
+          "birthDate": "1990-01-15T00:00:00",
+          "genderTypeId": null,
+          "typeId": 1,
+          "email": null,
+          "nationalId": "29595689928111",
+          "address": "Cairo Audit Street, Egypt",
+          "bloodTypeId": null,
+          "userName": null,
+          "password": null,
+          "genderType": null,
+          "userType": null,
+          "bloodType": null,
+          "token": "[REDACTED]"
+        }
+      },
+      "POST_/api/Users": {
+        "status": 200,
+        "elapsed_ms": 303.02,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "userId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "nameAr": "مريض تجريبي 1795689928",
+          "nameEn": "Audit Patient 1795689928",
+          "birthDate": "1990-01-15T00:00:00",
+          "genderTypeId": null,
+          "typeId": 1,
+          "email": null,
+          "nationalId": "29595689928111",
+          "address": "Cairo Audit Street, Egypt",
+          "bloodTypeId": null,
+          "userName": null,
+          "password": null,
+          "genderType": null,
+          "userType": null,
+          "bloodType": null,
+          "token": "[REDACTED]"
+        }
+      },
+      "POST_/api/Patient/AuthenticatUser_InvalidCreds": {
+        "status": 200,
+        "elapsed_ms": 368.81,
+        "error": null,
+        "jwt_analysis": {
+          "valid_format": true,
+          "token_preview": "eyJhbGciOi...[JWT_REDACTED len=279]",
+          "header": {
+            "alg": "HS256",
+            "typ": "JWT"
+          },
+          "claims": {
+            "nameid": "1",
+            "unique_name": "Admin",
+            "Type": "3",
+            "nbf": 1795689953,
+            "exp": 1795693553,
+            "iat": 1795689953,
+            "iss": "http://www.Dolf.com",
+            "aud": "api://default"
+          }
+        }
+      }
+    },
+    "Patient_getById_own_synthetic": {
+      "status": 200,
+      "elapsed_ms": 333.48,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "data": {
+        "userId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+        "nameAr": "مريض تجريبي 1795689928",
+        "nameEn": "Audit Patient 1795689928",
+        "birthDate": "1990-01-15T00:00:00",
+        "genderTypeId": null,
+        "typeId": 1,
+        "email": "audit_pat_1795689928@example.com",
+        "nationalId": "29595689928111",
+        "address": "Cairo Audit Street, Egypt",
+        "bloodTypeId": null,
+        "userName": "audit_pat_1795689928",
+        "password": "[REDACTED]",
+        "medicalLicenseName": null,
+        "professionalIDName": null,
+        "medicalLicenseNamePath": null,
+        "professionalIDNamePath": null,
+        "genderType": null,
+        "userType": null,
+        "bloodType": null,
+        "allergyMenu": [],
+        "chronicDiseases": [],
+        "currentMedications": null,
+        "pastMedicalHistory": [],
+        "previousSurgicalProcedures": [],
+        "id": "186bf449-5ffe-4072-bb74-e87c8961c6f5"
+      }
+    },
+    "Doctor_getById_own_synthetic": {
+      "status": 200,
+      "elapsed_ms": 679.77,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "data": {
+        "userId": "215bf436-8084-47cb-8efd-d25983179c11",
+        "nameAr": "دكتور تجريبي 1795689928",
+        "nameEn": "Audit Doctor 1795689928",
+        "birthDate": "1990-01-15T00:00:00",
+        "genderTypeId": null,
+        "typeId": 2,
+        "email": "audit_doc_1795689928@example.com",
+        "nationalId": "28595689928222",
+        "address": "Cairo Audit Street, Egypt",
+        "bloodTypeId": null,
+        "userName": "audit_doc_1795689928",
+        "password": "[REDACTED]",
+        "medicalLicenseName": null,
+        "professionalIDName": null,
+        "medicalLicenseNamePath": null,
+        "professionalIDNamePath": null,
+        "genderType": null,
+        "userType": null,
+        "state": null,
+        "city": null,
+        "id": "215bf436-8084-47cb-8efd-d25983179c11"
+      }
+    },
+    "Pharmacist_via_Doctor_getById_own_synthetic": {
+      "status": 200,
+      "elapsed_ms": 536.21,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "data": {
+        "userId": "310ce162-27b8-4441-8720-900db654a7be",
+        "nameAr": "صيدلي تجريبي 1795689928",
+        "nameEn": "Audit Pharmacist 1795689928",
+        "birthDate": "1990-01-15T00:00:00",
+        "genderTypeId": null,
+        "typeId": 3,
+        "email": "audit_phm_1795689928@example.com",
+        "nationalId": "28895689928333",
+        "address": "Cairo Audit Street, Egypt",
+        "bloodTypeId": null,
+        "userName": "audit_phm_1795689928",
+        "password": "[REDACTED]",
+        "medicalLicenseName": null,
+        "professionalIDName": null,
+        "medicalLicenseNamePath": null,
+        "professionalIDNamePath": null,
+        "genderType": null,
+        "userType": null,
+        "state": null,
+        "city": null,
+        "id": "310ce162-27b8-4441-8720-900db654a7be"
+      }
+    }
+  },
+  "unauthenticated_access_tests": {
+    "/api/v1/Patient/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 589.63,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 24
+        },
+        "result_count": 5,
+        "first_item_keys": [
+          "userId",
+          "nameAr",
+          "nameEn",
+          "birthDate",
+          "genderTypeId",
+          "typeId",
+          "email",
+          "nationalId",
+          "address",
+          "bloodTypeId",
+          "userName",
+          "password",
+          "medicalLicenseName",
+          "professionalIDName",
+          "medicalLicenseNamePath",
+          "professionalIDNamePath",
+          "genderType",
+          "userType",
+          "bloodType",
+          "allergyMenu",
+          "chronicDiseases",
+          "currentMedications",
+          "pastMedicalHistory",
+          "previousSurgicalProcedures",
+          "id"
+        ],
+        "has_plaintext_password_key": true,
+        "synthetic_samples": [
+          {
+            "userId": null,
+            "nameAr": "مريض تجريبي 1795689928",
+            "nameEn": "Audit Patient 1795689928",
+            "birthDate": "1990-01-15T00:00:00",
+            "genderTypeId": null,
+            "typeId": 1,
+            "email": "audit_pat_1795689928@example.com",
+            "nationalId": "29595689928111",
+            "address": "Cairo Audit Street, Egypt",
+            "bloodTypeId": null,
+            "userName": "audit_pat_1795689928",
+            "password": "[REDACTED]",
+            "medicalLicenseName": null,
+            "professionalIDName": null,
+            "medicalLicenseNamePath": null,
+            "professionalIDNamePath": null,
+            "genderType": null,
+            "userType": null,
+            "bloodType": null,
+            "allergyMenu": [],
+            "chronicDiseases": [],
+            "currentMedications": null,
+            "pastMedicalHistory": [],
+            "previousSurgicalProcedures": [],
+            "id": "186bf449-5ffe-4072-bb74-e87c8961c6f5"
+          },
+          {
+            "userId": null,
+            "nameAr": "دكتور تجريبي 1795689928",
+            "nameEn": "Audit Doctor 1795689928",
+            "birthDate": "1990-01-15T00:00:00",
+            "genderTypeId": null,
+            "typeId": 2,
+            "email": "audit_doc_1795689928@example.com",
+            "nationalId": "28595689928222",
+            "address": "Cairo Audit Street, Egypt",
+            "bloodTypeId": null,
+            "userName": "audit_doc_1795689928",
+            "password": "[REDACTED]",
+            "medicalLicenseName": null,
+            "professionalIDName": null,
+            "medicalLicenseNamePath": null,
+            "professionalIDNamePath": null,
+            "genderType": null,
+            "userType": null,
+            "bloodType": null,
+            "allergyMenu": [],
+            "chronicDiseases": [],
+            "currentMedications": null,
+            "pastMedicalHistory": [],
+            "previousSurgicalProcedures": [],
+            "id": "215bf436-8084-47cb-8efd-d25983179c11"
+          }
+        ]
+      }
+    },
+    "/api/v1/Doctor/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 349.16,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 24
+        },
+        "result_count": 5,
+        "first_item_keys": [
+          "userId",
+          "nameAr",
+          "nameEn",
+          "birthDate",
+          "genderTypeId",
+          "typeId",
+          "email",
+          "nationalId",
+          "address",
+          "bloodTypeId",
+          "userName",
+          "password",
+          "medicalLicenseName",
+          "professionalIDName",
+          "medicalLicenseNamePath",
+          "professionalIDNamePath",
+          "genderType",
+          "userType",
+          "state",
+          "city",
+          "id"
+        ],
+        "has_plaintext_password_key": true,
+        "synthetic_samples": [
+          {
+            "userId": null,
+            "nameAr": "مريض تجريبي 1795689928",
+            "nameEn": "Audit Patient 1795689928",
+            "birthDate": "1990-01-15T00:00:00",
+            "genderTypeId": null,
+            "typeId": 1,
+            "email": "audit_pat_1795689928@example.com",
+            "nationalId": "29595689928111",
+            "address": "Cairo Audit Street, Egypt",
+            "bloodTypeId": null,
+            "userName": "audit_pat_1795689928",
+            "password": "[REDACTED]",
+            "medicalLicenseName": null,
+            "professionalIDName": null,
+            "medicalLicenseNamePath": null,
+            "professionalIDNamePath": null,
+            "genderType": null,
+            "userType": null,
+            "state": null,
+            "city": null,
+            "id": "186bf449-5ffe-4072-bb74-e87c8961c6f5"
+          },
+          {
+            "userId": null,
+            "nameAr": "دكتور تجريبي 1795689928",
+            "nameEn": "Audit Doctor 1795689928",
+            "birthDate": "1990-01-15T00:00:00",
+            "genderTypeId": null,
+            "typeId": 2,
+            "email": "audit_doc_1795689928@example.com",
+            "nationalId": "28595689928222",
+            "address": "Cairo Audit Street, Egypt",
+            "bloodTypeId": null,
+            "userName": "audit_doc_1795689928",
+            "password": "[REDACTED]",
+            "medicalLicenseName": null,
+            "professionalIDName": null,
+            "medicalLicenseNamePath": null,
+            "professionalIDNamePath": null,
+            "genderType": null,
+            "userType": null,
+            "state": null,
+            "city": null,
+            "id": "215bf436-8084-47cb-8efd-d25983179c11"
+          }
+        ]
+      }
+    },
+    "/api/v1/AllergyMenu/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 386.37,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 1
+        },
+        "result_count": 1,
+        "first_item_keys": [
+          "name",
+          "patientId",
+          "date",
+          "id"
+        ],
+        "has_plaintext_password_key": false,
+        "first_item_key_types": {
+          "name": "str",
+          "patientId": "str",
+          "date": "str",
+          "id": "int"
+        }
+      }
+    },
+    "/api/v1/ChronicDiseases/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 264.58,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 1
+        },
+        "result_count": 1,
+        "first_item_keys": [
+          "name",
+          "patientId",
+          "date",
+          "id"
+        ],
+        "has_plaintext_password_key": false,
+        "synthetic_samples": [
+          {
+            "name": "Hypertension Audit_1795689734",
+            "patientId": "0b52c224-3ef8-4586-97c5-193c76c5525c",
+            "date": "2026-11-26T10:42:55",
+            "id": 12
+          }
+        ]
+      }
+    },
+    "/api/v1/CurrentMedications/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 403.42,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 1
+        },
+        "result_count": 1,
+        "first_item_keys": [
+          "patientId",
+          "name",
+          "date",
+          "id"
+        ],
+        "has_plaintext_password_key": false,
+        "synthetic_samples": [
+          {
+            "patientId": "0b52c224-3ef8-4586-97c5-193c76c5525c",
+            "name": "Lisinopril 10mg Audit_1795689734",
+            "date": "2026-11-26T10:42:55",
+            "id": 1
+          }
+        ]
+      }
+    },
+    "/api/v1/MedicalHistory/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 434.94,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 0
+        },
+        "result_count": 0
+      }
+    },
+    "/api/v1/PastMedicalHistory/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 457.65,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 0
+        },
+        "result_count": 0
+      }
+    },
+    "/api/v1/PreviousSurgicalProcedures/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 605.15,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 1
+        },
+        "result_count": 1,
+        "first_item_keys": [
+          "name",
+          "patientId",
+          "date",
+          "id"
+        ],
+        "has_plaintext_password_key": false,
+        "synthetic_samples": [
+          {
+            "name": "Appendectomy Audit_1795689734",
+            "patientId": "0b52c224-3ef8-4586-97c5-193c76c5525c",
+            "date": "2026-11-26T10:42:55",
+            "id": 12
+          }
+        ]
+      }
+    },
+    "/api/v1/EmergencyContact/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 406.59,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 0
+        },
+        "result_count": 0
+      }
+    },
+    "/api/v1/LabTests/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 1390.4,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 0
+        },
+        "result_count": 0
+      }
+    },
+    "/api/v1/RadiologyTests/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 339.97,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 0
+        },
+        "result_count": 0
+      }
+    },
+    "/api/v1/MedicalDiagnoses/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 257.84,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 0
+        },
+        "result_count": 0
+      }
+    },
+    "/api/v1/OTC/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 249.04,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 0
+        },
+        "result_count": 0
+      }
+    },
+    "/api/v1/Prescription/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 265.51,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 0
+        },
+        "result_count": 0
+      }
+    },
+    "/api/v1/Requests/GetAll?PageNumber=1&PageSize=5": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 239.92,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 1,
+          "pageSize": 5,
+          "totalCount": 0
+        },
+        "result_count": 0
+      }
+    },
+    "/api/v1/DashBoard/GetPatients?SearchWord=Audit": {
+      "no_auth_status": 200,
+      "invalid_token_status": 200,
+      "no_auth_summary": {
+        "status": 200,
+        "elapsed_ms": 458.66,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": null
+        }
+      }
+    }
+  },
+  "entity_crud_and_filtering_tests": {
+    "AllergyMenu": {
+      "unauth_create_status": 200,
+      "create": {
+        "status": 200,
+        "elapsed_ms": 290.38,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Penicillin Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11Z",
+          "id": 18
+        }
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 305.87,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 2
+        },
+        "result_count": 2,
+        "first_item_keys": [
+          "name",
+          "patientId",
+          "date",
+          "id"
+        ],
+        "has_plaintext_password_key": false,
+        "synthetic_samples": [
+          {
+            "name": "Penicillin Audit_1795689928",
+            "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+            "date": "2026-11-26T10:46:11",
+            "id": 18
+          }
+        ]
+      },
+      "resolved_created_id": 18,
+      "get_by_id": {
+        "status": 200,
+        "elapsed_ms": 280.89,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Penicillin Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11",
+          "id": 18
+        }
+      },
+      "update": {
+        "status": 200,
+        "elapsed_ms": 295.02,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Penicillin Updated Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11Z",
+          "id": 18
+        }
+      },
+      "get_by_id_after_update": {
+        "status": 200,
+        "elapsed_ms": 390.06,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Penicillin Updated Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11",
+          "id": 18
+        }
+      },
+      "delete": {
+        "status": 200,
+        "elapsed_ms": 309.58,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": "Sucsess"
+        }
+      },
+      "get_by_id_after_delete": {
+        "status": 200,
+        "elapsed_ms": 575.34,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": null
+        }
+      },
+      "delete_list_int_array": {
+        "status": 200,
+        "elapsed_ms": 1214.57,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": "Sucsess"
+        }
+      }
+    },
+    "ChronicDiseases": {
+      "unauth_create_status": 200,
+      "create": {
+        "status": 200,
+        "elapsed_ms": 1095.39,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Hypertension Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11Z",
+          "id": 15
+        }
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 912.25,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 2
+        },
+        "result_count": 2,
+        "first_item_keys": [
+          "name",
+          "patientId",
+          "date",
+          "id"
+        ],
+        "has_plaintext_password_key": false,
+        "synthetic_samples": [
+          {
+            "name": "Hypertension Audit_1795689734",
+            "patientId": "0b52c224-3ef8-4586-97c5-193c76c5525c",
+            "date": "2026-11-26T10:42:55",
+            "id": 12
+          },
+          {
+            "name": "Hypertension Audit_1795689928",
+            "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+            "date": "2026-11-26T10:46:11",
+            "id": 15
+          }
+        ]
+      },
+      "resolved_created_id": 15,
+      "get_by_id": {
+        "status": 200,
+        "elapsed_ms": 590.56,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Hypertension Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11",
+          "id": 15
+        }
+      },
+      "update": {
+        "status": 200,
+        "elapsed_ms": 337.07,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Hypertension Updated Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11Z",
+          "id": 15
+        }
+      },
+      "get_by_id_after_update": {
+        "status": 200,
+        "elapsed_ms": 502.89,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Hypertension Updated Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11",
+          "id": 15
+        }
+      },
+      "delete": {
+        "status": 200,
+        "elapsed_ms": 512.13,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": "Sucsess"
+        }
+      },
+      "get_by_id_after_delete": {
+        "status": 200,
+        "elapsed_ms": 616.46,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": null
+        }
+      }
+    },
+    "CurrentMedications": {
+      "unauth_create_status": 200,
+      "create": {
+        "status": 200,
+        "elapsed_ms": 259.0,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "name": "Lisinopril 10mg Audit_1795689928",
+          "date": "2026-11-26T10:46:11Z",
+          "id": 4
+        }
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 337.27,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 2
+        },
+        "result_count": 2,
+        "first_item_keys": [
+          "patientId",
+          "name",
+          "date",
+          "id"
+        ],
+        "has_plaintext_password_key": false,
+        "synthetic_samples": [
+          {
+            "patientId": "0b52c224-3ef8-4586-97c5-193c76c5525c",
+            "name": "Lisinopril 10mg Audit_1795689734",
+            "date": "2026-11-26T10:42:55",
+            "id": 1
+          },
+          {
+            "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+            "name": "Lisinopril 10mg Audit_1795689928",
+            "date": "2026-11-26T10:46:11",
+            "id": 4
+          }
+        ]
+      },
+      "resolved_created_id": 4,
+      "get_by_id": {
+        "status": 200,
+        "elapsed_ms": 311.14,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "name": "Lisinopril 10mg Audit_1795689928",
+          "date": "2026-11-26T10:46:11",
+          "id": 4
+        }
+      },
+      "update": {
+        "status": 200,
+        "elapsed_ms": 239.0,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "name": "Lisinopril 20mg Audit_1795689928",
+          "date": "2026-11-26T10:46:11Z",
+          "id": 4
+        }
+      },
+      "get_by_id_after_update": {
+        "status": 200,
+        "elapsed_ms": 292.93,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "name": "Lisinopril 20mg Audit_1795689928",
+          "date": "2026-11-26T10:46:11",
+          "id": 4
+        }
+      },
+      "delete": {
+        "status": 200,
+        "elapsed_ms": 225.81,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": "Sucsess"
+        }
+      },
+      "get_by_id_after_delete": {
+        "status": 200,
+        "elapsed_ms": 282.52,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": null
+        }
+      }
+    },
+    "PastMedicalHistory_uses_userId": {
+      "unauth_create_status": 500,
+      "create": {
+        "status": 500,
+        "elapsed_ms": 924.6,
+        "error": "HTTPError 500",
+        "body_preview": ""
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 313.04,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 0
+        },
+        "result_count": 0
+      },
+      "resolved_created_id": null
+    },
+    "MedicalHistory_uses_patientId_doctorId_pharmacyCols": {
+      "unauth_create_status": 403,
+      "create": {
+        "status": 403,
+        "elapsed_ms": 215.39,
+        "error": "HTTPError 403",
+        "body_preview": ""
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 255.17,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 0
+        },
+        "result_count": 0
+      },
+      "resolved_created_id": null
+    },
+    "PreviousSurgicalProcedures": {
+      "unauth_create_status": 200,
+      "create": {
+        "status": 200,
+        "elapsed_ms": 303.15,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Appendectomy Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11Z",
+          "id": 15
+        }
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 337.11,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 2
+        },
+        "result_count": 2,
+        "first_item_keys": [
+          "name",
+          "patientId",
+          "date",
+          "id"
+        ],
+        "has_plaintext_password_key": false,
+        "synthetic_samples": [
+          {
+            "name": "Appendectomy Audit_1795689734",
+            "patientId": "0b52c224-3ef8-4586-97c5-193c76c5525c",
+            "date": "2026-11-26T10:42:55",
+            "id": 12
+          },
+          {
+            "name": "Appendectomy Audit_1795689928",
+            "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+            "date": "2026-11-26T10:46:11",
+            "id": 15
+          }
+        ]
+      },
+      "resolved_created_id": 15,
+      "get_by_id": {
+        "status": 200,
+        "elapsed_ms": 214.99,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Appendectomy Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11",
+          "id": 15
+        }
+      },
+      "update": {
+        "status": 200,
+        "elapsed_ms": 287.58,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Appendectomy Updated Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11Z",
+          "id": 15
+        }
+      },
+      "get_by_id_after_update": {
+        "status": 200,
+        "elapsed_ms": 235.02,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "data": {
+          "name": "Appendectomy Updated Audit_1795689928",
+          "patientId": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+          "date": "2026-11-26T10:46:11",
+          "id": 15
+        }
+      },
+      "delete": {
+        "status": 200,
+        "elapsed_ms": 393.74,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": "Sucsess"
+        }
+      },
+      "get_by_id_after_delete": {
+        "status": 200,
+        "elapsed_ms": 271.9,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": null
+        }
+      }
+    },
+    "EmergencyContact": {
+      "unauth_create_status": 500,
+      "create": {
+        "status": 500,
+        "elapsed_ms": 325.41,
+        "error": "HTTPError 500",
+        "body_preview": ""
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 764.94,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 0
+        },
+        "result_count": 0
+      },
+      "resolved_created_id": null
+    },
+    "LabTests": {
+      "unauth_create_status": 403,
+      "create": {
+        "status": 403,
+        "elapsed_ms": 386.62,
+        "error": "HTTPError 403",
+        "body_preview": ""
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 394.19,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 0
+        },
+        "result_count": 0
+      },
+      "resolved_created_id": null
+    },
+    "RadiologyTests": {
+      "unauth_create_status": 403,
+      "create": {
+        "status": 403,
+        "elapsed_ms": 445.24,
+        "error": "HTTPError 403",
+        "body_preview": ""
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 410.98,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 0
+        },
+        "result_count": 0
+      },
+      "resolved_created_id": null
+    },
+    "MedicalDiagnoses": {
+      "unauth_create_status": 403,
+      "create": {
+        "status": 403,
+        "elapsed_ms": 287.91,
+        "error": "HTTPError 403",
+        "body_preview": ""
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 919.05,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 0
+        },
+        "result_count": 0
+      },
+      "resolved_created_id": null
+    },
+    "OTC": {
+      "unauth_create_status": 403,
+      "create": {
+        "status": 403,
+        "elapsed_ms": 686.78,
+        "error": "HTTPError 403",
+        "body_preview": ""
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 401.96,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 0
+        },
+        "result_count": 0
+      },
+      "resolved_created_id": null
+    },
+    "Prescription": {
+      "unauth_create_status": 403,
+      "create": {
+        "status": 403,
+        "elapsed_ms": 313.96,
+        "error": "HTTPError 403",
+        "body_preview": ""
+      },
+      "get_all_filtered": {
+        "status": 200,
+        "elapsed_ms": 278.15,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "page_info": {
+          "pageNumber": 0,
+          "pageSize": 0,
+          "totalCount": 0
+        },
+        "result_count": 0
+      },
+      "resolved_created_id": null
+    },
+    "OTC_Create_Frontend_NonUUID_Strings": {
+      "status": 403,
+      "elapsed_ms": 271.13,
+      "error": "HTTPError 403",
+      "body_preview": ""
+    },
+    "Patient_Update_OwnSynthetic": {
+      "status": 200,
+      "elapsed_ms": 259.14,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "data": {
+        "userId": null,
+        "nameAr": "مريض تجريبي 1795689928",
+        "nameEn": "Audit Patient 1795689928 Upd",
+        "birthDate": "1990-01-15T00:00:00Z",
+        "genderTypeId": null,
+        "typeId": 1,
+        "email": "audit_pat_1795689928@example.com",
+        "nationalId": "29595689928111",
+        "address": "Updated Audit Address",
+        "bloodTypeId": null,
+        "userName": "audit_pat_1795689928",
+        "password": null,
+        "medicalLicenseName": null,
+        "professionalIDName": null,
+        "medicalLicenseNamePath": null,
+        "professionalIDNamePath": null,
+        "genderType": null,
+        "userType": null,
+        "bloodType": null,
+        "allergyMenu": [],
+        "chronicDiseases": [],
+        "currentMedications": null,
+        "pastMedicalHistory": [],
+        "previousSurgicalProcedures": [],
+        "id": "186bf449-5ffe-4072-bb74-e87c8961c6f5"
+      }
+    },
+    "Doctor_Update_OwnSynthetic_JSON": {
+      "status": 200,
+      "elapsed_ms": 408.82,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "data": {
+        "userId": null,
+        "nameAr": "دكتور تجريبي 1795689928",
+        "nameEn": "Audit Doctor 1795689928 Upd",
+        "birthDate": "1990-01-15T00:00:00Z",
+        "genderTypeId": null,
+        "typeId": 2,
+        "email": "audit_doc_1795689928@example.com",
+        "nationalId": "28595689928222",
+        "address": "Updated Clinic Address",
+        "bloodTypeId": null,
+        "userName": "audit_doc_1795689928",
+        "password": null,
+        "medicalLicenseName": null,
+        "professionalIDName": null,
+        "medicalLicenseNamePath": null,
+        "professionalIDNamePath": null,
+        "genderType": null,
+        "userType": null,
+        "state": null,
+        "city": null,
+        "id": "215bf436-8084-47cb-8efd-d25983179c11"
+      }
+    }
+  },
+  "dashboard_and_overlap_tests": {
+    "DashBoard_GetPatients_synthetic_search": {
+      "status": 200,
+      "elapsed_ms": 444.3,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "body_sanitized": {
+        "code": 200,
+        "data": null
+      }
+    },
+    "Requests_Create": {
+      "status": 403,
+      "elapsed_ms": 240.39,
+      "error": "HTTPError 403",
+      "body_preview": ""
+    },
+    "Requests_GetAll_FilterPatientId": {
+      "status": 200,
+      "elapsed_ms": 269.19,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "page_info": {
+        "pageNumber": 0,
+        "pageSize": 0,
+        "totalCount": 0
+      },
+      "result_count": 0
+    },
+    "DashBoard_GetDoctorsDashBoard": {
+      "status": 500,
+      "elapsed_ms": 383.82,
+      "error": "HTTPError 500",
+      "body_preview": ""
+    },
+    "DashBoard_DoctorsRequestsStatusTypeCount": {
+      "status": 200,
+      "elapsed_ms": 482.27,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "body_sanitized": {
+        "code": 200,
+        "data": null
+      }
+    },
+    "DashBoard_GetDoctorsPatientsRequets_Status1": {
+      "status": 200,
+      "elapsed_ms": 656.59,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "body_sanitized": {
+        "code": 200,
+        "data": null
+      }
+    },
+    "DashBoard_GetPatientDetailsById_populated_probe": {
+      "status": 200,
+      "elapsed_ms": 829.6,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "body_sanitized": {
+        "code": 200,
+        "data": null
+      }
+    },
+    "DashBoard_GetPatientDetailsById_before_cleanup": {
+      "status": 200,
+      "elapsed_ms": 450.18,
+      "error": null,
+      "envelope_keys": [
+        "code",
+        "data"
+      ],
+      "code": 200,
+      "message": null,
+      "body_sanitized": {
+        "code": 200,
+        "data": null
+      }
+    }
+  },
+  "rbac_cross_role_tests": {
+    "Patient_Calling_Prescription_Create": {
+      "status": 403,
+      "elapsed_ms": 261.25,
+      "error": "HTTPError 403",
+      "body_preview": ""
+    }
+  },
+  "cleanup": [
+    {
+      "entity": "Patient",
+      "id": "186bf449-5ffe-4072-bb74-e87c8961c6f5",
+      "status": 200,
+      "body": {
+        "status": 200,
+        "elapsed_ms": 333.68,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": "Sucsess"
+        }
+      }
+    },
+    {
+      "entity": "Doctor",
+      "id": "215bf436-8084-47cb-8efd-d25983179c11",
+      "status": 200,
+      "body": {
+        "status": 200,
+        "elapsed_ms": 306.45,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": "Sucsess"
+        }
+      }
+    },
+    {
+      "entity": "Pharmacist",
+      "id": "310ce162-27b8-4441-8720-900db654a7be",
+      "status": 200,
+      "body": {
+        "status": 200,
+        "elapsed_ms": 203.33,
+        "error": null,
+        "envelope_keys": [
+          "code",
+          "data"
+        ],
+        "code": 200,
+        "message": null,
+        "body_sanitized": {
+          "code": 200,
+          "data": "Sucsess"
+        }
+      }
+    }
+  ]
+}
