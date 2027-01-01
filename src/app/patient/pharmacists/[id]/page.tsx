@@ -15,6 +15,8 @@ import {
   OTCService,
   PharmacistService,
   PrescriptionService,
+  formatClinicianDisplayName,
+  resolveClinicianMap,
 } from "@/lib/api";
 import { MedicalRecordItem } from "@/lib/api/patient-types";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -114,8 +116,8 @@ export default function PatientPharmacistHistoryPage() {
             id: pharmacistId,
             name:
               language === "ar"
-                ? `الصيدلي #${pharmacistId.slice(0, 8)}`
-                : `Pharmacist #${pharmacistId.slice(0, 8)}`,
+                ? "صيدلي صرف أدوية"
+                : "Dispensing Pharmacist",
             roleTitle:
               language === "ar" ? "صيدلي صرف أدوية" : "Dispensing pharmacist",
             pharmacyName:
@@ -139,29 +141,45 @@ export default function PatientPharmacistHistoryPage() {
         const idLower = pharmacistId.toLowerCase();
 
         if (rxRes.status === "fulfilled") {
-          const matchedRx: MedicalRecordItem[] = (rxRes.value.result || [])
-            .filter(
-              (rx) =>
-                rx.results?.toLowerCase().includes(idLower) ||
-                rx.results?.toLowerCase().includes(pharmNameLower) ||
-                rx.note?.toLowerCase().includes(pharmNameLower) ||
-                rx.note?.toLowerCase().includes(idLower)
-            )
-            .map((rx, idx) => ({
+          const filteredRxs = (rxRes.value.result || []).filter(
+            (rx) =>
+              rx.pharmacistId?.toLowerCase() === idLower ||
+              rx.results?.toLowerCase().includes(idLower) ||
+              rx.results?.toLowerCase().includes(pharmNameLower) ||
+              rx.note?.toLowerCase().includes(pharmNameLower) ||
+              rx.note?.toLowerCase().includes(idLower)
+          );
+          const docMap = await resolveClinicianMap(
+            filteredRxs.map((rx) => rx.doctorId)
+          );
+          if (!active) return;
+          const matchedRx: MedicalRecordItem[] = filteredRxs.map((rx, idx) => {
+            const docInfo = rx.doctorId?.trim()
+              ? docMap[rx.doctorId.trim().toLowerCase()]
+              : undefined;
+            return {
               id: `rx-${rx.id ?? idx}`,
               category: "prescriptions",
               title: rx.name || messages.Prescription,
               subtitle: rx.description || messages["Active prescription"],
               date: rx.date ? formatDate(rx.date, language) : messages.Recent,
-              facility: `${resolvedName} · ${language === "ar" ? "صيدلية شريكة لـ PulseID" : "PulseID Partner Pharmacy"}`,
+              facility: `${resolvedName} · ${rx.pharmacyName || (language === "ar" ? "صيدلية شريكة لـ PulseID" : "PulseID Partner Pharmacy")}`,
               doctor: rx.doctorId
-                ? `${language === "ar" ? "د." : "Doctor"} #${rx.doctorId.slice(0, 8)}`
+                ? formatClinicianDisplayName(docInfo, language, {
+                    roleHint: "doctor",
+                    includeSpecialty: true,
+                    fallbackLabel: messages["Attending Doctor"],
+                  })
                 : undefined,
               doctorId: rx.doctorId || undefined,
+              pharmacistId: rx.pharmacistId || pharmacistId,
+              pharmacistName: resolvedName,
+              pharmacyName: rx.pharmacyName || undefined,
               statusBadge: { label: messages.DISPENSED, variant: "active" },
               description: rx.description || undefined,
               findings: rx.note || rx.results || undefined,
-            }));
+            };
+          });
           setLivePrescriptions(matchedRx);
         }
 

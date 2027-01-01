@@ -8,6 +8,9 @@ import { DemoService } from "@/lib/demo/demo-service";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate } from "@/lib/i18n/formatters";
 import { useLockBodyScroll } from "@/components/ui/modal-shell";
+import { DatePicker } from "@/components/ui/date-picker";
+import { formatAclError } from "@/lib/api/format-acl-error";
+import { showAppToast } from "@/components/ui/app-toast";
 
 export interface CreatePrescriptionModalProps {
   readonly isOpen: boolean;
@@ -226,6 +229,7 @@ export function CreatePrescriptionModal({
         });
 
         resetForm();
+        showAppToast(language === "ar" ? "تمت إضافة الوصفة الطبية بنجاح." : "Prescription added successfully.");
         onCreated?.();
         onClose();
         return;
@@ -244,31 +248,38 @@ export function CreatePrescriptionModal({
         patientId: patientId.trim(),
         name: joinedNames,
         description: formattedRegimenLines,
+        results: formattedRegimenLines,
         note: combinedInstructions,
         date: isoDate,
       });
 
       if (!response.success) {
         setErrorMessage(
-          response.error ||
-            (language === "ar"
+          formatAclError(
+            response.error,
+            language,
+            language === "ar"
               ? "تعذّر حفظ الوصفة الطبية في الخادم."
-              : "Failed to create prescription on backend.")
+              : "Failed to create prescription on backend."
+          )
         );
         setIsSubmitting(false);
         return;
       }
 
       resetForm();
+      showAppToast(language === "ar" ? "تمت إضافة الوصفة الطبية بنجاح." : "Prescription added successfully.");
       onCreated?.();
       onClose();
     } catch (err: unknown) {
       setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : language === "ar"
+        formatAclError(
+          err,
+          language,
+          language === "ar"
             ? "حدث خطأ غير متوقع أثناء حفظ الوصفة."
             : "An unexpected error occurred while saving the prescription."
+        )
       );
     } finally {
       setIsSubmitting(false);
@@ -328,13 +339,11 @@ export function CreatePrescriptionModal({
             >
               {messages["Prescription date"]} *
             </label>
-            <input
+            <DatePicker
               id="rx-prescription-date"
-              type="date"
               required
               value={prescriptionDate}
-              onChange={(e) => setPrescriptionDate(e.target.value)}
-              className="bg-white dark:bg-[#2b2b2b] border border-[#cbd5e1] dark:border-[#4b5563] rounded-[8px] px-[13px] py-[9px] text-[14px] text-[#1e293b] dark:text-[#fbfeff] focus:outline-none focus:border-[#078bde] w-full"
+              onChange={(val) => setPrescriptionDate(val)}
             />
           </div>
 
@@ -552,7 +561,7 @@ export function CreatePrescriptionModal({
           {errorMessage && (
             <div
               role="alert"
-              className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 rounded-[8px] px-4 py-3 text-[12px] font-medium text-rose-700 dark:text-rose-300"
+              className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 rounded-[8px] px-4 py-3 text-[12px] font-medium text-rose-700 dark:text-rose-300 break-words [overflow-wrap:anywhere] whitespace-normal max-w-full"
             >
               {errorMessage}
             </div>

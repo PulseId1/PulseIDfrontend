@@ -19,12 +19,21 @@ import { AddLabTestModal } from "@/features/patient/components/records/add-lab-t
 import { AddRadiologyModal } from "@/features/patient/components/records/add-radiology-modal";
 import { AddDiagnosisModal } from "@/features/patient/components/records/add-diagnosis-modal";
 import { CreatePrescriptionModal } from "@/features/patient/components/records/create-prescription-modal";
+import { AddPastHistoryModal } from "@/features/patient/components/records/add-past-history-modal";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { deleteMedicalRecordByType } from "@/lib/api/delete-medical-record";
+import { DemoService } from "@/lib/demo/demo-service";
+import { formatAclError } from "@/lib/api/format-acl-error";
 import { MedicalRecordItem } from "@/lib/api/patient-types";
 import { useLanguage } from "@/lib/i18n/language-context";
 
-export default function MedicalRecordsPage() {
+function MedicalRecordsContent() {
   const { dict, language } = useLanguage();
   const messages = dict.patient.messages;
+  const [addHistoryModalOpen, setAddHistoryModalOpen] = React.useState(false);
+  const [recordToDelete, setRecordToDelete] = React.useState<MedicalRecordItem | null>(null);
+  const [isDeletingRecord, setIsDeletingRecord] = React.useState(false);
+  const [deleteRecordError, setDeleteRecordError] = React.useState<string | null>(null);
   const {
     isDemo,
     userId,
@@ -52,6 +61,7 @@ export default function MedicalRecordsPage() {
     recordSearch,
     setRecordSearch,
     profile,
+    records,
     displayedRecords,
     categoryCounts,
     isLoading,
@@ -123,6 +133,52 @@ export default function MedicalRecordsPage() {
     refreshRecords();
     if (notice) {
       showNotice(notice);
+    }
+  };
+
+  const handleConfirmDeleteRecord = async () => {
+    if (!recordToDelete) return;
+    setDeleteRecordError(null);
+    setIsDeletingRecord(true);
+    try {
+      if (isDemo) {
+        DemoService.deleteMedicalRecord(recordToDelete.id);
+        setRecordToDelete(null);
+        refreshRecords();
+        showNotice(
+          language === "ar"
+            ? "تم حذف السجل من الوضع التجريبي."
+            : "Record deleted in Demo Mode."
+        );
+        return;
+      }
+
+      const ok = await deleteMedicalRecordByType(recordToDelete);
+      if (!ok) {
+        setDeleteRecordError(
+          language === "ar"
+            ? "تعذّر حذف السجل من الخادم."
+            : "Failed to delete this record on the backend."
+        );
+        return;
+      }
+      setRecordToDelete(null);
+      refreshRecords();
+      showNotice(
+        language === "ar" ? "تم حذف السجل بنجاح." : "Record deleted successfully."
+      );
+    } catch (err) {
+      setDeleteRecordError(
+        formatAclError(
+          err,
+          language,
+          language === "ar"
+            ? "تعذّر حذف السجل."
+            : "Unable to delete this record."
+        )
+      );
+    } finally {
+      setIsDeletingRecord(false);
     }
   };
 
@@ -231,7 +287,13 @@ export default function MedicalRecordsPage() {
             onOpenDicom={(item) => setDicomModalItem(item)}
             onOpenPdf={(item) => setPdfPreviewItem(item)}
             onDownloadStudy={handleDownloadStudy}
+            onDeleteRecord={(item) => {
+              setDeleteRecordError(null);
+              setRecordToDelete(item);
+            }}
             isDemo={isDemo}
+            isPatientLive={!isDemo}
+            onAddPastHistory={() => setAddHistoryModalOpen(true)}
             isLoading={isLoading}
             liveError={liveError}
           />
@@ -404,13 +466,59 @@ export default function MedicalRecordsPage() {
         onCreated={() => handleModalSaved()}
       />
 
-      {/* Fallback Upload Report Modal (History / OTC) */}
+      {/* Add Past Medical History Modal (patient-authorized endpoint) */}
+      <AddPastHistoryModal
+        isOpen={addHistoryModalOpen}
+        targetPatientId={profile?.id || userId}
+        onClose={() => setAddHistoryModalOpen(false)}
+        onSaved={handleModalSaved}
+      />
+
+      {/* Upload Diagnostic Report Modal (links attachment to a real saved record) */}
       <UploadReportModal
         isOpen={uploadModalOpen}
         onClose={() => setUploadModalOpen(false)}
+        activeTab={activeTab}
+        availableRecords={records}
+        onUploaded={handleModalSaved}
+        onCreateRecord={(cat) => {
+          setActiveTab(cat);
+          if (cat === "labs") setAddLabModalOpen(true);
+          else if (cat === "radiology") setAddRadiologyModalOpen(true);
+          else setAddHistoryModalOpen(true);
+        }}
+      />
+
+      <ConfirmDeleteDialog
+        isOpen={Boolean(recordToDelete)}
+        title={language === "ar" ? "حذف السجل الطبي" : "Delete Medical Record"}
+        itemLabel={recordToDelete?.title ?? ""}
+        description={
+          language === "ar"
+            ? `هل أنت متأكد من رغبتك في حذف "${recordToDelete?.title ?? ""}"؟ قد لا يمكن التراجع عن هذا الإجراء.`
+            : `Are you sure you want to delete "${recordToDelete?.title ?? ""}"? This action may be permanent.`
+        }
+        error={deleteRecordError}
+        isDeleting={isDeletingRecord}
+        onCancel={() => {
+          if (isDeletingRecord) return;
+          setDeleteRecordError(null);
+          setRecordToDelete(null);
+        }}
+        onConfirm={() => void handleConfirmDeleteRecord()}
       />
 
       <PatientFooter />
     </div>
+  );
+}
+
+export default function MedicalRecordsPage() {
+  return (
+    <React.Suspense
+      fallback={<div className="min-h-screen bg-[#FBFEFF] dark:bg-[#01091e]" />}
+    >
+      <MedicalRecordsContent />
+    </React.Suspense>
   );
 }

@@ -3,10 +3,12 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Trash2 } from "lucide-react";
 import { MedicalRecordItem } from "@/lib/api/patient-types";
 import { RecordCategory } from "../../hooks/use-medical-records";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, interpolate } from "@/lib/i18n/formatters";
+import { DatePicker } from "@/components/ui/date-picker";
 import { LabTestCard } from "./lab-test-card";
 import { RadiologyCard } from "./radiology-card";
 import { DiagnosisCard } from "./diagnosis-card";
@@ -22,8 +24,11 @@ interface RecordsListPanelProps {
   readonly onOpenDicom: (item: MedicalRecordItem) => void;
   readonly onOpenPdf: (item: MedicalRecordItem) => void;
   readonly onDownloadStudy: (item: MedicalRecordItem) => void;
+  readonly onDeleteRecord?: (item: MedicalRecordItem) => void;
   readonly isDemo?: boolean;
   readonly readOnly?: boolean;
+  readonly isPatientLive?: boolean;
+  readonly onAddPastHistory?: () => void;
   readonly isLoading?: boolean;
   readonly liveError?: string | null;
   readonly hideHeaderAndSearch?: boolean;
@@ -53,8 +58,10 @@ export function RecordsListPanel({
   onOpenDicom,
   onOpenPdf,
   onDownloadStudy,
+  onDeleteRecord,
   isDemo = false,
   readOnly = false,
+  onAddPastHistory,
   isLoading = false,
   liveError = null,
   hideHeaderAndSearch = false,
@@ -82,7 +89,6 @@ export function RecordsListPanel({
 
   const [otcFromDate, setOtcFromDate] = React.useState("");
   const [otcToDate, setOtcToDate] = React.useState("");
-  const [editingDatePicker, setEditingDatePicker] = React.useState<"from" | "to" | null>(null);
 
   const visibleRecords = React.useMemo(() => {
     if (activeTab !== "otc" || (!otcFromDate && !otcToDate)) {
@@ -256,31 +262,42 @@ export function RecordsListPanel({
           </div>
 
           {!readOnly && (
-            <button
-              type="button"
-              onClick={handleHeaderAction}
-              className={`${
-                activeTab === "prescriptions"
-                  ? "bg-[#078bde] hover:bg-[#0070c5] px-[16px] py-[7px]"
-                  : "bg-[#00609B] hover:bg-[#004E7E] px-[12px] py-[6px]"
-              } rounded-[4px] text-[12px] sm:text-[13px] font-bold text-white transition-colors flex items-center gap-[6px] self-start sm:self-auto cursor-pointer shadow-xs shrink-0`}
-            >
-              {activeTab === "prescriptions" ? (
-                <span>{header.buttonLabel}</span>
-              ) : (
-                <>
-                  <Image
-                    src="/assets/records/upload-cloud.svg"
-                    alt=""
-                    width={15}
-                    height={11}
-                    unoptimized
-                    className="w-[14.67px] h-[10.67px]"
-                  />
-                  <span>{header.buttonLabel}</span>
-                </>
-              )}
-            </button>
+              <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                {activeTab === "history" && onAddPastHistory && (
+                  <button
+                    type="button"
+                    onClick={onAddPastHistory}
+                    className="bg-[#078bde] hover:bg-[#0070c5] px-[12px] py-[6px] rounded-[4px] text-[12px] sm:text-[13px] font-bold text-white transition-colors flex items-center gap-[6px] cursor-pointer shadow-xs shrink-0"
+                  >
+                    <span>＋ {language === "ar" ? "إضافة تاريخ مرضي" : "Add History"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleHeaderAction}
+                  className={`${
+                    activeTab === "prescriptions"
+                      ? "bg-[#078bde] hover:bg-[#0070c5] px-[16px] py-[7px]"
+                      : "bg-[#00609B] hover:bg-[#004E7E] px-[12px] py-[6px]"
+                  } rounded-[4px] text-[12px] sm:text-[13px] font-bold text-white transition-colors flex items-center gap-[6px] cursor-pointer shadow-xs shrink-0`}
+                >
+                  {activeTab === "prescriptions" ? (
+                    <span>{header.buttonLabel}</span>
+                  ) : (
+                    <>
+                      <Image
+                        src="/assets/records/upload-cloud.svg"
+                        alt=""
+                        width={15}
+                        height={11}
+                        unoptimized
+                        className="w-[14.67px] h-[10.67px]"
+                      />
+                      <span>{header.buttonLabel}</span>
+                    </>
+                  )}
+                </button>
+              </div>
           )}
         </div>
       ))}
@@ -324,85 +341,33 @@ export function RecordsListPanel({
               )}
             </div>
 
-            {editingDatePicker === "from" ? (
-              <div className="bg-white dark:bg-[#3f4042] border border-[#078BDE] rounded-[8px] h-[40px] px-[12px] w-full sm:w-[204px] flex items-center justify-between gap-2 shrink-0">
-                <span className="text-[12px] font-bold text-[#02307D] dark:text-[#7cc1f3]">
-                  {messages["From:"]}
-                </span>
-                <input
-                  type="date"
-                  value={otcFromDate}
-                  onChange={(e) => {
-                    setOtcFromDate(e.target.value);
-                    setEditingDatePicker(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") setEditingDatePicker(null);
-                  }}
-                  autoFocus
-                  className="text-[12px] text-[#01091E] dark:text-[#fbfeff] bg-transparent focus:outline-none min-w-0 flex-1"
-                />
-                <button
-                  type="button"
-                  onClick={() => setEditingDatePicker(null)}
-                  aria-label={dict.common.actions.close}
-                  className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setEditingDatePicker("from")}
-                className="bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[40px] px-[16px] w-full sm:w-[204px] flex items-center justify-center text-[14px] font-semibold text-[#02307D] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors shrink-0 cursor-pointer"
-                data-node-id="526:10335"
-              >
-                {interpolate(messages["From: {date}"], {
-                  date: otcFromDate ? formatDate(otcFromDate, language) : messages["Any date"],
+            <div className="w-full sm:w-[204px] shrink-0" data-node-id="526:10335">
+              <DatePicker
+                id="otc-from-date"
+                value={otcFromDate}
+                max={otcToDate || undefined}
+                onChange={(val) => setOtcFromDate(val)}
+                placeholder={interpolate(messages["From: {date}"], {
+                  date: messages["Any date"],
                 })}
-              </button>
-            )}
+                ariaLabel={messages["From:"]}
+                className="border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[40px]"
+              />
+            </div>
 
-            {editingDatePicker === "to" ? (
-              <div className="bg-white dark:bg-[#3f4042] border border-[#078BDE] rounded-[8px] h-[40px] px-[12px] w-full sm:w-[204px] flex items-center justify-between gap-2 shrink-0">
-                <span className="text-[12px] font-bold text-[#02307D] dark:text-[#7cc1f3]">
-                  {messages["To:"]}
-                </span>
-                <input
-                  type="date"
-                  value={otcToDate}
-                  onChange={(e) => {
-                    setOtcToDate(e.target.value);
-                    setEditingDatePicker(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") setEditingDatePicker(null);
-                  }}
-                  autoFocus
-                  className="text-[12px] text-[#01091E] dark:text-[#fbfeff] bg-transparent focus:outline-none min-w-0 flex-1"
-                />
-                <button
-                  type="button"
-                  onClick={() => setEditingDatePicker(null)}
-                  aria-label={dict.common.actions.close}
-                  className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setEditingDatePicker("to")}
-                className="bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[40px] px-[16px] w-full sm:w-[204px] flex items-center justify-center text-[14px] font-semibold text-[#02307D] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] transition-colors shrink-0 cursor-pointer"
-                data-node-id="526:10336"
-              >
-                {interpolate(messages["To: {date}"], {
-                  date: otcToDate ? formatDate(otcToDate, language) : messages["Any date"],
+            <div className="w-full sm:w-[204px] shrink-0" data-node-id="526:10336">
+              <DatePicker
+                id="otc-to-date"
+                value={otcToDate}
+                min={otcFromDate || undefined}
+                onChange={(val) => setOtcToDate(val)}
+                placeholder={interpolate(messages["To: {date}"], {
+                  date: messages["Any date"],
                 })}
-              </button>
-            )}
+                ariaLabel={messages["To:"]}
+                className="border-[#DDE7FF] dark:border-[#292b2f] rounded-[8px] h-[40px]"
+              />
+            </div>
           </div>
 
           <div
@@ -492,6 +457,7 @@ export function RecordsListPanel({
             records={visibleRecords}
             isDemo={isDemo}
             onOpenCreate={onOpenCreatePrescription}
+            onDeleteRecord={!readOnly ? onDeleteRecord : undefined}
             hideHeader
           />
         ) : (
@@ -503,6 +469,7 @@ export function RecordsListPanel({
                   record={item}
                   onOpenPdf={onOpenPdf}
                   onDownloadStudy={onDownloadStudy}
+                  onDelete={!readOnly ? onDeleteRecord : undefined}
                 />
               );
             }
@@ -515,6 +482,7 @@ export function RecordsListPanel({
                   onOpenDicom={onOpenDicom}
                   onOpenPdf={onOpenPdf}
                   onDownloadStudy={onDownloadStudy}
+                  onDelete={!readOnly ? onDeleteRecord : undefined}
                 />
               );
             }
@@ -526,6 +494,7 @@ export function RecordsListPanel({
                   record={item}
                   onOpenPdf={onOpenPdf}
                   onDownloadStudy={onDownloadStudy}
+                  onDelete={!readOnly ? onDeleteRecord : undefined}
                 />
               );
             }
@@ -684,24 +653,37 @@ export function RecordsListPanel({
                   </div>
                 )}
 
-                {item.pdfAvailable && (
-                  <div className="flex items-center gap-[8px] pt-1" data-node-id="299:3937">
-                    <button
-                      type="button"
-                      onClick={() => onOpenPdf(item)}
-                      className="border border-[rgba(0,96,155,0.3)] dark:border-[#078bde]/40 rounded-[4px] px-[11px] py-[5px] text-[12px] font-medium text-[#02307D] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] flex items-center gap-[4px] cursor-pointer"
-                      data-node-id="299:3938"
-                    >
-                      <Image
-                        src="/assets/records/card-pdf.svg"
-                        alt=""
-                        width={12}
-                        height={12}
-                        unoptimized
-                        className="w-[11.67px] h-[11.67px]"
-                      />
-                      <span>{messages.PDF}</span>
-                    </button>
+                {(item.pdfAvailable || (!readOnly && onDeleteRecord)) && (
+                  <div className="flex flex-wrap items-center gap-[8px] pt-1" data-node-id="299:3937">
+                    {item.pdfAvailable && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPdf(item)}
+                        className="border border-[rgba(0,96,155,0.3)] dark:border-[#078bde]/40 rounded-[4px] px-[11px] py-[5px] text-[12px] font-medium text-[#02307D] dark:text-[#7cc1f3] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] flex items-center gap-[4px] cursor-pointer"
+                        data-node-id="299:3938"
+                      >
+                        <Image
+                          src="/assets/records/card-pdf.svg"
+                          alt=""
+                          width={12}
+                          height={12}
+                          unoptimized
+                          className="w-[11.67px] h-[11.67px]"
+                        />
+                        <span>{messages.PDF}</span>
+                      </button>
+                    )}
+
+                    {!readOnly && onDeleteRecord && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteRecord(item)}
+                        className="border border-rose-200 dark:border-rose-800/60 bg-white dark:bg-[#3f4042] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-700 dark:text-rose-300 rounded-[4px] px-[11px] py-[5px] text-[12px] font-medium flex items-center gap-[4px] cursor-pointer ms-auto"
+                      >
+                        <Trash2 className="size-[12px] shrink-0" />
+                        <span>{dict.common.actions.delete}</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

@@ -8,6 +8,9 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate } from "@/lib/i18n/formatters";
 import { useLockBodyScroll } from "@/components/ui/modal-shell";
+import { DatePicker } from "@/components/ui/date-picker";
+import { formatAclError } from "@/lib/api/format-acl-error";
+import { showAppToast } from "@/components/ui/app-toast";
 
 interface AddLabTestModalProps {
   readonly isOpen: boolean;
@@ -49,6 +52,7 @@ export function AddLabTestModal({
   const messages = dict.patient.messages;
 
   const [testName, setTestName] = useState("");
+  const [results, setResults] = useState("");
   const [requestingDoctor, setRequestingDoctor] = useState("");
   const [performedBy, setPerformedBy] = useState("");
   const [testDate, setTestDate] = useState("");
@@ -59,10 +63,10 @@ export function AddLabTestModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const dateInputRef = useRef<HTMLInputElement | null>(null);
 
   const resetForm = useCallback(() => {
     setTestName("");
+    setResults("");
     setRequestingDoctor("");
     setPerformedBy("");
     setTestDate("");
@@ -100,11 +104,8 @@ export function AddLabTestModal({
     setError(null);
 
     const trimmedName = testName.trim();
-    if (!trimmedName) {
-      setError(dict.common.errors.requiredField);
-      return;
-    }
-    if (!testDate) {
+    const trimmedResults = results.trim();
+    if (!trimmedName || !trimmedResults || !testDate) {
       setError(dict.common.errors.requiredField);
       return;
     }
@@ -129,7 +130,7 @@ export function AddLabTestModal({
           requestedBy: requestingDoctor.trim() || undefined,
           performedBy: labTech || undefined,
           laboratory: labTech || "Diagnostic Laboratory",
-          findings: notes.trim() || undefined,
+          findings: trimmedResults,
           instructions: notes.trim() || undefined,
           fileUrl,
           fileName: selectedFile?.name,
@@ -142,6 +143,7 @@ export function AddLabTestModal({
         });
 
         resetForm();
+        showAppToast(language === "ar" ? "تمت إضافة التحليل المخبري بنجاح." : "Lab test added successfully.");
         onSaved();
         onClose();
         return;
@@ -156,6 +158,7 @@ export function AddLabTestModal({
         patientId: effectivePatientId,
         name: trimmedName,
         description: notes.trim() || trimmedName,
+        results: trimmedResults,
         labDoctorName: requestingDoctor.trim() || undefined,
         labDescription: performedBy.trim() || trimmedName,
         labName: performedBy.trim() || undefined,
@@ -165,7 +168,7 @@ export function AddLabTestModal({
       });
 
       if (!res.success) {
-        setError(res.error || messages["Failed to save medical item to backend."]);
+        setError(formatAclError(res.error, language, messages["Failed to save medical item to backend."]));
         return;
       }
 
@@ -193,13 +196,12 @@ export function AddLabTestModal({
       }
 
       resetForm();
+      showAppToast(language === "ar" ? "تمت إضافة التحليل المخبري بنجاح." : "Lab test added successfully.");
       onSaved(fileNotice);
       onClose();
     } catch (err: unknown) {
       setError(
-        err instanceof Error
-          ? err.message
-          : messages["Failed to save medical item to backend."],
+        formatAclError(err, language, messages["Failed to save medical item to backend."]),
       );
     } finally {
       setIsSubmitting(false);
@@ -258,7 +260,10 @@ export function AddLabTestModal({
         <form onSubmit={handleSubmit}>
           <div className="flex flex-col gap-[12px] px-[24px] pt-[14px] pb-[18px]">
             {error && (
-              <div className="p-3 rounded-[4px] bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium">
+              <div
+                role="alert"
+                className="p-3 rounded-[4px] bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium break-words [overflow-wrap:anywhere] whitespace-normal max-w-full"
+              >
                 {error}
               </div>
             )}
@@ -327,33 +332,36 @@ export function AddLabTestModal({
               >
                 {messages["Test Date"]} <span className="text-rose-600">*</span>
               </label>
-              <div className="relative flex items-center">
-                <input
-                  ref={dateInputRef}
-                  id="lab-test-date"
-                  type="date"
-                  required
-                  value={testDate}
-                  onChange={(e) => setTestDate(e.target.value)}
-                  className="h-[40px] w-full ps-[12px] pe-[36px] rounded-[4px] border border-[#bfc7d3] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff] focus:outline-none focus:border-[#078bde] [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-                />
-                <button
-                  type="button"
-                  onClick={() => dateInputRef.current?.showPicker?.()}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  className="absolute end-[12px] size-[16px] pointer-events-none"
-                >
-                  <Image
-                    src="/assets/figma/updates/calendar-icon.svg"
-                    alt=""
-                    width={16}
-                    height={16}
-                    unoptimized
-                    className="size-[16px] dark:invert"
-                  />
-                </button>
-              </div>
+              <DatePicker
+                id="lab-test-date"
+                required
+                value={testDate}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(val) => setTestDate(val)}
+              />
+            </div>
+
+            {/* Test Results * */}
+            <div className="flex flex-col gap-[6px] w-full">
+              <label
+                htmlFor="lab-test-results"
+                className="font-semibold text-[14px] leading-[18px] text-[#01091e] dark:text-[#fbfeff]"
+              >
+                {language === "ar" ? "نتائج التحليل" : "Test Results"}{" "}
+                <span className="text-rose-600">*</span>
+              </label>
+              <textarea
+                id="lab-test-results"
+                required
+                value={results}
+                onChange={(e) => setResults(e.target.value)}
+                placeholder={
+                  language === "ar"
+                    ? "مثال: السكر الصائم 94 ملغ/ديسيلتر، HbA1c 5.6%"
+                    : "e.g. Fasting Glucose: 94 mg/dL, HbA1c: 5.6%"
+                }
+                className="h-[60px] w-full pt-[8px] px-[12px] rounded-[4px] border border-[#bfc7d3] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff] placeholder:text-[#41474f]/70 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078bde] resize-none"
+              />
             </div>
 
             {/* Additional Notes */}

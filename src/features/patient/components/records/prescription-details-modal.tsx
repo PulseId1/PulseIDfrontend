@@ -67,11 +67,15 @@ export function derivePrescriptionMeta(record: MedicalRecordItem): PrescriptionM
   }
 
   const badgeLower = record.statusBadge?.label?.toLowerCase() || "";
-  const isDispensed = badgeLower.includes("dispensed");
+  const isDispensed =
+    record.statusId === 2 ||
+    Boolean(record.dispensedDate) ||
+    badgeLower.includes("dispensed");
   const isPatientAdded =
     badgeLower.includes("patient added") ||
     badgeLower.includes("added by patient") ||
-    record.facility === "Patient Added";
+    record.facility === "Patient Added" ||
+    (!record.doctorId && !record.doctor && record.category === "prescriptions");
 
   const status: PrescriptionMeta["status"] = isDispensed
     ? "dispensed"
@@ -147,25 +151,25 @@ export function derivePrescriptionMeta(record: MedicalRecordItem): PrescriptionM
     doctorSpecialty = docParts[1];
   }
 
-  let pharmacistName: string | undefined;
-  let pharmacyName: string | undefined;
+  let pharmacistName: string | undefined = record.pharmacistName;
+  let pharmacyName: string | undefined = record.pharmacyName;
   let pharmacyLocation: string | undefined;
   if (!isNeutralFacility && origin !== "patient") {
     if (record.category === "otc") {
-      pharmacistName = doctorName;
+      pharmacistName = pharmacistName || doctorName;
       doctorName = undefined;
       doctorSpecialty = undefined;
       const facParts = record.facility.split("·").map((s) => s.trim());
-      pharmacyName = facParts[0];
+      pharmacyName = pharmacyName || facParts[0];
       pharmacyLocation = facParts[1];
-    } else {
+    } else if (!pharmacistName && !pharmacyName) {
       const facParts = record.facility.split("·").map((s) => s.trim());
       if (facParts.length >= 2) {
         pharmacistName = facParts[0];
         const pharmacyParts = facParts[1].split(",").map((s) => s.trim());
         pharmacyName = pharmacyParts[0];
         pharmacyLocation = pharmacyParts.slice(1).join(", ") || undefined;
-      } else {
+      } else if (isDispensed || Boolean(record.pharmacistId)) {
         pharmacyName = record.facility;
       }
     }
@@ -174,13 +178,13 @@ export function derivePrescriptionMeta(record: MedicalRecordItem): PrescriptionM
   return {
     rxCode,
     addedDate: record.date,
-    dispensedDate: isDispensed ? record.date : undefined,
+    dispensedDate: record.dispensedDate || (isDispensed ? record.date : undefined),
     origin,
     status,
     doctorId: record.doctorId,
     doctorName,
     doctorSpecialty,
-    pharmacistId: slugifyName(pharmacistName),
+    pharmacistId: record.pharmacistId || slugifyName(pharmacistName),
     pharmacistName,
     pharmacyName,
     pharmacyLocation,

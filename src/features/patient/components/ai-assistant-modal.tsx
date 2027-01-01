@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { X, Bot, Send, User } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -24,15 +24,16 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
   const { isDemo, userName, userId } = useAuth();
   const { dict, language } = useLanguage();
   const messagesDictionary = dict.patient.messages;
+  const buildLiveGreeting = () =>
+    language === "ar"
+      ? `مرحبًا ${userName || ""}! يمكنك طرح سؤال حول أدويتك أو تحاليلك أو وصفاتك الطبية وسأرسله إلى خدمة الذكاء الاصطناعي في PulseID. لأداء فحص OCR للروشتات، افتح صفحة الذكاء الاصطناعي الكاملة.`
+      : `Hello ${userName || "there"}! Ask a question about your medications, labs, or prescriptions and I'll query the PulseID AI service. For prescription OCR scanning, open the full AI & OCR workspace.`;
   const initialGreeting = isDemo
     ? interpolate(
         messagesDictionary["Hello {name}! I am your PulseID AI Health Assistant. I have indexed your verified medical records, including your latest Fasting Blood Glucose (94 mg/dL), Lisinopril 10mg prescription, and allergy history (Penicillin). How can I assist your health journey today?"],
         { name: "Sara" },
       )
-    : interpolate(
-        messagesDictionary["Hello {name}! Live AI clinical synthesis is not connected to a backend LLM service yet, so I cannot inspect your live backend records or generate clinical advice."],
-        { name: userName || messagesDictionary.there },
-      );
+    : buildLiveGreeting();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "msg-1",
@@ -42,7 +43,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
     },
   ]);
 
-  const resetKey = `${isDemo}:${userId ?? ""}:${userName ?? ""}`;
+  const resetKey = `${isDemo}:${userId ?? ""}:${userName ?? ""}:${language}`;
   const [prevResetKey, setPrevResetKey] = useState(resetKey);
   if (prevResetKey !== resetKey) {
     setPrevResetKey(resetKey);
@@ -55,10 +56,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
               messagesDictionary["Hello {name}! I am your PulseID AI Health Assistant. I have indexed your verified medical records, including your latest Fasting Blood Glucose (94 mg/dL), Lisinopril 10mg prescription, and allergy history (Penicillin). How can I assist your health journey today?"],
               { name: "Sara" },
             )
-          : interpolate(
-              messagesDictionary["Hello {name}! Live AI clinical synthesis is not connected to a backend LLM service yet, so I cannot inspect your live backend records or generate clinical advice."],
-              { name: userName || messagesDictionary.there },
-            ),
+          : buildLiveGreeting(),
         time: messagesDictionary["Just now"],
       },
     ]);
@@ -274,7 +272,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
           )}
         </div>
 
-        {/* Quick Prompts */}
+      {isDemo ? (
         <div className="px-4 py-2 border-t border-slate-100 dark:border-[#292b2f] bg-white dark:bg-[#3f4042] flex gap-2 overflow-x-auto no-scrollbar">
           {quickPrompts.map((p, i) => (
             <button
@@ -287,6 +285,7 @@ export function AIAssistantModal({ isOpen, onClose }: AIAssistantModalProps) {
             </button>
           ))}
         </div>
+      ) : null}
 
         {/* Input Bar */}
         <div className="p-4 border-t border-slate-100 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] flex gap-2">

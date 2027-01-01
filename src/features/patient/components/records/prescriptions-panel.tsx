@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { Trash2 } from "lucide-react";
 import { MedicalRecordItem } from "@/lib/api/patient-types";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, formatNumber } from "@/lib/i18n/formatters";
@@ -14,6 +15,7 @@ export interface PrescriptionsPanelProps {
   readonly records: MedicalRecordItem[];
   readonly isDemo?: boolean;
   readonly onOpenCreate?: () => void;
+  readonly onDeleteRecord?: (record: MedicalRecordItem) => void;
   readonly hideHeader?: boolean;
 }
 
@@ -21,6 +23,7 @@ export function PrescriptionsPanel({
   records,
   isDemo = false,
   onOpenCreate,
+  onDeleteRecord,
   hideHeader = false,
 }: PrescriptionsPanelProps) {
   const { dict, language } = useLanguage();
@@ -222,13 +225,25 @@ export function PrescriptionsPanel({
                     </div>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={() => setSelectedRecord(record)}
-                    className="border border-[#d0deff] dark:border-[#4b5563] bg-white dark:bg-[#3f4042] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] rounded-[8px] px-[17px] py-[9px] text-[13px] font-bold text-[#01091e] dark:text-[#fbfeff] shadow-[0px_1px_2px_0px_#0000000d] cursor-pointer transition-colors shrink-0 self-start sm:self-auto whitespace-nowrap"
-                  >
-                    {messages["View Details"]}
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                    {onDeleteRecord && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteRecord(record)}
+                        className="border border-rose-200 dark:border-rose-800/60 bg-white dark:bg-[#3f4042] hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-[8px] px-[12px] py-[9px] text-[13px] font-bold text-rose-700 dark:text-rose-300 shadow-[0px_1px_2px_0px_#0000000d] cursor-pointer transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                      >
+                        <Trash2 className="size-3.5 shrink-0" />
+                        <span>{dict.common.actions.delete}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRecord(record)}
+                      className="border border-[#d0deff] dark:border-[#4b5563] bg-white dark:bg-[#3f4042] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] rounded-[8px] px-[17px] py-[9px] text-[13px] font-bold text-[#01091e] dark:text-[#fbfeff] shadow-[0px_1px_2px_0px_#0000000d] cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      {messages["View Details"]}
+                    </button>
+                  </div>
                 </div>
               </div>
             );

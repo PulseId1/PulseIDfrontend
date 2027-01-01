@@ -3,7 +3,12 @@
 import React, { useState, useEffect } from "react";
 import { Pill, FlaskConical, Eye } from "lucide-react";
 import { ReadonlyRecordModal, ReadonlyRecordItem } from "./readonly-record-modal";
-import { PrescriptionService, LabTestsService } from "@/lib/api";
+import {
+  PrescriptionService,
+  LabTestsService,
+  formatClinicianDisplayName,
+  resolveClinicianMap,
+} from "@/lib/api";
 import { DemoService } from "@/lib/demo/demo-service";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate } from "@/lib/i18n/formatters";
@@ -184,20 +189,39 @@ export function PrescriptionsTestsTab({
             item.doctorId.toLowerCase() === doctorId.toLowerCase()
         );
 
-        const liveRx: ReadonlyRecordItem[] = filteredRx.map((item, idx) => ({
-          id: `RX-${item.id || idx + 1}`,
-          title: item.name || dict.patient.messages.Prescription,
-          status: "Active",
-          type: "prescription",
-          dosage: item.description || dict.patient.messages["As prescribed"],
-          prescribedDate: item.date ? formatDate(item.date, language) : dict.patient.messages.Recent,
-          duration: dict.patient.messages["Course of therapy"],
-          instructions:
-            item.note || item.description || dict.patient.messages["Follow clinical directions."],
-          authorText: `${dict.patient.messages["Author:"]} ${
-            doctorName || (item.doctorId ? `#${item.doctorId}` : dict.patient.messages["Attending Doctor"])
-          }`,
-        }));
+        const docMap = doctorName
+          ? {}
+          : await resolveClinicianMap(filteredRx.map((item) => item.doctorId));
+        if (!isMounted) return;
+
+        const liveRx: ReadonlyRecordItem[] = filteredRx.map((item, idx) => {
+          const resolvedAuthor =
+            doctorName ||
+            (item.doctorId?.trim()
+              ? formatClinicianDisplayName(
+                  docMap[item.doctorId.trim().toLowerCase()],
+                  language,
+                  {
+                    roleHint: "doctor",
+                    fallbackLabel: dict.patient.messages["Attending Doctor"],
+                  }
+                )
+              : undefined) ||
+            dict.patient.messages["Attending Doctor"];
+
+          return {
+            id: `RX-${item.id || idx + 1}`,
+            title: item.name || dict.patient.messages.Prescription,
+            status: "Active",
+            type: "prescription",
+            dosage: item.description || dict.patient.messages["As prescribed"],
+            prescribedDate: item.date ? formatDate(item.date, language) : dict.patient.messages.Recent,
+            duration: dict.patient.messages["Course of therapy"],
+            instructions:
+              item.note || item.description || dict.patient.messages["Follow clinical directions."],
+            authorText: `${dict.patient.messages["Author:"]} ${resolvedAuthor}`,
+          };
+        });
         setPrescriptionsList(liveRx);
 
         const filteredLabs = (labRes.result || []).filter(

@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Trash2 } from "lucide-react";
 import { MedicalRecordItem } from "@/lib/api/patient-types";
 import { useLanguage } from "@/lib/i18n/language-context";
 
@@ -11,6 +12,7 @@ interface RadiologyCardProps {
   readonly onOpenDicom: (record: MedicalRecordItem) => void;
   readonly onOpenPdf?: (record: MedicalRecordItem) => void;
   readonly onDownloadStudy: (record: MedicalRecordItem) => void;
+  readonly onDelete?: (record: MedicalRecordItem) => void;
 }
 
 export function RadiologyCard({
@@ -18,6 +20,7 @@ export function RadiologyCard({
   onOpenDicom,
   onOpenPdf,
   onDownloadStudy,
+  onDelete,
 }: RadiologyCardProps) {
   const { language, dict } = useLanguage();
   const messages = dict.patient.messages;
@@ -196,6 +199,17 @@ export function RadiologyCard({
               : messages["Download Study"]}
           </span>
         </button>
+
+        {onDelete && (
+          <button
+            type="button"
+            onClick={() => onDelete(record)}
+            className="border border-rose-200 dark:border-rose-800/60 bg-white dark:bg-[#3f4042] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-700 dark:text-rose-300 flex gap-[6px] items-center justify-center px-[12px] py-[7px] rounded-[4px] text-[12px] font-medium transition-colors cursor-pointer shrink-0 ms-auto"
+          >
+            <Trash2 className="size-[13px] shrink-0" />
+            <span>{dict.common.actions.delete}</span>
+          </button>
+        )}
       </div>
     </article>
   );

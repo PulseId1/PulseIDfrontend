@@ -7,13 +7,20 @@ import { useAuth } from "@/lib/auth/auth-context";
 import {
   DiagnosesService,
   LabTestsService,
+  MedicalService,
   OTCService,
   PatientService,
   PrescriptionService,
   RadiologyTestsService,
+  formatClinicianDisplayName,
+  resolveClinicianMap,
 } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, isMeaningfulText } from "@/lib/i18n/formatters";
+import {
+  extractStandardRecentActivities,
+  type StandardRecentActivityRow,
+} from "../utils/recent-activity-mapper";
 
 interface ActivityItem {
   readonly id: string;
@@ -97,116 +104,40 @@ export function RecentMedicalActivity() {
     if (isDemo || !userId) return;
     let active = true;
 
-    const extractRows = (payload: unknown): Record<string, unknown>[] => {
-      if (Array.isArray(payload)) {
-        return payload.filter(
-          (item): item is Record<string, unknown> =>
-            Boolean(item) && typeof item === "object"
-        );
-      }
-      if (!payload || typeof payload !== "object") return [];
-      const obj = payload as Record<string, unknown>;
-      for (const key of ["recentActivity", "result", "activities", "recentActivities", "items", "data"]) {
-        if (Array.isArray(obj[key])) {
-          return (obj[key] as unknown[]).filter(
-            (item): item is Record<string, unknown> =>
-              Boolean(item) && typeof item === "object"
-          );
-        }
-      }
-      const combined: Record<string, unknown>[] = [];
-      const categoryMap: Array<[string, string]> = [
-        ["prescriptions", "Prescription"],
-        ["labTests", "Lab Tests"],
-        ["diagnoses", "Diagnosis"],
-        ["medicalDiagnoses", "Diagnosis"],
-        ["radiologyTests", "Radiology"],
-        ["otc", "OTC"],
-      ];
-      for (const [bucket, label] of categoryMap) {
-        if (Array.isArray(obj[bucket])) {
-          for (const raw of obj[bucket] as unknown[]) {
-            if (raw && typeof raw === "object") {
-              combined.push({ type: label, ...(raw as Record<string, unknown>) });
-            }
-          }
-        }
-      }
-      return combined;
-    };
-
-    const resolveVisuals = (rawType: string) => {
-      const lower = rawType.toLowerCase();
-      if (lower.includes("lab")) {
-        return {
-          iconSrc: "/assets/patient-home/activity-lab-results.svg",
-          iconWidth: 21,
-          iconHeight: 21,
-          href: "/patient/records?tab=labs",
-        };
-      }
-      if (lower.includes("diag")) {
-        return {
-          iconSrc: "/assets/patient-home/activity-diagnosis.svg",
-          iconWidth: 23,
-          iconHeight: 23,
-          href: "/patient/records?tab=diagnoses",
-        };
-      }
-      if (lower.includes("rad") || lower.includes("imag") || lower.includes("xray")) {
-        return {
-          iconSrc: "/assets/patient-home/activity-imaging.svg",
-          iconWidth: 21,
-          iconHeight: 21,
-          href: "/patient/records?tab=radiology",
-        };
-      }
-      if (lower.includes("otc")) {
-        return {
-          iconSrc: "/assets/patient-home/activity-prescription.svg",
-          iconWidth: 21,
-          iconHeight: 23,
-          href: "/patient/records?tab=otc",
-        };
-      }
-      return {
-        iconSrc: "/assets/patient-home/activity-prescription.svg",
-        iconWidth: 21,
-        iconHeight: 23,
-        href: "/patient/records?tab=prescriptions",
-      };
-    };
-
     async function loadRecentActivities() {
-      let rows: Record<string, unknown>[] = [];
+      let rows: StandardRecentActivityRow[] = [];
       let dashboardFailed = false;
 
       try {
         const res = await PatientService.getMedicalActivityDashboard(userId!);
         if (!active) return;
-        rows = extractRows(res);
+        rows = extractStandardRecentActivities(res, 6);
       } catch {
         dashboardFailed = true;
       }
 
-      // If PatientMedicalActivityDashBoard returned empty placeholder shell (0 arrays),
-      // aggregate live activities cleanly from Swagger domain record endpoints.
+      // If PatientMedicalActivityDashBoard returned empty placeholder shell,
+      // aggregate live activities cleanly from Swagger domain record endpoints
+      // across the 6 standard /patient/records categories only.
       if (rows.length === 0) {
-        const [rxRes, labRes, radRes, diagRes, otcRes] = await Promise.allSettled([
-          PrescriptionService.getAllPrescriptions(userId!, undefined, 1, 10),
-          LabTestsService.getAll(userId!, undefined, 1, 10),
-          RadiologyTestsService.getAll(userId!, undefined, 1, 10),
-          DiagnosesService.getAll(userId!, undefined, 1, 10),
-          OTCService.getAll(userId!, undefined, 1, 10),
-        ]);
+        const [histRes, labRes, radRes, diagRes, rxRes, otcRes] =
+          await Promise.allSettled([
+            MedicalService.getPastMedicalHistory(userId!, 1, 10),
+            LabTestsService.getAll(userId!, undefined, 1, 10),
+            RadiologyTestsService.getAll(userId!, undefined, 1, 10),
+            DiagnosesService.getAll(userId!, undefined, 1, 10),
+            PrescriptionService.getAllPrescriptions(userId!, undefined, 1, 10),
+            OTCService.getAll(userId!, undefined, 1, 10),
+          ]);
 
         if (!active) return;
 
         const allDomainFailed =
-          rxRes.status === "rejected" &&
+          histRes.status === "rejected" &&
           labRes.status === "rejected" &&
           radRes.status === "rejected" &&
           diagRes.status === "rejected" &&
+          rxRes.status === "rejected" &&
           otcRes.status === "rejected";
 
         if (allDomainFailed && dashboardFailed) {
@@ -214,59 +145,63 @@ export function RecentMedicalActivity() {
           return;
         }
 
-        const aggregated: Record<string, unknown>[] = [];
-        if (rxRes.status === "fulfilled") {
-          for (const item of rxRes.value.result || []) {
-            aggregated.push({ type: "Prescription", ...item });
-          }
-        }
-        if (labRes.status === "fulfilled") {
-          for (const item of labRes.value.result || []) {
-            aggregated.push({ type: "Lab Tests", ...item });
-          }
-        }
-        if (radRes.status === "fulfilled") {
-          for (const item of radRes.value.result || []) {
-            aggregated.push({ type: "Radiology", ...item });
-          }
-        }
-        if (diagRes.status === "fulfilled") {
-          for (const item of diagRes.value.result || []) {
-            aggregated.push({ type: "Diagnosis", ...item });
-          }
-        }
-        if (otcRes.status === "fulfilled") {
-          for (const item of otcRes.value.result || []) {
-            aggregated.push({ type: "OTC", ...item });
-          }
-        }
-
-        aggregated.sort((a, b) => {
-          const tA = a.date ? new Date(String(a.date)).getTime() : 0;
-          const tB = b.date ? new Date(String(b.date)).getTime() : 0;
-          return (Number.isNaN(tB) ? 0 : tB) - (Number.isNaN(tA) ? 0 : tA);
-        });
-        rows = aggregated;
+        rows = extractStandardRecentActivities(
+          {
+            pastMedicalHistory:
+              histRes.status === "fulfilled" ? histRes.value.result || [] : [],
+            labTests: labRes.status === "fulfilled" ? labRes.value.result || [] : [],
+            radiologyTests:
+              radRes.status === "fulfilled" ? radRes.value.result || [] : [],
+            medicalDiagnoses:
+              diagRes.status === "fulfilled" ? diagRes.value.result || [] : [],
+            prescription: rxRes.status === "fulfilled" ? rxRes.value.result || [] : [],
+            otc: otcRes.status === "fulfilled" ? otcRes.value.result || [] : [],
+          },
+          6,
+        );
       }
 
       if (!active) return;
+
+      const clinicianMap = await resolveClinicianMap(
+        rows.flatMap(({ entry }) => [
+          typeof entry.doctorId === "string" ? entry.doctorId : null,
+          typeof entry.pharmacistId === "string" ? entry.pharmacistId : null,
+        ])
+      );
+      if (!active) return;
+
       setActivityError(null);
       setLiveActivities(
-        rows.slice(0, 4).map((entry, idx) => {
-          const rawTitle = String(
-            entry.recordType || entry.type || entry.category || entry.title || dict.patient.messages["Clinical Record"]
-          );
+        rows.map(({ meta, entry }, idx) => {
           const localizedTitle =
-            dict.patient.messages[rawTitle as keyof typeof dict.patient.messages] || rawTitle;
-          const visuals = resolveVisuals(rawTitle);
+            dict.patient.messages[meta.titleKey] || meta.titleKey;
           const localizedDoctorName =
             language === "ar"
               ? entry.doctorNameAr || entry.doctorNameEn
               : entry.doctorNameEn || entry.doctorNameAr;
+          const docId =
+            typeof entry.doctorId === "string" && entry.doctorId.trim()
+              ? entry.doctorId.trim().toLowerCase()
+              : null;
+          const pharmId =
+            typeof entry.pharmacistId === "string" && entry.pharmacistId.trim()
+              ? entry.pharmacistId.trim().toLowerCase()
+              : null;
+          const resolvedClinicianName = docId
+            ? formatClinicianDisplayName(clinicianMap[docId], language, {
+                roleHint: meta.category === "otc" ? "pharmacist" : "doctor",
+              })
+            : pharmId
+            ? formatClinicianDisplayName(clinicianMap[pharmId], language, {
+                roleHint: "pharmacist",
+              })
+            : undefined;
           const providerRaw = [
             entry.providerName,
             localizedDoctorName,
             entry.doctorName,
+            resolvedClinicianName,
             entry.labDoctorName,
             entry.labName,
             entry.radiologyDoctorName,
@@ -277,21 +212,26 @@ export function RecentMedicalActivity() {
             entry.facility,
           ].find((v) => isMeaningfulText(typeof v === "string" ? v : null));
           const subtitleRaw = [entry.name, entry.description].find((v) =>
-            isMeaningfulText(typeof v === "string" ? v : null)
+            isMeaningfulText(typeof v === "string" ? v : null),
           );
 
           return {
-            id: String(entry.id ?? `live-act-${idx}`),
+            id: `${meta.category}-${String(entry.id ?? idx)}`,
             title: localizedTitle,
             subtitle: subtitleRaw
               ? String(subtitleRaw).trim()
               : dict.patient.messages["Recent health update"],
-            time: entry.date ? formatDate(String(entry.date), language) : dict.patient.messages.Recent,
+            time: entry.date
+              ? formatDate(String(entry.date), language)
+              : dict.patient.messages.Recent,
             provider: providerRaw ? String(providerRaw).trim() : "PulseID Network",
-            ...visuals,
-            nodeId: `live-act-${idx}`,
+            iconSrc: meta.iconSrc,
+            iconWidth: meta.iconWidth,
+            iconHeight: meta.iconHeight,
+            href: meta.href,
+            nodeId: `live-act-${meta.category}-${idx}`,
           };
-        })
+        }),
       );
     }
 

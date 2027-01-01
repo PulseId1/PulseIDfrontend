@@ -8,7 +8,11 @@ import { DemoService } from "@/lib/demo/demo-service";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate } from "@/lib/i18n/formatters";
+import { CLINICAL_SEVERITIES } from "@/lib/api/enums";
 import { useLockBodyScroll } from "@/components/ui/modal-shell";
+import { DatePicker } from "@/components/ui/date-picker";
+import { formatAclError } from "@/lib/api/format-acl-error";
+import { showAppToast } from "@/components/ui/app-toast";
 
 interface AddDiagnosisModalProps {
   readonly isOpen: boolean;
@@ -62,8 +66,6 @@ export function AddDiagnosisModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const diagDateRef = useRef<HTMLInputElement | null>(null);
-  const followUpDateRef = useRef<HTMLInputElement | null>(null);
 
   const resetForm = useCallback(() => {
     setDiagnosisName("");
@@ -96,12 +98,15 @@ export function AddDiagnosisModal({
   if (!isOpen) return null;
 
   const isAr = language === "ar";
-  const severityOptions = [
-    { value: "Mild", label: isAr ? "خفيف" : "Mild" },
-    { value: "Moderate", label: isAr ? "متوسط" : "Moderate" },
-    { value: "Severe", label: isAr ? "شديد" : "Severe" },
-    { value: "Critical", label: dict.common.status.critical },
-  ];
+  const severityLabels: Record<(typeof CLINICAL_SEVERITIES)[number], string> = {
+    Mild: isAr ? "خفيف" : "Mild",
+    Moderate: isAr ? "متوسط" : "Moderate",
+    Severe: isAr ? "شديد" : "Severe",
+  };
+  const severityOptions = CLINICAL_SEVERITIES.map((value) => ({
+    value,
+    label: severityLabels[value],
+  }));
 
   const handleFilePick = (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -156,12 +161,13 @@ export function AddDiagnosisModal({
           pdfAvailable: Boolean(selectedFile),
           statusBadge: {
             label: severityText,
-            variant: severityText === "Critical" || severityText === "Severe" ? "active" : "monitored",
+            variant: severityText === "Severe" ? "active" : "monitored",
           },
           isBackendSupported: false,
         });
 
         resetForm();
+        showAppToast(language === "ar" ? "تمت إضافة التشخيص الطبي بنجاح." : "Diagnosis added successfully.");
         onSaved();
         onClose();
         return;
@@ -184,6 +190,7 @@ export function AddDiagnosisModal({
         patientId: effectivePatientId,
         name: trimmedName,
         description: description.trim() || undefined,
+        results: description.trim() || trimmedName,
         severity: severity || undefined,
         clinicName: diagnosingDoctor.trim() || undefined,
         followUpDate: formattedFollowUp
@@ -195,7 +202,7 @@ export function AddDiagnosisModal({
       });
 
       if (!res.success) {
-        setError(res.error || messages["Failed to save medical item to backend."]);
+        setError(formatAclError(res.error, language, messages["Failed to save medical item to backend."]));
         return;
       }
 
@@ -223,13 +230,12 @@ export function AddDiagnosisModal({
       }
 
       resetForm();
+      showAppToast(language === "ar" ? "تمت إضافة التشخيص الطبي بنجاح." : "Diagnosis added successfully.");
       onSaved(fileNotice);
       onClose();
     } catch (err: unknown) {
       setError(
-        err instanceof Error
-          ? err.message
-          : messages["Failed to save medical item to backend."],
+        formatAclError(err, language, messages["Failed to save medical item to backend."]),
       );
     } finally {
       setIsSubmitting(false);
@@ -288,7 +294,10 @@ export function AddDiagnosisModal({
         <form onSubmit={handleSubmit}>
           <div className="flex flex-col gap-[12px] px-[24px] pt-[14px] pb-[18px]">
             {error && (
-              <div className="p-3 rounded-[4px] bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium">
+              <div
+                role="alert"
+                className="p-3 rounded-[4px] bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium break-words [overflow-wrap:anywhere] whitespace-normal max-w-full"
+              >
                 {error}
               </div>
             )}
@@ -338,33 +347,13 @@ export function AddDiagnosisModal({
                 >
                   {messages["Diagnosis Date"]} <span className="text-rose-600">*</span>
                 </label>
-                <div className="relative flex items-center">
-                  <input
-                    ref={diagDateRef}
-                    id="diag-date"
-                    type="date"
-                    required
-                    value={diagnosisDate}
-                    onChange={(e) => setDiagnosisDate(e.target.value)}
-                    className="h-[40px] w-full ps-[12px] pe-[36px] rounded-[4px] border border-[#bfc7d3] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff] focus:outline-none focus:border-[#078bde] [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => diagDateRef.current?.showPicker?.()}
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    className="absolute end-[12px] size-[16px] pointer-events-none"
-                  >
-                    <Image
-                      src="/assets/figma/updates/calendar-icon.svg"
-                      alt=""
-                      width={16}
-                      height={16}
-                      unoptimized
-                      className="size-[16px] dark:invert"
-                    />
-                  </button>
-                </div>
+                <DatePicker
+                  id="diag-date"
+                  required
+                  value={diagnosisDate}
+                  max={new Date().toISOString().slice(0, 10)}
+                  onChange={(val) => setDiagnosisDate(val)}
+                />
               </div>
             </div>
 
@@ -402,32 +391,12 @@ export function AddDiagnosisModal({
                 >
                   {messages["Follow-up Date (Optional)"]}
                 </label>
-                <div className="relative flex items-center">
-                  <input
-                    ref={followUpDateRef}
-                    id="diag-followup"
-                    type="date"
-                    value={followUpDate}
-                    onChange={(e) => setFollowUpDate(e.target.value)}
-                    className="h-[40px] w-full ps-[12px] pe-[36px] rounded-[4px] border border-[#bfc7d3] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff] focus:outline-none focus:border-[#078bde] [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => followUpDateRef.current?.showPicker?.()}
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    className="absolute end-[12px] size-[16px] pointer-events-none"
-                  >
-                    <Image
-                      src="/assets/figma/updates/calendar-icon.svg"
-                      alt=""
-                      width={16}
-                      height={16}
-                      unoptimized
-                      className="size-[16px] dark:invert"
-                    />
-                  </button>
-                </div>
+                <DatePicker
+                  id="diag-followup"
+                  value={followUpDate}
+                  min={diagnosisDate || undefined}
+                  onChange={(val) => setFollowUpDate(val)}
+                />
               </div>
             </div>
 

@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { UploadPrescriptionModal } from "./upload-prescription-modal";
 import { AIAssistantModal } from "./ai-assistant-modal";
 import { useLanguage } from "@/lib/i18n/language-context";
 
@@ -28,18 +27,18 @@ const QUICK_ACTIONS: readonly QuickActionItem[] = [
     iconSrc: "/assets/patient-home/quick-medical-records.svg",
     iconWidth: 19,
     iconHeight: 23,
-    href: "/patient/records",
+    href: "/patient/records?tab=history",
     nodeId: "299:4966",
   },
   {
     id: "action-prescription",
     title: "Upload Prescription",
     description:
-      "Scan and upload a prescription image to automatically extract and verify clinical details using OCR.",
+      "Review and manage your prescription records securely inside your medical records.",
     iconSrc: "/assets/patient-home/quick-upload-prescription.svg",
     iconWidth: 23,
     iconHeight: 21,
-    modalTrigger: "upload",
+    href: "/patient/records?tab=prescriptions",
     nodeId: "299:4979",
   },
   {
@@ -68,9 +67,7 @@ const QUICK_ACTIONS: readonly QuickActionItem[] = [
 
 export function QuickActions() {
   const { dict } = useLanguage();
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isAiOpen, setIsAiOpen] = useState(false);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   return (
     <>
@@ -149,18 +146,12 @@ export function QuickActions() {
               const cardClasses =
                 "bg-white dark:bg-[#3f4042] border border-[#DDE7FF] dark:border-[#292b2f] shadow-[0px_1px_2px_rgba(0,0,0,0.05)] rounded-[16px] p-5 lg:p-[25px] flex flex-col justify-between hover:border-[#078BDE] dark:hover:border-[#34d8e1] hover:shadow-md transition-all transform hover:-translate-y-0.5 group cursor-pointer w-full";
 
-              if (action.modalTrigger === "upload" || action.modalTrigger === "ai") {
+              if (action.modalTrigger === "ai") {
                 return (
                   <button
                     key={action.id}
                     type="button"
-                    onClick={() => {
-                      if (action.modalTrigger === "upload") {
-                        setIsUploadOpen(true);
-                      } else {
-                        setIsAiOpen(true);
-                      }
-                    }}
+                    onClick={() => setIsAiOpen(true)}
                     className={cardClasses}
                     data-node-id={action.nodeId}
                   >
@@ -185,23 +176,10 @@ export function QuickActions() {
       </section>
 
       {/* Interactive Modals */}
-      <UploadPrescriptionModal
-        isOpen={isUploadOpen}
-        onClose={() => setIsUploadOpen(false)}
-        onSaveSuccess={() => {
-          setToastMsg(dict.patient.messages["Prescription scanned and saved to your verified medical records."]);
-          setTimeout(() => setToastMsg(null), 4000);
-        }}
-      />
       <AIAssistantModal
         isOpen={isAiOpen}
         onClose={() => setIsAiOpen(false)}
       />
-      {toastMsg && (
-        <div className="fixed bottom-6 end-6 z-50 bg-[#02307D] text-white px-4 py-3 rounded-xl shadow-2xl border border-sky-400/30 text-xs sm:text-sm font-medium">
-          ✓ {toastMsg}
-        </div>
-      )}
     </>
   );
 }
