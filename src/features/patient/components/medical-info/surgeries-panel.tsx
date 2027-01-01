@@ -4,6 +4,7 @@ import React from "react";
 import { UIPreviousSurgicalProcedureItem } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, formatNumber, interpolate } from "@/lib/i18n/formatters";
+import { parseSurgeryRecord } from "../../utils/medical-info-mappers";
 
 interface SurgeriesPanelProps {
   readonly surgeries: UIPreviousSurgicalProcedureItem[];
@@ -82,18 +83,18 @@ export function SurgeriesPanel({
         <div className="flex flex-col gap-[16px] w-full">
           {surgeries.map((item, idx) => {
             const demoMeta = isDemo ? getFallbackMeta(item.name || "") : null;
+            const parsed = parseSurgeryRecord(item);
             const subtitle = item.subtitle || demoMeta?.subtitle || "";
-            const surgeryDate = item.date
-              ? formatDate(item.date, language)
+            const surgeryDate = parsed.surgeryDate
+              ? formatDate(parsed.surgeryDate, language)
               : messages["Not recorded"];
             const hospitalName =
-              item.hospital || demoMeta?.hospital || messages["Not recorded"];
+              parsed.hospital || demoMeta?.hospital || messages["Not recorded"];
             const surgeonName =
-              item.surgeon || demoMeta?.surgeon || messages["Not recorded"];
-            const reason = item.reason || demoMeta?.reason || messages["Not recorded"];
+              parsed.surgeon || demoMeta?.surgeon || messages["Not recorded"];
+            const reason = parsed.reason || demoMeta?.reason || messages["Not recorded"];
             const complications =
-              item.complications ||
-              item.followUpNotes ||
+              parsed.complications ||
               demoMeta?.complications ||
               messages["Not recorded"];
 

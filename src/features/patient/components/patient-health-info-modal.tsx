@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { DatePicker } from "@/components/ui/date-picker";
 import { X, ChevronDown, Plus } from "lucide-react";
 import { BloodTypeDTO, UIPatientProfile } from "@/lib/api/patient-types";
 import { getScopedStorageKey } from "@/lib/api/client";
@@ -330,14 +331,12 @@ export function PatientHealthInfoModal({
               <label className="block text-xs font-semibold text-[#02307D] dark:text-[#7cc1f3] uppercase tracking-wider mb-2 font-sans">
                 {messages["Date of Birth"]}
               </label>
-              <div className="relative">
-                <input
-                  type="date"
-                  value={dob}
-                  onChange={(e) => setDob(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-800 dark:text-[#fbfeff] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
-                />
-              </div>
+              <DatePicker
+                value={dob}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(val) => setDob(val)}
+                className="w-full h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-[#292b2f] bg-[#F8FAFC] dark:bg-[#2b2b2b] text-slate-800 dark:text-[#fbfeff] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#078BDE]/30 focus:border-[#078BDE]"
+              />
             </div>
 
             <div>

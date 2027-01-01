@@ -1,8 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { EmergencyContactDTO } from "@/lib/api/patient-types";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 
 interface AddEmergencyContactModalProps {
   readonly isOpen: boolean;
@@ -103,6 +105,7 @@ interface EditEmergencyContactModalProps {
   readonly editingContact: EmergencyContactDTO | null;
   readonly onChange: (contact: EmergencyContactDTO) => void;
   readonly onSubmit: (e: React.FormEvent) => void;
+  readonly onDelete?: (id: string | number) => Promise<void> | void;
   readonly onClose: () => void;
 }
 
@@ -110,10 +113,25 @@ export function EditEmergencyContactModal({
   editingContact,
   onChange,
   onSubmit,
+  onDelete,
   onClose,
 }: EditEmergencyContactModalProps) {
-  const { dict } = useLanguage();
+  const { dict, language } = useLanguage();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   if (!editingContact) return null;
+
+  const handleConfirmDelete = async () => {
+    if (!onDelete || editingContact.id === undefined) return;
+    setIsDeleting(true);
+    try {
+      await onDelete(editingContact.id);
+      setConfirmOpen(false);
+      onClose();
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -171,23 +189,53 @@ export function EditEmergencyContactModal({
             </select>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-[#292b2f]">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-[#bacfd7] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] cursor-pointer"
-            >
-              {dict.patient.messages.Cancel}
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-[#0080DF] hover:bg-[#0070C5] shadow-sm cursor-pointer"
-            >
-              {dict.patient.messages["Update Contact"]}
-            </button>
+          <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-[#292b2f]">
+            <div>
+              {onDelete && editingContact.id !== undefined && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmOpen(true)}
+                  className="px-3 py-2 rounded-xl text-sm font-semibold text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-50 dark:hover:bg-rose-950/60 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="size-4" />
+                  <span>{dict.common.actions.delete}</span>
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-[#bacfd7] hover:bg-slate-100 dark:hover:bg-[#2b2b2b] cursor-pointer"
+              >
+                {dict.patient.messages.Cancel}
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-[#0080DF] hover:bg-[#0070C5] shadow-sm cursor-pointer"
+              >
+                {dict.patient.messages["Update Contact"]}
+              </button>
+            </div>
           </div>
         </form>
       </div>
+
+      <ConfirmDeleteDialog
+        isOpen={confirmOpen}
+        title={language === "ar" ? "حذف جهة اتصال الطوارئ" : "Delete Emergency Contact"}
+        itemLabel={editingContact.fullName || ""}
+        description={
+          language === "ar"
+            ? `هل أنت متأكد من حذف "${editingContact.fullName}" من جهات اتصال الطوارئ؟`
+            : `Are you sure you want to remove "${editingContact.fullName}" from your emergency contacts?`
+        }
+        isDeleting={isDeleting}
+        onCancel={() => {
+          if (!isDeleting) setConfirmOpen(false);
+        }}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </div>
   );
 }

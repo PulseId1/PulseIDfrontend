@@ -12,7 +12,6 @@ import {
   UICurrentMedicationItem,
   UIPreviousSurgicalProcedureItem,
 } from "@/lib/api/types";
-import { MedicalService } from "@/lib/api/medical-service";
 import { useMedicalInfo } from "@/features/patient/hooks/use-medical-info";
 import { SubcategoryNav } from "@/features/patient/components/medical-info/subcategory-nav";
 import { ChronicConditionsPanel } from "@/features/patient/components/medical-info/chronic-conditions-panel";
@@ -22,19 +21,24 @@ import { MedicationsPanel } from "@/features/patient/components/medical-info/med
 import { AddChronicConditionModal } from "@/features/patient/components/medical-info/add-chronic-condition-modal";
 import { AddAllergyModal } from "@/features/patient/components/medical-info/add-allergy-modal";
 import { AddSurgeryModal } from "@/features/patient/components/medical-info/add-surgery-modal";
-import { AddMedicalItemModal } from "@/features/patient/components/medical-info/add-medical-item-modal";
-import { useAuth } from "@/lib/auth/auth-context";
+import { AddMedicationModal } from "@/features/patient/components/medical-info/add-medication-modal";
 import { useLanguage } from "@/lib/i18n/language-context";
 
-interface EditMedTarget {
-  type: "medications";
-  id?: number;
-  name: string;
-  detail: string;
+export default function MedicalInfoPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[#FBFEFF] dark:bg-[#01091e] text-[#02307D] dark:text-[#7cc1f3] text-sm font-medium">
+          Loading medical information...
+        </div>
+      }
+    >
+      <MedicalInfoContent />
+    </React.Suspense>
+  );
 }
 
-export default function MedicalInfoPage() {
-  const { userId } = useAuth();
+function MedicalInfoContent() {
   const { dict } = useLanguage();
   const messages = dict.patient.messages;
   const {
@@ -49,15 +53,7 @@ export default function MedicalInfoPage() {
     healthInfoToast,
     setHealthInfoToast,
     triggerHealthInfoSavedToast,
-    activeModal,
-    setActiveModal,
-    newItemName,
-    setNewItemName,
-    newItemDetail,
-    setNewItemDetail,
     handleShare,
-    handleAddItem,
-    handleUpdateDemoItem,
     refreshMedicalInfo,
     syncMedicalInfo,
     lastSyncedAt,
@@ -71,7 +67,8 @@ export default function MedicalInfoPage() {
   const [editingAllergy, setEditingAllergy] = useState<UIAllergyItem | null>(null);
   const [surgeryModalOpen, setSurgeryModalOpen] = useState(false);
   const [editingSurgery, setEditingSurgery] = useState<UIPreviousSurgicalProcedureItem | null>(null);
-  const [editMedTarget, setEditMedTarget] = useState<EditMedTarget | null>(null);
+  const [medicationModalOpen, setMedicationModalOpen] = useState(false);
+  const [editingMedication, setEditingMedication] = useState<UICurrentMedicationItem | null>(null);
   const [secondaryNotice, setSecondaryNotice] = useState<string | null>(null);
 
   const chronicList = profile.chronicDiseases || [];
@@ -89,12 +86,8 @@ export default function MedicalInfoPage() {
   };
 
   const openEditMedication = (item: UICurrentMedicationItem) => {
-    setEditMedTarget({
-      type: "medications",
-      id: item.id,
-      name: item.name || "",
-      detail: item.dosage || item.frequency || "",
-    });
+    setEditingMedication(item);
+    setMedicationModalOpen(true);
   };
 
   return (
@@ -254,7 +247,10 @@ export default function MedicalInfoPage() {
               <MedicationsPanel
                 medications={medicationList}
                 isDemo={isDemo}
-                onAddClick={() => setActiveModal("medications")}
+                onAddClick={() => {
+                  setEditingMedication(null);
+                  setMedicationModalOpen(true);
+                }}
                 onEditClick={(item) => openEditMedication(item)}
               />
             )}
@@ -310,61 +306,15 @@ export default function MedicalInfoPage() {
         onSaved={handleModalSaved}
       />
 
-      {/* Add Medication Modal */}
-      <AddMedicalItemModal
-        activeModal={activeModal === "medications" ? "medications" : null}
-        newItemName={newItemName}
-        newItemDetail={newItemDetail}
-        onNameChange={setNewItemName}
-        onDetailChange={setNewItemDetail}
-        onClose={() => setActiveModal(null)}
-        onSubmit={handleAddItem}
-      />
-
-      {/* Edit Medication Modal */}
-      <AddMedicalItemModal
-        activeModal={editMedTarget ? "medications" : null}
-        mode="edit"
-        newItemName={editMedTarget?.name ?? ""}
-        newItemDetail={editMedTarget?.detail ?? ""}
-        onNameChange={(val) =>
-          setEditMedTarget((prev) => (prev ? { ...prev, name: val } : null))
-        }
-        onDetailChange={(val) =>
-          setEditMedTarget((prev) => (prev ? { ...prev, detail: val } : null))
-        }
-        onClose={() => setEditMedTarget(null)}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!editMedTarget) return;
-          if (isDemo && editMedTarget.id !== undefined) {
-            handleUpdateDemoItem(
-              "medications",
-              editMedTarget.id,
-              editMedTarget.name.trim() || editMedTarget.name,
-              editMedTarget.detail,
-            );
-            setEditMedTarget(null);
-            return;
-          }
-          const pid = profile.id || userId;
-          if (!isDemo && pid && editMedTarget.id !== undefined) {
-            try {
-              await MedicalService.updateCurrentMedication({
-                id: editMedTarget.id,
-                name: editMedTarget.name.trim() || editMedTarget.name,
-                patientId: pid,
-                date: new Date().toISOString(),
-              });
-              handleModalSaved();
-            } catch (err) {
-              setMedicalError(
-                err instanceof Error ? err.message : messages["Failed to save medical item to backend."],
-              );
-            }
-          }
-          setEditMedTarget(null);
+      {/* Add/Edit Medication Modal */}
+      <AddMedicationModal
+        isOpen={medicationModalOpen}
+        initialItem={editingMedication}
+        onClose={() => {
+          setMedicationModalOpen(false);
+          setEditingMedication(null);
         }}
+        onSaved={handleModalSaved}
       />
 
       <PatientFooter />

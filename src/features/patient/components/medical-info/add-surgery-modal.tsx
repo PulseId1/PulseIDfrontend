@@ -1,13 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { UIPreviousSurgicalProcedureItem } from "@/lib/api/types";
 import { MedicalService } from "@/lib/api/medical-service";
+import { formatAclError } from "@/lib/api/format-acl-error";
+import { showAppToast } from "@/components/ui/app-toast";
 import { DemoService } from "@/lib/demo/demo-service";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useLockBodyScroll } from "@/components/ui/modal-shell";
+import { DatePicker } from "@/components/ui/date-picker";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { parseSurgeryRecord } from "../../utils/medical-info-mappers";
 
 export interface AddSurgeryModalProps {
   readonly isOpen: boolean;
@@ -27,7 +32,8 @@ export function AddSurgeryModal({
   const { isDemo, userId } = useAuth();
   const effectivePatientId = targetPatientId || userId;
   useLockBodyScroll(isOpen);
-  const { dict } = useLanguage();
+  const { dict, language } = useLanguage();
+  const isAr = language === "ar";
   const messages = dict.patient.messages;
   const isEdit = Boolean(initialItem);
 
@@ -39,6 +45,9 @@ export function AddSurgeryModal({
   const [complications, setComplications] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const openKey = `${isOpen}:${initialItem?.id ?? "new"}`;
   const [prevOpenKey, setPrevOpenKey] = useState(openKey);
@@ -46,12 +55,13 @@ export function AddSurgeryModal({
     setPrevOpenKey(openKey);
     if (isOpen) {
       setError(null);
+      const parsed = initialItem ? parseSurgeryRecord(initialItem) : null;
       setSurgeryName(initialItem?.name || "");
-      setSurgeryDate(initialItem?.date ? String(initialItem.date).slice(0, 10) : "");
-      setHospitalName(initialItem?.hospital || "");
-      setSurgeonName(initialItem?.surgeon || "");
-      setReason(initialItem?.reason || "");
-      setComplications(initialItem?.complications || initialItem?.followUpNotes || "");
+      setSurgeryDate(parsed?.surgeryDate ? parsed.surgeryDate.slice(0, 10) : "");
+      setHospitalName(parsed?.hospital || "");
+      setSurgeonName(parsed?.surgeon || "");
+      setReason(parsed?.reason || "");
+      setComplications(parsed?.complications || "");
     }
   }
 
@@ -112,6 +122,7 @@ export function AddSurgeryModal({
             }
           );
         }
+        showAppToast(isAr ? "تم حفظ العملية الجراحية بنجاح." : "Surgical procedure saved successfully.");
         onSaved();
         onClose();
         return;
@@ -149,11 +160,12 @@ export function AddSurgeryModal({
           notes: combinedNotes,
         });
       }
+      showAppToast(isAr ? "تم حفظ العملية الجراحية بنجاح." : "Surgical procedure saved successfully.");
       onSaved();
       onClose();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : messages["Failed to save medical item to backend."]
+        formatAclError(err, language, messages["Failed to save medical item to backend."])
       );
     } finally {
       setIsSubmitting(false);
@@ -201,7 +213,7 @@ export function AddSurgeryModal({
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-[14px]">
             {error && (
-              <div className="p-2.5 rounded-[6px] bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium">
+              <div className="p-2.5 rounded-[6px] bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium break-words [overflow-wrap:anywhere] whitespace-normal">
                 {error}
               </div>
             )}
@@ -234,13 +246,12 @@ export function AddSurgeryModal({
                 >
                   {messages.mi_surgery_date} <span className="text-rose-600">*</span>
                 </label>
-                <input
+                <DatePicker
                   id="surgery-date"
-                  type="date"
                   required
                   value={surgeryDate}
-                  onChange={(e) => setSurgeryDate(e.target.value)}
-                  className="h-[40px] px-[12px] rounded-[6px] border border-[#D0DEFF] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE]"
+                  max={new Date().toISOString().slice(0, 10)}
+                  onChange={(val) => setSurgeryDate(val)}
                 />
               </div>
 
@@ -321,26 +332,71 @@ export function AddSurgeryModal({
 
             <div className="h-px bg-[#DDE7FF] dark:bg-[#292b2f] w-full mt-1" />
 
-            <div className="flex items-center justify-end gap-[12px]">
-              <button
-                type="button"
-                onClick={handleClose}
-                disabled={isSubmitting}
-                className="h-[38px] px-[18px] rounded-[6px] border border-[#D0DEFF] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] hover:bg-slate-50 dark:hover:bg-[#33363b] text-[13px] font-bold text-[#01091E] dark:text-[#fbfeff] cursor-pointer transition-colors"
-              >
-                {messages.Cancel}
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="h-[38px] px-[18px] rounded-[6px] bg-[#02307D] hover:bg-[#01225c] disabled:opacity-60 text-[13px] font-bold text-white cursor-pointer transition-colors"
-              >
-                {isSubmitting ? messages["Saving..."] : messages.mi_save_surgery}
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-[12px]">
+              {isEdit && initialItem?.id !== undefined ? (
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleteDialogOpen(true);
+                  }}
+                  className="h-[38px] px-[14px] rounded-[6px] border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[13px] font-bold text-rose-700 dark:text-rose-300 inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>{isAr ? "حذف" : "Delete"}</span>
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-[12px]">
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  disabled={isSubmitting}
+                  className="h-[38px] px-[18px] rounded-[6px] border border-[#D0DEFF] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] hover:bg-slate-50 dark:hover:bg-[#33363b] text-[13px] font-bold text-[#01091E] dark:text-[#fbfeff] cursor-pointer transition-colors"
+                >
+                  {messages.Cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="h-[38px] px-[18px] rounded-[6px] bg-[#02307D] hover:bg-[#01225c] disabled:opacity-60 text-[13px] font-bold text-white cursor-pointer transition-colors"
+                >
+                  {isSubmitting ? messages["Saving..."] : messages.mi_save_surgery}
+                </button>
+              </div>
             </div>
           </form>
         </div>
       </div>
+
+      <ConfirmDeleteDialog
+        isOpen={deleteDialogOpen}
+        itemLabel={initialItem?.name || surgeryName}
+        isDeleting={isDeleting}
+        error={deleteError}
+        onCancel={() => setDeleteDialogOpen(false)}
+        onConfirm={async () => {
+          if (initialItem?.id === undefined) return;
+          setIsDeleting(true);
+          setDeleteError(null);
+          try {
+            if (isDemo) {
+              DemoService.deleteMedicalInfoItem("surgeries", Number(initialItem.id));
+            } else {
+              await MedicalService.deletePreviousSurgicalProcedure(Number(initialItem.id));
+            }
+            setDeleteDialogOpen(false);
+            onSaved(isAr ? "تم حذف سجل العملية الجراحية." : "Surgery record deleted.");
+            onClose();
+          } catch (err) {
+            setDeleteError(formatAclError(err, language));
+          } finally {
+            setIsDeleting(false);
+          }
+        }}
+      />
     </div>
   );
 }

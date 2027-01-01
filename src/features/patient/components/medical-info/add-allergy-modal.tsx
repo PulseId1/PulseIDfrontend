@@ -1,13 +1,19 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Trash2, X } from "lucide-react";
 import { UIAllergyItem } from "@/lib/api/types";
 import { MedicalService } from "@/lib/api/medical-service";
+import { formatAclError } from "@/lib/api/format-acl-error";
+import { showAppToast } from "@/components/ui/app-toast";
 import { DemoService } from "@/lib/demo/demo-service";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useLockBodyScroll } from "@/components/ui/modal-shell";
+import { DatePicker } from "@/components/ui/date-picker";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { CLINICAL_SEVERITIES, type ClinicalSeverity } from "@/lib/api/enums";
+import { formatAllergyNotes, parseAllergyRecord } from "../../utils/medical-info-mappers";
 
 export interface AddAllergyModalProps {
   readonly isOpen: boolean;
@@ -40,6 +46,9 @@ export function AddAllergyModal({
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const openKey = `${isOpen}:${initialItem?.id ?? "new"}`;
   const [prevOpenKey, setPrevOpenKey] = useState(openKey);
@@ -47,22 +56,13 @@ export function AddAllergyModal({
     setPrevOpenKey(openKey);
     if (isOpen) {
       setError(null);
+      const parsed = initialItem ? parseAllergyRecord(initialItem) : null;
       setAllergenName(initialItem?.name || "");
-      setReactionType(initialItem?.reactionType || "");
-      setSeverity(initialItem?.severity || "");
-      setFirstDate(
-        initialItem?.firstOccurrenceDate
-          ? String(initialItem.firstOccurrenceDate).slice(0, 10)
-          : initialItem?.date
-            ? String(initialItem.date).slice(0, 10)
-            : ""
-      );
-      setLastDate(
-        initialItem?.lastOccurrenceDate
-          ? String(initialItem.lastOccurrenceDate).slice(0, 10)
-          : ""
-      );
-      setNotes(initialItem?.precautions || initialItem?.emergencyWarning || "");
+      setReactionType(parsed?.reaction || "");
+      setSeverity(parsed?.severity || "");
+      setFirstDate(parsed?.firstOccurrenceDate ? parsed.firstOccurrenceDate.slice(0, 10) : "");
+      setLastDate(parsed?.lastOccurrenceDate ? parsed.lastOccurrenceDate.slice(0, 10) : "");
+      setNotes(parsed?.notes || "");
     }
   }
 
@@ -82,12 +82,15 @@ export function AddAllergyModal({
 
   if (!isOpen) return null;
 
-  const severityOptions = [
-    { value: "Mild", label: isAr ? "خفيف" : "Mild" },
-    { value: "Moderate", label: isAr ? "متوسط" : "Moderate" },
-    { value: "Severe", label: isAr ? "شديد" : "Severe" },
-    { value: "Life-threatening", label: messages.mi_severity_life_threatening },
-  ];
+  const severityLabels: Record<(typeof CLINICAL_SEVERITIES)[number], string> = {
+    Mild: isAr ? "خفيف" : "Mild",
+    Moderate: isAr ? "متوسط" : "Moderate",
+    Severe: isAr ? "شديد" : "Severe",
+  };
+  const severityOptions = CLINICAL_SEVERITIES.map((value) => ({
+    value,
+    label: severityLabels[value],
+  }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,11 +105,7 @@ export function AddAllergyModal({
 
     setIsSubmitting(true);
     try {
-      const typedSeverity = severity as
-        | "Mild"
-        | "Moderate"
-        | "Severe"
-        | "Life-threatening";
+      const typedSeverity = severity as ClinicalSeverity;
 
       if (isDemo) {
         if (isEdit && initialItem?.id !== undefined) {
@@ -129,6 +128,7 @@ export function AddAllergyModal({
             precautions: notes.trim() || undefined,
           });
         }
+        showAppToast(isAr ? "تمت إضافة الحساسية بنجاح." : "Allergy saved successfully.");
         onSaved();
         onClose();
         return;
@@ -140,6 +140,7 @@ export function AddAllergyModal({
       }
 
       const isoDate = new Date(firstDate).toISOString();
+      const combinedNotes = formatAllergyNotes(notes, lastDate);
       if (isEdit && initialItem?.id !== undefined) {
         await MedicalService.updateAllergy({
           id: initialItem.id,
@@ -148,7 +149,7 @@ export function AddAllergyModal({
           date: isoDate,
           reaction: trimmedReaction || undefined,
           severity: typedSeverity || undefined,
-          notes: notes.trim() || undefined,
+          notes: combinedNotes,
         });
       } else {
         await MedicalService.createAllergy({
@@ -157,14 +158,15 @@ export function AddAllergyModal({
           date: isoDate,
           reaction: trimmedReaction || undefined,
           severity: typedSeverity || undefined,
-          notes: notes.trim() || undefined,
+          notes: combinedNotes,
         });
       }
+      showAppToast(isAr ? "تمت إضافة الحساسية بنجاح." : "Allergy saved successfully.");
       onSaved();
       onClose();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : messages["Failed to save medical item to backend."]
+        formatAclError(err, language, messages["Failed to save medical item to backend."])
       );
     } finally {
       setIsSubmitting(false);
@@ -212,7 +214,7 @@ export function AddAllergyModal({
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-[14px]">
             {error && (
-              <div className="p-2.5 rounded-[6px] bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium">
+              <div className="p-2.5 rounded-[6px] bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium break-words [overflow-wrap:anywhere] whitespace-normal">
                 {error}
               </div>
             )}
@@ -292,13 +294,12 @@ export function AddAllergyModal({
                 >
                   {messages.mi_first_occurrence_date} <span className="text-rose-600">*</span>
                 </label>
-                <input
+                <DatePicker
                   id="allergy-first-date"
-                  type="date"
                   required
                   value={firstDate}
-                  onChange={(e) => setFirstDate(e.target.value)}
-                  className="h-[40px] px-[12px] rounded-[6px] border border-[#D0DEFF] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE]"
+                  max={new Date().toISOString().slice(0, 10)}
+                  onChange={(val) => setFirstDate(val)}
                 />
               </div>
 
@@ -309,12 +310,12 @@ export function AddAllergyModal({
                 >
                   {messages.mi_last_occurrence_date}
                 </label>
-                <input
+                <DatePicker
                   id="allergy-last-date"
-                  type="date"
                   value={lastDate}
-                  onChange={(e) => setLastDate(e.target.value)}
-                  className="h-[40px] px-[12px] rounded-[6px] border border-[#D0DEFF] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE]"
+                  min={firstDate || undefined}
+                  max={new Date().toISOString().slice(0, 10)}
+                  onChange={(val) => setLastDate(val)}
                 />
               </div>
             </div>
@@ -338,26 +339,71 @@ export function AddAllergyModal({
 
             <div className="h-px bg-[#DDE7FF] dark:bg-[#292b2f] w-full mt-1" />
 
-            <div className="flex items-center justify-end gap-[12px]">
-              <button
-                type="button"
-                onClick={handleClose}
-                disabled={isSubmitting}
-                className="h-[38px] px-[18px] rounded-[6px] border border-[#D0DEFF] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] hover:bg-slate-50 dark:hover:bg-[#33363b] text-[13px] font-bold text-[#01091E] dark:text-[#fbfeff] cursor-pointer transition-colors"
-              >
-                {messages.Cancel}
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="h-[38px] px-[18px] rounded-[6px] bg-[#02307D] hover:bg-[#01225c] disabled:opacity-60 text-[13px] font-bold text-white cursor-pointer transition-colors"
-              >
-                {isSubmitting ? messages["Saving..."] : messages.mi_save_allergy}
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-[12px]">
+              {isEdit && initialItem?.id !== undefined ? (
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleteDialogOpen(true);
+                  }}
+                  className="h-[38px] px-[14px] rounded-[6px] border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[13px] font-bold text-rose-700 dark:text-rose-300 inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>{isAr ? "حذف" : "Delete"}</span>
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-[12px]">
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  disabled={isSubmitting}
+                  className="h-[38px] px-[18px] rounded-[6px] border border-[#D0DEFF] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] hover:bg-slate-50 dark:hover:bg-[#33363b] text-[13px] font-bold text-[#01091E] dark:text-[#fbfeff] cursor-pointer transition-colors"
+                >
+                  {messages.Cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="h-[38px] px-[18px] rounded-[6px] bg-[#02307D] hover:bg-[#01225c] disabled:opacity-60 text-[13px] font-bold text-white cursor-pointer transition-colors"
+                >
+                  {isSubmitting ? messages["Saving..."] : messages.mi_save_allergy}
+                </button>
+              </div>
             </div>
           </form>
         </div>
       </div>
+
+      <ConfirmDeleteDialog
+        isOpen={deleteDialogOpen}
+        itemLabel={initialItem?.name || allergenName}
+        isDeleting={isDeleting}
+        error={deleteError}
+        onCancel={() => setDeleteDialogOpen(false)}
+        onConfirm={async () => {
+          if (initialItem?.id === undefined) return;
+          setIsDeleting(true);
+          setDeleteError(null);
+          try {
+            if (isDemo) {
+              DemoService.deleteMedicalInfoItem("allergies", Number(initialItem.id));
+            } else {
+              await MedicalService.deleteAllergy(Number(initialItem.id));
+            }
+            setDeleteDialogOpen(false);
+            onSaved(isAr ? "تم حذف سجل الحساسية." : "Allergy record deleted.");
+            onClose();
+          } catch (err) {
+            setDeleteError(formatAclError(err, language));
+          } finally {
+            setIsDeleting(false);
+          }
+        }}
+      />
     </div>
   );
 }

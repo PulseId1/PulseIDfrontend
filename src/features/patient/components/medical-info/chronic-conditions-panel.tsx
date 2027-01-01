@@ -4,6 +4,7 @@ import React from "react";
 import { UIChronicDiseaseItem } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, formatNumber, interpolate } from "@/lib/i18n/formatters";
+import { parseChronicConditionRecord } from "../../utils/medical-info-mappers";
 
 interface ChronicConditionsPanelProps {
   readonly conditions: UIChronicDiseaseItem[];
@@ -98,21 +99,22 @@ export function ChronicConditionsPanel({
         <div className="flex flex-col gap-[16px] w-full">
           {conditions.map((item, idx) => {
             const demoMeta = isDemo ? getFallbackMeta(item.name || "") : null;
+            const parsed = parseChronicConditionRecord(item);
             const subtitle =
-              item.notes ||
+              parsed.freeformNotes ||
               (item.latestReading
                 ? `${item.latestReading}${item.connectedDevice ? ` • ${item.connectedDevice}` : ""}`
                 : demoMeta?.subtitle || "");
-            const diagnosisDate = item.date
-              ? formatDate(item.date, language)
+            const diagnosisDate = parsed.diagnosisDate
+              ? formatDate(parsed.diagnosisDate, language)
               : demoMeta?.diagnosisDate || messages["Not recorded"];
             const diseaseStatus =
-              item.status || demoMeta?.status || messages.mi_status_active_followup;
+              parsed.diseaseStatus || demoMeta?.status || messages["Not recorded"];
             const currentMeds =
-              item.assignedTherapy || demoMeta?.therapy || messages["Not recorded"];
-            const severity = item.severity || demoMeta?.severity || messages["Not recorded"];
+              parsed.currentMeds || demoMeta?.therapy || messages["Not recorded"];
+            const severity = parsed.severity || demoMeta?.severity || messages["Not recorded"];
             const treatingDoctor =
-              item.physician || demoMeta?.doctor || messages["Not recorded"];
+              parsed.treatingDoctor || demoMeta?.doctor || messages["Not recorded"];
 
             return (
               <article

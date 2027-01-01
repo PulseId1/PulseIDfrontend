@@ -172,6 +172,7 @@ export default function PatientProfilePage() {
         editingContact={editingContact}
         onChange={setEditingContact}
         onSubmit={handleUpdateEmergencyContact}
+        onDelete={handleDeleteEmergencyContact}
         onClose={() => setEditingContact(null)}
       />
 

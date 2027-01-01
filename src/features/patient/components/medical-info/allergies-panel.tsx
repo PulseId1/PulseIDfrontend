@@ -4,6 +4,7 @@ import React from "react";
 import { UIAllergyItem } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, formatNumber, interpolate } from "@/lib/i18n/formatters";
+import { parseAllergyRecord } from "../../utils/medical-info-mappers";
 
 interface AllergiesPanelProps {
   readonly allergies: UIAllergyItem[];
@@ -103,27 +104,24 @@ export function AllergiesPanel({
         <div className="flex flex-col gap-[16px] w-full">
           {allergies.map((item, idx) => {
             const demoMeta = isDemo ? getFallbackMeta(item.name || "") : null;
+            const parsed = parseAllergyRecord(item);
             const subtitle =
               item.category ||
               demoMeta?.subtitle ||
               (item.date ? formatDate(item.date, language) : "");
             const reaction =
-              item.reactionType || demoMeta?.reaction || messages["Not recorded"];
-            const severity =
-              item.severity ? translateSeverity(item.severity) : demoMeta?.severity || messages["Not recorded"];
-            const firstOccurrence = item.firstOccurrenceDate
-              ? formatDate(item.firstOccurrenceDate, language)
-              : item.date
-                ? formatDate(item.date, language)
-                : messages["Not recorded"];
-            const lastOccurrence = item.lastOccurrenceDate
-              ? formatDate(item.lastOccurrenceDate, language)
+              parsed.reaction || demoMeta?.reaction || messages["Not recorded"];
+            const severity = parsed.severity
+              ? translateSeverity(parsed.severity)
+              : demoMeta?.severity || messages["Not recorded"];
+            const firstOccurrence = parsed.firstOccurrenceDate
+              ? formatDate(parsed.firstOccurrenceDate, language)
+              : messages["Not recorded"];
+            const lastOccurrence = parsed.lastOccurrenceDate
+              ? formatDate(parsed.lastOccurrenceDate, language)
               : messages["Not recorded"];
             const notes =
-              item.precautions ||
-              item.emergencyWarning ||
-              demoMeta?.notes ||
-              messages["Not recorded"];
+              parsed.notes || demoMeta?.notes || messages["Not recorded"];
 
             return (
               <article

@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { DatePicker } from "@/components/ui/date-picker";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { BloodTypeDTO, MedicalHistoryDTO, UIPatientProfile } from "@/lib/api/patient-types";
+import { BloodTypeDTO, PastMedicalHistoryDTO, UIPatientProfile } from "@/lib/api/patient-types";
 import { ReferenceService } from "@/lib/api/reference-service";
 import { PatientService } from "@/lib/api/patient-service";
 import { syncPatientMedicalInfo } from "@/features/patient/utils/sync-medical-profile";
@@ -45,8 +46,8 @@ export function PatientHealthInfoOnboarding({
   const [allergyInput, setAllergyInput] = useState("");
   const [medicationInput, setMedicationInput] = useState("");
   const [medicalHistoryText, setMedicalHistoryText] = useState(() =>
-    (initialProfile.medicalHistory || [])
-      .map((h) => h.name || h.description)
+    (initialProfile.pastMedicalHistory || [])
+      .map((h) => h.name || h.notes)
       .filter(Boolean)
       .join("\n")
   );
@@ -63,7 +64,7 @@ export function PatientHealthInfoOnboarding({
     allergyIds: number[];
     chronicIds: number[];
     medicationIds: number[];
-    medicalHistory: MedicalHistoryDTO[];
+    pastMedicalHistory: PastMedicalHistoryDTO[];
   }>(() => ({
     allergyIds: (initialProfile.allergyMenu || [])
       .map((a) => a.id)
@@ -74,7 +75,7 @@ export function PatientHealthInfoOnboarding({
     medicationIds: (initialProfile.currentMedications || [])
       .map((m) => m.id)
       .filter((id): id is number => typeof id === "number" && id > 0),
-    medicalHistory: initialProfile.medicalHistory || [],
+    pastMedicalHistory: initialProfile.pastMedicalHistory || [],
   }));
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -292,8 +293,9 @@ export function PatientHealthInfoOnboarding({
 
       if (result.updatedProfile) {
         const refreshed = result.updatedProfile;
-        const refreshedHistory = result.updatedMedicalHistory || refreshed.medicalHistory || [];
-        setFormProfile({ ...refreshed, medicalHistory: refreshedHistory });
+        const refreshedHistory =
+          result.updatedPastMedicalHistory || refreshed.pastMedicalHistory || [];
+        setFormProfile({ ...refreshed, pastMedicalHistory: refreshedHistory });
         setBaseline({
           allergyIds: (refreshed.allergyMenu || [])
             .map((a) => a.id)
@@ -304,7 +306,7 @@ export function PatientHealthInfoOnboarding({
           medicationIds: (refreshed.currentMedications || [])
             .map((m) => m.id)
             .filter((id): id is number => typeof id === "number" && id > 0),
-          medicalHistory: refreshedHistory,
+          pastMedicalHistory: refreshedHistory,
         });
       }
 
@@ -390,13 +392,13 @@ export function PatientHealthInfoOnboarding({
             >
               {messages["Date of Birth"]}
             </label>
-            <input
+            <DatePicker
               id="onboarding-birth-date"
-              type="date"
               value={formProfile.birthDate ? formProfile.birthDate.split("T")[0] : ""}
-              aria-invalid={Boolean(fieldErrors.birthDate)}
-              onChange={(e) => {
-                setFormProfile((prev) => ({ ...prev, birthDate: e.target.value }));
+              max={new Date().toISOString().slice(0, 10)}
+              ariaInvalid={Boolean(fieldErrors.birthDate)}
+              onChange={(val) => {
+                setFormProfile((prev) => ({ ...prev, birthDate: val }));
                 if (fieldErrors.birthDate) {
                   setFieldErrors((prev) => ({ ...prev, birthDate: undefined }));
                 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { DatePicker } from "@/components/ui/date-picker";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   PatientNavbar,
@@ -11,7 +12,7 @@ import {
 import { PatientService, EMPTY_PATIENT_PROFILE } from "@/lib/api/patient-service";
 import { MedicalService } from "@/lib/api/medical-service";
 import { ReferenceService } from "@/lib/api/reference-service";
-import { UIPatientProfile, BloodTypeDTO, MedicalHistoryDTO } from "@/lib/api/patient-types";
+import { UIPatientProfile, BloodTypeDTO, PastMedicalHistoryDTO } from "@/lib/api/patient-types";
 import { syncPatientMedicalInfo, MedicalCollectionBaseline } from "@/features/patient/utils/sync-medical-profile";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -59,7 +60,7 @@ function PatientHealthInfoEditContent() {
     allergyIds: [],
     chronicIds: [],
     medicationIds: [],
-    medicalHistory: [],
+    pastMedicalHistory: [],
   });
 
   useEffect(() => {
@@ -70,11 +71,11 @@ function PatientHealthInfoEditContent() {
         const data = await PatientService.getPatientProfile();
         if (!active) return;
 
-        let loadedHistory: MedicalHistoryDTO[] = data.medicalHistory || [];
+        let loadedHistory: PastMedicalHistoryDTO[] = data.pastMedicalHistory || [];
         const pid = (data.id || userId || "").trim();
         if (!isDemo && pid) {
-          const [mhRes, alRes, chRes, cmRes] = await Promise.allSettled([
-            MedicalService.getMedicalHistory(pid, 1, 50),
+          const [pmhRes, alRes, chRes, cmRes] = await Promise.allSettled([
+            MedicalService.getPastMedicalHistory(pid, 1, 50),
             (!data.allergyMenu || data.allergyMenu.length === 0)
               ? MedicalService.getAllergies(pid, 1, 50)
               : Promise.resolve(null),
@@ -85,8 +86,8 @@ function PatientHealthInfoEditContent() {
               ? MedicalService.getCurrentMedications(pid, 1, 50)
               : Promise.resolve(null),
           ]);
-          if (mhRes.status === "fulfilled" && mhRes.value.result.length > 0) {
-            loadedHistory = mhRes.value.result;
+          if (pmhRes.status === "fulfilled" && pmhRes.value.result.length > 0) {
+            loadedHistory = pmhRes.value.result;
           }
           if (alRes.status === "fulfilled" && alRes.value?.result) {
             data.allergyMenu = alRes.value.result;
@@ -101,7 +102,7 @@ function PatientHealthInfoEditContent() {
 
         if (!active) return;
 
-        setProfile({ ...data, medicalHistory: loadedHistory });
+        setProfile({ ...data, pastMedicalHistory: loadedHistory });
         baselineRef.current = {
           allergyIds: (data.allergyMenu || [])
             .map((a) => a.id)
@@ -112,7 +113,7 @@ function PatientHealthInfoEditContent() {
           medicationIds: (data.currentMedications || [])
             .map((m) => m.id)
             .filter((id): id is number => typeof id === "number" && id > 0),
-          medicalHistory: loadedHistory,
+          pastMedicalHistory: loadedHistory,
         };
 
         if (isDemo && data.pastMedicalHistory && data.pastMedicalHistory.length > 0) {
@@ -125,7 +126,7 @@ function PatientHealthInfoEditContent() {
         } else if (loadedHistory.length > 0) {
           setMedicalHistoryText(
             loadedHistory
-              .map((h) => h.name || h.description)
+              .map((h) => h.name || h.notes)
               .filter(Boolean)
               .join("\n")
           );
@@ -281,8 +282,9 @@ function PatientHealthInfoEditContent() {
 
       if (result.updatedProfile) {
         const refreshed = result.updatedProfile;
-        const refreshedHistory = result.updatedMedicalHistory || refreshed.medicalHistory || [];
-        setProfile({ ...refreshed, medicalHistory: refreshedHistory });
+        const refreshedHistory =
+          result.updatedPastMedicalHistory || refreshed.pastMedicalHistory || [];
+        setProfile({ ...refreshed, pastMedicalHistory: refreshedHistory });
         baselineRef.current = {
           allergyIds: (refreshed.allergyMenu || [])
             .map((a) => a.id)
@@ -293,7 +295,7 @@ function PatientHealthInfoEditContent() {
           medicationIds: (refreshed.currentMedications || [])
             .map((m) => m.id)
             .filter((id): id is number => typeof id === "number" && id > 0),
-          medicalHistory: refreshedHistory,
+          pastMedicalHistory: refreshedHistory,
         };
       }
 
@@ -504,15 +506,13 @@ function PatientHealthInfoEditContent() {
             {/* Date of Birth */}
             <div className="flex flex-col gap-2">
               <label htmlFor="edit-birth-date" className="text-[14px] font-semibold text-[#01091E] dark:text-[#fbfeff]">{dict.patient.messages["Date of Birth"]}</label>
-              <div className="relative">
-                <input
-                  id="edit-birth-date"
-                  type="date"
-                  value={profile.birthDate ? profile.birthDate.split("T")[0] : ""}
-                  onChange={(e) => setProfile({ ...profile, birthDate: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] focus:border-transparent font-sans"
-                />
-              </div>
+              <DatePicker
+                id="edit-birth-date"
+                value={profile.birthDate ? profile.birthDate.split("T")[0] : ""}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(val) => setProfile({ ...profile, birthDate: val })}
+                className="w-full h-[46px] px-4 rounded-xl border border-[#DCE4F0] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[14px] text-[#01091E] dark:text-[#fbfeff] focus:outline-none focus:ring-2 focus:ring-[#0080DF] focus:border-transparent font-sans"
+              />
             </div>
 
             {/* Blood Type */}

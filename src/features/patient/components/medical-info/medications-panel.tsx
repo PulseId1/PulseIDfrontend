@@ -5,6 +5,7 @@ import Image from "next/image";
 import { UICurrentMedicationItem } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, formatNumber, interpolate } from "@/lib/i18n/formatters";
+import { parseMedicationRecord } from "../../utils/medical-info-mappers";
 
 interface MedicationsPanelProps {
   readonly medications: UICurrentMedicationItem[];
@@ -124,23 +125,24 @@ export function MedicationsPanel({
         <div className="flex flex-col gap-[16px] w-full">
           {medications.map((item, idx) => {
             const demoMeta = isDemo ? getFallbackMeta(item.name || "") : null;
-            const statusText =
-              item.status || demoMeta?.statusPill || messages.Active;
+            const parsed = parseMedicationRecord(item);
+            const rawStatusText = parsed.clinicalStatus || demoMeta?.statusPill || "";
+            const statusText = rawStatusText || messages["Not recorded"];
             const isPrn =
-              demoMeta?.isPrn || statusText.toLowerCase().includes("prn");
+              demoMeta?.isPrn || rawStatusText.toLowerCase().includes("prn");
             const subtitle =
               item.subtitle ||
               demoMeta?.subtitle ||
               (item.date ? formatDate(item.date, language) : "");
             const dosage =
-              item.dosage || demoMeta?.dosage || messages["Not recorded"];
+              parsed.dosage || demoMeta?.dosage || messages["Not recorded"];
             const dosageDetail = item.dosageDetail || demoMeta?.dosageDetail || "";
             const frequency =
-              item.frequency || demoMeta?.frequency || messages["Not recorded"];
+              parsed.frequency || demoMeta?.frequency || messages["Not recorded"];
             const frequencyDetail =
               item.frequencyDetail || demoMeta?.frequencyDetail || "";
             const instructions =
-              item.instructions || demoMeta?.instructions || messages["Not recorded"];
+              parsed.instructions || demoMeta?.instructions || messages["Not recorded"];
             const instructionsDetail = demoMeta?.instructionsDetail || "";
             const assignedBy = item.assignedBy || demoMeta?.assigned || "";
             const dispensed = item.pharmacy || demoMeta?.dispensed || "";
