@@ -826,6 +826,36 @@ export class DemoService {
   }
 
   /**
+   * Deletes an item from a demo patient's medical info category.
+   */
+  static deleteMedicalInfoItem(
+    type: "chronic" | "allergies" | "medications" | "surgeries",
+    id: number
+  ): UIPatientProfile {
+    const profile = this.getPatientProfile();
+    if (type === "chronic") {
+      return this.updatePatientProfile({
+        chronicDiseases: (profile.chronicDiseases || []).filter((c) => c.id !== id),
+      });
+    }
+    if (type === "allergies") {
+      return this.updatePatientProfile({
+        allergyMenu: (profile.allergyMenu || []).filter((a) => a.id !== id),
+      });
+    }
+    if (type === "medications") {
+      return this.updatePatientProfile({
+        currentMedications: (profile.currentMedications || []).filter((m) => m.id !== id),
+      });
+    }
+    return this.updatePatientProfile({
+      previousSurgicalProcedures: (profile.previousSurgicalProcedures || []).filter(
+        (s) => s.id !== id
+      ),
+    });
+  }
+
+  /**
    * Updates the demo patient's profile image (stored as data URL in profileImageName).
    */
   static updatePatientAvatar(dataUrl: string, accountId?: string): UIPatientProfile {
@@ -931,6 +961,20 @@ export class DemoService {
       id: `rec-${Date.now()}`,
     };
     const updated = [newRecord, ...current];
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(DEMO_STORAGE_KEYS.RECORDS, JSON.stringify(updated));
+      } catch {}
+    }
+    return updated;
+  }
+
+  /**
+   * Deletes a demo medical record locally by ID.
+   */
+  static deleteMedicalRecord(id: string): MedicalRecordItem[] {
+    const current = this.getMedicalRecords();
+    const updated = current.filter((item) => item.id !== id);
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem(DEMO_STORAGE_KEYS.RECORDS, JSON.stringify(updated));
