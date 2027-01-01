@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { UIPatientProfile } from "@/lib/api/patient-types";
 import { PatientService, EMPTY_PATIENT_PROFILE } from "@/lib/api/patient-service";
 import { MedicalService } from "@/lib/api/medical-service";
 import { DemoService } from "@/lib/demo/demo-service";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { normalizeMedicalInfoTab } from "../utils/medical-info-tabs";
 
 export type HealthSubcategory = "chronic" | "allergies" | "medications" | "surgeries";
 
@@ -39,8 +40,11 @@ async function copyUrlToClipboard(): Promise<void> {
 export function useMedicalInfo(options?: {
   targetPatientId?: string | null;
   skipFetch?: boolean;
+  syncUrl?: boolean;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { isDemo, userId, userRole } = useAuth();
   const { dict } = useLanguage();
   const loginExpiredPath =
@@ -51,7 +55,29 @@ export function useMedicalInfo(options?: {
       : "/auth/login?role=patient&expired=true";
   const effectivePatientId = options?.targetPatientId || userId;
   const skipFetch = Boolean(options?.skipFetch);
-  const [activeTab, setActiveTab] = useState<HealthSubcategory>("chronic");
+  const syncUrl = options?.syncUrl ?? true;
+
+  const urlTabParam = searchParams.get("tab");
+  const [localTab, setLocalTab] = useState<HealthSubcategory>(() =>
+    normalizeMedicalInfoTab(urlTabParam, "chronic"),
+  );
+  const activeTab: HealthSubcategory = syncUrl
+    ? normalizeMedicalInfoTab(urlTabParam, "chronic")
+    : localTab;
+
+  const setActiveTab = useCallback(
+    (nextTab: HealthSubcategory) => {
+      if (!syncUrl) {
+        setLocalTab(nextTab);
+        return;
+      }
+      const nextParams = new URLSearchParams(searchParams.toString());
+      nextParams.set("tab", nextTab);
+      const query = nextParams.toString();
+      router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams, syncUrl],
+  );
   const [profile, setProfile] = useState<UIPatientProfile>(EMPTY_PATIENT_PROFILE);
   const [shareToast, setShareToast] = useState(false);
   const [healthInfoToast, setHealthInfoToast] = useState(false);

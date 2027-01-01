@@ -5,13 +5,17 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { AccessRequestItem, AccessRequestPermission, UIPatientProfile } from "@/lib/api/types";
 import { PatientService, EMPTY_PATIENT_PROFILE } from "@/lib/api/patient-service";
 import { RequestsService } from "@/lib/api/requests-service";
+import {
+  type ResolvedClinicianInfo,
+  formatClinicianDisplayName,
+  resolveClinicianMap,
+} from "@/lib/api/user-name-resolver";
 import { DemoService } from "@/lib/demo/demo-service";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
   formatDate,
   interpolate,
   isMeaningfulText,
-  pickLocalizedText,
 } from "@/lib/i18n/formatters";
 
 export type ModalType = "approve" | "reject" | "revoke" | null;
@@ -115,7 +119,10 @@ export function useAccessRequests() {
   }
 
   const mapLiveItems = useCallback(
-    (mergedList: RawLiveRequest[]): AccessRequestItem[] =>
+    (
+      mergedList: RawLiveRequest[],
+      clinicianMap: Record<string, ResolvedClinicianInfo> = {}
+    ): AccessRequestItem[] =>
       mergedList.map((item, idx) => {
         const idStr = String(item.id ?? item.requestId ?? idx + 1);
         const status = resolveRequestStatus(item);
@@ -131,19 +138,51 @@ export function useAccessRequests() {
                 },
               ];
 
-        const fallbackDoctor = `${dict.common.nav.roles.doctorShort} #${String(
-          item.doctorId || idStr
-        ).slice(0, 8)}`;
+        const normalizedDoctorId =
+          typeof item.doctorId === "string" && item.doctorId.trim()
+            ? item.doctorId.trim()
+            : undefined;
+        const resolvedClinician = normalizedDoctorId
+          ? clinicianMap[normalizedDoctorId.toLowerCase()]
+          : undefined;
+        const isPharmacistRequester = resolvedClinician?.typeId === 3;
+
+        const fallbackDoctor = isPharmacistRequester
+          ? language === "ar"
+            ? "صيدلي مسجل"
+            : "Registered Pharmacist"
+          : dict.patient.messages["Registered Physician"];
+
+        const resolvedDoctorName =
+          formatClinicianDisplayName(resolvedClinician, language, {
+            inlineNameEn: item.doctorNameEn ?? item.doctorName,
+            inlineNameAr: item.doctorNameAr ?? item.doctorName,
+            roleHint: isPharmacistRequester ? "pharmacist" : "doctor",
+            fallbackLabel: fallbackDoctor,
+          }) || fallbackDoctor;
 
         const specialty =
-          [item.doctorSpecialty, item.specialty, item.specialization].find(
-            isMeaningfulText
-          )?.trim() || dict.patient.messages["Registered Physician"];
+          [
+            item.doctorSpecialty,
+            item.specialty,
+            item.specialization,
+            resolvedClinician?.specialization,
+          ].find(isMeaningfulText)?.trim() ||
+          (isPharmacistRequester
+            ? language === "ar"
+              ? "صيدلي إكلينيكي"
+              : "Clinical Pharmacist"
+            : dict.patient.messages["Registered Physician"]);
 
         const hospitalClinic =
-          [item.hospitalClinic, item.hospital, item.clinic_Hospital].find(
-            isMeaningfulText
-          )?.trim() || dict.patient.messages["Authorized Clinical Network"];
+          [
+            item.hospitalClinic,
+            item.hospital,
+            item.clinic_Hospital,
+            resolvedClinician?.pharmacyName,
+            resolvedClinician?.clinicHospital,
+          ].find(isMeaningfulText)?.trim() ||
+          dict.patient.messages["Authorized Clinical Network"];
 
         const reasonForAccess =
           [item.reasonForAccess, item.note].find(isMeaningfulText)?.trim() ||
@@ -155,22 +194,14 @@ export function useAccessRequests() {
             typeof item.requestCode === "string" && item.requestCode.trim()
               ? item.requestCode.trim()
               : `AR-${idStr}`,
-          doctorId:
-            typeof item.doctorId === "string" && item.doctorId.trim()
-              ? item.doctorId.trim()
-              : undefined,
-          doctorName: pickLocalizedText(
-            item.doctorNameEn ?? item.doctorName,
-            item.doctorNameAr ?? item.doctorName,
-            language,
-            fallbackDoctor
-          ),
+          doctorId: normalizedDoctorId,
+          doctorName: resolvedDoctorName,
           doctorSpecialty: specialty,
           hospitalClinic,
           avatarUrl:
-            typeof item.avatarUrl === "string" && item.avatarUrl.trim()
+            (typeof item.avatarUrl === "string" && item.avatarUrl.trim()
               ? item.avatarUrl.trim()
-              : "",
+              : resolvedClinician?.avatarUrl) || "",
           status,
           requestedDate: requestedDateVal,
           approvedDate:
@@ -190,7 +221,7 @@ export function useAccessRequests() {
             : "",
         };
       }),
-    [dict.common.nav.roles.doctorShort, dict.patient.messages, language]
+    [dict.patient.messages, language]
   );
 
   const fetchLiveAccessPayload = useCallback(async () => {
@@ -254,13 +285,18 @@ export function useAccessRequests() {
       }
     }
 
+    const mergedValues = Array.from(mergedById.values());
+    const clinicianMap = await resolveClinicianMap(
+      mergedValues.map((item) => item.doctorId)
+    );
+
     return {
       profile:
         profileRes.status === "fulfilled" && profileRes.value
           ? profileRes.value
           : null,
       counts: countsResult.status === "fulfilled" ? countsResult.value : null,
-      mapped: mapLiveItems(Array.from(mergedById.values())),
+      mapped: mapLiveItems(mergedValues, clinicianMap),
     };
   }, [userId, mapLiveItems]);
 

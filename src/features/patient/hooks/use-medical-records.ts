@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PatientService } from "@/lib/api/patient-service";
 import { MedicalService } from "@/lib/api/medical-service";
 import { MedicalRecordItem, UIPatientProfile } from "@/lib/api/patient-types";
@@ -12,9 +13,12 @@ import {
   RadiologyTestsService,
   DiagnosesService,
   OTCService,
+  formatClinicianDisplayName,
+  resolveClinicianMap,
 } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, interpolate } from "@/lib/i18n/formatters";
+import { normalizeRecordTab } from "../utils/record-tabs";
 
 export type RecordCategory =
   | "labs"
@@ -53,24 +57,35 @@ export function useMedicalRecords(options?: {
   targetPatientId?: string | null;
   skipFetch?: boolean;
   initialTab?: RecordCategory;
+  syncUrl?: boolean;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const syncUrl = options?.syncUrl ?? true;
+  const fallbackTab: RecordCategory = options?.initialTab ?? "history";
+  const urlTabParam = syncUrl ? searchParams.get("tab") : null;
+  const urlResolvedTab = normalizeRecordTab(urlTabParam, fallbackTab);
+
   const { isDemo, userId } = useAuth();
   const { language, dict } = useLanguage();
   const effectivePatientId = options?.targetPatientId || userId;
   const skipFetch = Boolean(options?.skipFetch);
-  const [activeTab, setActiveTab] = useState<RecordCategory>(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get("tab") as RecordCategory;
-      if (
-        tabParam &&
-        ["labs", "radiology", "history", "diagnoses", "prescriptions", "otc"].includes(tabParam)
-      ) {
-        return tabParam;
-      }
-    }
-    return options?.initialTab ?? "history";
-  });
+  const [localTab, setLocalTab] = useState<RecordCategory>(() => urlResolvedTab);
+  const activeTab: RecordCategory = syncUrl ? urlResolvedTab : localTab;
+
+  const setActiveTab = useCallback(
+    (nextTab: RecordCategory) => {
+      setLocalTab(nextTab);
+      if (!syncUrl) return;
+      const params = new URLSearchParams(searchParams.toString());
+      if (params.get("tab") === nextTab) return;
+      params.set("tab", nextTab);
+      const nextUrl = `${pathname}?${params.toString()}`;
+      router.push(nextUrl, { scroll: false });
+    },
+    [pathname, router, searchParams, syncUrl],
+  );
   const [dicomModalItem, setDicomModalItem] = useState<MedicalRecordItem | null>(null);
   const [pdfPreviewItem, setPdfPreviewItem] = useState<MedicalRecordItem | null>(null);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
@@ -212,11 +227,77 @@ export function useMedicalRecords(options?: {
 
       if (cancelled) return;
 
+      const clinicianIdsToResolve: Array<string | null | undefined> = [];
+      if (rxRes.status === "fulfilled") {
+        (rxRes.value.result || []).forEach((rx) => {
+          clinicianIdsToResolve.push(rx.doctorId, rx.pharmacistId);
+        });
+      }
+      if (labRes.status === "fulfilled") {
+        (labRes.value.result || []).forEach((lab) => {
+          if (!lab.labDoctorName?.trim()) clinicianIdsToResolve.push(lab.doctorId);
+        });
+      }
+      if (radRes.status === "fulfilled") {
+        (radRes.value.result || []).forEach((rad) => {
+          if (!rad.radiologyDoctorName?.trim()) clinicianIdsToResolve.push(rad.doctorId);
+        });
+      }
+      if (diagRes.status === "fulfilled") {
+        (diagRes.value.result || []).forEach((diag) => {
+          clinicianIdsToResolve.push(diag.doctorId);
+        });
+      }
+      if (otcRes.status === "fulfilled") {
+        (otcRes.value.result || []).forEach((otc) => {
+          if (!otc.pharmacyDoctorName?.trim()) clinicianIdsToResolve.push(otc.doctorId);
+        });
+      }
+      if (histRes.status === "fulfilled") {
+        (histRes.value.result || []).forEach((h) => {
+          clinicianIdsToResolve.push(h.doctorId);
+        });
+      }
+
+      const clinicianMap = await resolveClinicianMap(clinicianIdsToResolve);
+      if (cancelled) return;
+
+      const lookupClinician = (id?: string | null) =>
+        id?.trim() ? clinicianMap[id.trim().toLowerCase()] : undefined;
+
       const liveItems: MedicalRecordItem[] = [];
       const errors: string[] = [];
 
       if (rxRes.status === "fulfilled") {
         (rxRes.value.result || []).forEach((rx) => {
+          const rawRx = rx as Record<string, unknown>;
+          const docInfo = lookupClinician(rx.doctorId);
+          const pharmInfo = lookupClinician(rx.pharmacistId);
+          const resolvedDoctor = rx.doctorId
+            ? formatClinicianDisplayName(docInfo, language, {
+                inlineNameEn:
+                  typeof rawRx.doctorNameEn === "string"
+                    ? rawRx.doctorNameEn
+                    : typeof rawRx.doctorName === "string"
+                    ? rawRx.doctorName
+                    : null,
+                inlineNameAr:
+                  typeof rawRx.doctorNameAr === "string" ? rawRx.doctorNameAr : null,
+                roleHint: "doctor",
+                includeSpecialty: true,
+                fallbackLabel: dict.patient.messages["Attending Doctor"],
+              })
+            : undefined;
+          const resolvedPharmacist =
+            rx.pharmacyDoctorName?.trim() ||
+            (rx.pharmacistId
+              ? formatClinicianDisplayName(pharmInfo, language, {
+                  roleHint: "pharmacist",
+                })
+              : undefined);
+          const resolvedPharmacyName =
+            rx.pharmacyName?.trim() || pharmInfo?.pharmacyName || undefined;
+
           liveItems.push({
             id: `rx-${rx.id ?? Math.random()}`,
             recordId: typeof rx.id === "number" ? rx.id : undefined,
@@ -227,11 +308,15 @@ export function useMedicalRecords(options?: {
             description: rx.description || undefined,
             date: rx.date ? formatDate(rx.date, language) : dict.patient.messages.Recent,
             rawDate: rx.date || undefined,
-            facility: rx.pharmacyName || "PulseID Certified Clinic",
-            doctor: rx.doctorId ? `Doctor #${rx.doctorId.slice(0, 8)}` : undefined,
+            facility:
+              resolvedPharmacyName ||
+              docInfo?.clinicHospital ||
+              "PulseID Certified Clinic",
+            doctor: resolvedDoctor,
             doctorId: rx.doctorId || undefined,
             statusId: rx.statusId,
-            pharmacyName: rx.pharmacyName || undefined,
+            pharmacyName: resolvedPharmacyName,
+            pharmacistName: resolvedPharmacist,
             pharmacistId: rx.pharmacistId || undefined,
             dispensedDate: rx.dispensedDate || undefined,
             receiptNumber: rx.receiptNumber || undefined,
@@ -256,6 +341,12 @@ export function useMedicalRecords(options?: {
 
       if (labRes.status === "fulfilled") {
         (labRes.value.result || []).forEach((lab) => {
+          const docInfo = lookupClinician(lab.doctorId);
+          const resolvedLabDoc =
+            lab.labDoctorName?.trim() ||
+            (lab.doctorId
+              ? formatClinicianDisplayName(docInfo, language, { roleHint: "doctor" })
+              : undefined);
           liveItems.push({
             id: `lab-${lab.id ?? Math.random()}`,
             recordId: typeof lab.id === "number" ? lab.id : undefined,
@@ -267,8 +358,8 @@ export function useMedicalRecords(options?: {
             rawDate: lab.date || undefined,
             facility: lab.labName || "Diagnostic Laboratory",
             laboratory: lab.labName || "Diagnostic Laboratory",
-            doctor: lab.labDoctorName || undefined,
-            requestedBy: lab.labDoctorName || undefined,
+            doctor: resolvedLabDoc,
+            requestedBy: resolvedLabDoc,
             performedBy: lab.labDescription || undefined,
             doctorId: lab.doctorId || undefined,
             statusBadge: {
@@ -276,6 +367,8 @@ export function useMedicalRecords(options?: {
               variant: "final",
             },
             findings: lab.results || lab.note || "Specimen processed.",
+            instructions:
+              lab.note && lab.note !== lab.results ? lab.note : undefined,
           });
         });
       } else {
@@ -284,6 +377,12 @@ export function useMedicalRecords(options?: {
 
       if (radRes.status === "fulfilled") {
         (radRes.value.result || []).forEach((rad) => {
+          const docInfo = lookupClinician(rad.doctorId);
+          const resolvedRadDoc =
+            rad.radiologyDoctorName?.trim() ||
+            (rad.doctorId
+              ? formatClinicianDisplayName(docInfo, language, { roleHint: "doctor" })
+              : undefined);
           liveItems.push({
             id: `rad-${rad.id ?? Math.random()}`,
             recordId: typeof rad.id === "number" ? rad.id : undefined,
@@ -295,13 +394,19 @@ export function useMedicalRecords(options?: {
             rawDate: rad.date || undefined,
             facility: rad.radiologyCenterName || "Radiology Center",
             bodyPart: rad.radiologyDescription || undefined,
-            doctor: rad.radiologyDoctorName || undefined,
-            performedBy: rad.radiologyDoctorName || undefined,
+            doctor: resolvedRadDoc,
+            performedBy: rad.radiologyDoctorName?.trim() || resolvedRadDoc,
             doctorId: rad.doctorId || undefined,
             studyCode: rad.id ? `RAD-${rad.id}` : undefined,
             dicomViewerUrl: "#dicom",
             statusBadge: { label: dict.patient.messages.Final, variant: "final" },
             findings: rad.results || rad.note || "Radiology report recorded.",
+            description:
+              rad.description && rad.description !== rad.name
+                ? rad.description
+                : undefined,
+            instructions:
+              rad.note && rad.note !== rad.results ? rad.note : undefined,
           });
         });
       } else {
@@ -310,6 +415,13 @@ export function useMedicalRecords(options?: {
 
       if (diagRes.status === "fulfilled") {
         (diagRes.value.result || []).forEach((diag) => {
+          const docInfo = lookupClinician(diag.doctorId);
+          const resolvedDiagDoc = diag.doctorId
+            ? formatClinicianDisplayName(docInfo, language, {
+                roleHint: "doctor",
+                fallbackLabel: dict.patient.messages["Attending Doctor"],
+              })
+            : undefined;
           liveItems.push({
             id: `diag-${diag.id ?? Math.random()}`,
             recordId: typeof diag.id === "number" ? diag.id : undefined,
@@ -319,7 +431,11 @@ export function useMedicalRecords(options?: {
             subtitle: diag.description || "Medical finding",
             date: diag.date ? formatDate(diag.date, language) : dict.patient.messages.Recent,
             rawDate: diag.date || undefined,
-            facility: diag.clinicName || "PulseID Healthcare Network",
+            facility:
+              diag.clinicName ||
+              docInfo?.clinicHospital ||
+              "PulseID Healthcare Network",
+            doctor: resolvedDiagDoc,
             doctorId: diag.doctorId || undefined,
             severity: diag.severity || undefined,
             followUp: diag.followUpDate ? formatDate(diag.followUpDate, language) : undefined,
@@ -338,20 +454,29 @@ export function useMedicalRecords(options?: {
 
       if (otcRes.status === "fulfilled") {
         (otcRes.value.result || []).forEach((otc) => {
+          const pharmInfo = lookupClinician(otc.doctorId);
+          const resolvedOtcPharm =
+            otc.pharmacyDoctorName?.trim() ||
+            (otc.doctorId
+              ? formatClinicianDisplayName(pharmInfo, language, {
+                  roleHint: "pharmacist",
+                })
+              : undefined);
           liveItems.push({
             id: `otc-${otc.id ?? Math.random()}`,
             recordId: typeof otc.id === "number" ? otc.id : undefined,
             recordType: "OTC",
             category: "otc",
             title: otc.name || dict.patient.messages["OTC Dispensation"],
-            subtitle: otc.pharmacyName || "Pharmacy Record",
+            subtitle: otc.pharmacyName || pharmInfo?.pharmacyName || "Pharmacy Record",
             date: otc.date ? formatDate(otc.date, language) : dict.patient.messages.Recent,
             rawDate: otc.date || undefined,
-            facility: otc.pharmacyName || "Community Pharmacy",
-            doctor: otc.pharmacyDoctorName || undefined,
+            facility: otc.pharmacyName || pharmInfo?.pharmacyName || "Community Pharmacy",
+            doctor: resolvedOtcPharm,
+            pharmacistName: resolvedOtcPharm,
             doctorId: otc.doctorId || undefined,
             pharmacistId: otc.doctorId || undefined,
-            pharmacyName: otc.pharmacyName || undefined,
+            pharmacyName: otc.pharmacyName || pharmInfo?.pharmacyName || undefined,
             statusBadge: { label: dict.patient.messages.Active, variant: "active" },
             findings: otc.note || otc.description || "Over-the-counter dispensation logged.",
           });
@@ -362,6 +487,10 @@ export function useMedicalRecords(options?: {
 
       if (histRes.status === "fulfilled") {
         (histRes.value.result || []).forEach((h) => {
+          const docInfo = lookupClinician(h.doctorId);
+          const resolvedHistDoc = h.doctorId
+            ? formatClinicianDisplayName(docInfo, language, { roleHint: "doctor" })
+            : undefined;
           liveItems.push({
             id: `mh-${h.id ?? Math.random()}`,
             recordId: typeof h.id === "number" ? h.id : undefined,
@@ -371,7 +500,9 @@ export function useMedicalRecords(options?: {
             subtitle: h.description || "Clinical event",
             date: h.date ? formatDate(h.date, language) : dict.patient.messages.Recent,
             rawDate: h.date || undefined,
-            facility: "PulseID Healthcare Network",
+            facility: docInfo?.clinicHospital || "PulseID Healthcare Network",
+            doctor: resolvedHistDoc,
+            doctorId: h.doctorId || undefined,
             statusBadge: { label: dict.patient.messages.Resolved, variant: "resolved" },
             findings: h.note || h.results || "Recorded medical history.",
           });

@@ -1,5 +1,5 @@
 import {
-  MedicalHistoryDTO,
+  PastMedicalHistoryDTO,
   UIPatientProfile,
   UserAddUpdateDTO,
 } from "@/lib/api/types";
@@ -11,7 +11,7 @@ export interface MedicalCollectionBaseline {
   allergyIds: number[];
   chronicIds: number[];
   medicationIds: number[];
-  medicalHistory: MedicalHistoryDTO[];
+  pastMedicalHistory: PastMedicalHistoryDTO[];
 }
 
 export interface SyncMedicalInfoInput {
@@ -26,7 +26,7 @@ export interface SyncMedicalInfoResult {
   success: boolean;
   errors: string[];
   updatedProfile?: UIPatientProfile;
-  updatedMedicalHistory?: MedicalHistoryDTO[];
+  updatedPastMedicalHistory?: PastMedicalHistoryDTO[];
 }
 
 async function syncSimpleNamedCollection<T extends { id?: number; name?: string | null }>(
@@ -114,7 +114,7 @@ export async function syncPatientMedicalInfo({
       success: true,
       errors: [],
       updatedProfile: updated,
-      updatedMedicalHistory: [],
+      updatedPastMedicalHistory: [],
     };
   }
 
@@ -197,24 +197,24 @@ export async function syncPatientMedicalInfo({
     errors
   );
 
-  // 5. Sync Medical History -> /api/v1/MedicalHistory/{Create,Update,delete}
-  const initialHistory = baseline.medicalHistory || [];
+  // 5. Sync Previous Medical History -> /api/v1/PastMedicalHistory/{Create,Update,delete}
+  //    (Patients are authorized for PastMedicalHistory; MedicalHistory/Create returns 403 for typeId 1.)
+  const initialHistory = baseline.pastMedicalHistory || [];
   const sharedCount = Math.min(historyLines.length, initialHistory.length);
 
   for (let i = 0; i < sharedCount; i++) {
     const existing = initialHistory[i];
     const nextLine = historyLines[i];
-    const prevName = (existing.name || existing.description || "").trim();
+    const prevName = (existing.name || existing.notes || "").trim();
     if (prevName !== nextLine && typeof existing.id === "number" && existing.id > 0) {
       try {
-        await MedicalService.updateMedicalHistory({
-          ...existing,
+        await MedicalService.updatePastMedicalHistory({
           id: existing.id,
           patientId: resolvedPatientId,
           name: nextLine,
-          description: nextLine,
-          statusId: existing.statusId ?? 0,
-          date: nowIso,
+          clinicalStatus: existing.clinicalStatus || "Resolved",
+          notes: existing.notes || undefined,
+          date: existing.date || nowIso,
         });
       } catch (err) {
         errors.push(
@@ -229,11 +229,10 @@ export async function syncPatientMedicalInfo({
   for (let i = initialHistory.length; i < historyLines.length; i++) {
     const nextLine = historyLines[i];
     try {
-      await MedicalService.createMedicalHistory({
+      await MedicalService.createPastMedicalHistory({
         patientId: resolvedPatientId,
         name: nextLine,
-        description: nextLine,
-        statusId: 0,
+        clinicalStatus: "Resolved",
         date: nowIso,
       });
     } catch (err) {
@@ -249,7 +248,7 @@ export async function syncPatientMedicalInfo({
     const removed = initialHistory[i];
     if (typeof removed.id === "number" && removed.id > 0) {
       try {
-        const ok = await MedicalService.deleteMedicalHistory(removed.id);
+        const ok = await MedicalService.deletePastMedicalHistory(removed.id);
         if (!ok) {
           errors.push(`Failed to remove medical history item #${removed.id}.`);
         }
@@ -265,21 +264,21 @@ export async function syncPatientMedicalInfo({
 
   // 6. Reload fresh state from backend so callers never show stale or fake data
   let reloadedProfile: UIPatientProfile | undefined;
-  let reloadedHistory: MedicalHistoryDTO[] = [];
+  let reloadedHistory: PastMedicalHistoryDTO[] = [];
   try {
     const [freshProfile, historyRes] = await Promise.all([
       PatientService.getPatientProfile(resolvedPatientId),
-      MedicalService.getMedicalHistory(resolvedPatientId, 1, 50).catch(() => ({
+      MedicalService.getPastMedicalHistory(resolvedPatientId, 1, 50).catch(() => ({
         result: [],
         pageNumber: 1,
         pageSize: 50,
         totalCount: 0,
       })),
     ]);
-    reloadedHistory = historyRes.result || freshProfile.medicalHistory || [];
+    reloadedHistory = historyRes.result || freshProfile.pastMedicalHistory || [];
     reloadedProfile = {
       ...freshProfile,
-      medicalHistory: reloadedHistory,
+      pastMedicalHistory: reloadedHistory,
     };
   } catch (err) {
     errors.push(
@@ -291,6 +290,6 @@ export async function syncPatientMedicalInfo({
     success: errors.length === 0,
     errors,
     updatedProfile: reloadedProfile,
-    updatedMedicalHistory: reloadedHistory,
+    updatedPastMedicalHistory: reloadedHistory,
   };
 }

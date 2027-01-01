@@ -10,6 +10,7 @@ import { UIPatientProfile, EmergencyContactDTO } from "@/lib/api/patient-types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { showAppToast } from "@/components/ui/app-toast";
 import { formatDate } from "@/lib/i18n/formatters";
 import type { Language } from "@/lib/i18n/types";
 
@@ -81,14 +82,16 @@ export function usePatientProfile() {
     const pid = p.id || userId;
     let contacts = p.emergencyContacts || [];
     let medicalHistory = p.medicalHistory || [];
+    let pastMedicalHistory = p.pastMedicalHistory || [];
     let allergyMenu = p.allergyMenu || [];
     let chronicDiseases = p.chronicDiseases || [];
     let currentMedications = p.currentMedications || [];
 
     if (pid) {
-      const [ecRes, mhRes, alRes, chRes, cmRes] = await Promise.allSettled([
+      const [ecRes, mhRes, pmhRes, alRes, chRes, cmRes] = await Promise.allSettled([
         EmergencyContactService.getAll(pid, 1, 50),
         MedicalService.getMedicalHistory(pid, 1, 50),
+        MedicalService.getPastMedicalHistory(pid, 1, 50),
         allergyMenu.length === 0 ? MedicalService.getAllergies(pid, 1, 50) : Promise.resolve(null),
         chronicDiseases.length === 0 ? MedicalService.getChronicDiseases(pid, 1, 50) : Promise.resolve(null),
         currentMedications.length === 0 ? MedicalService.getCurrentMedications(pid, 1, 50) : Promise.resolve(null),
@@ -103,6 +106,9 @@ export function usePatientProfile() {
       }
       if (mhRes.status === "fulfilled" && mhRes.value.result.length > 0) {
         medicalHistory = mhRes.value.result;
+      }
+      if (pmhRes.status === "fulfilled" && pmhRes.value.result.length > 0) {
+        pastMedicalHistory = pmhRes.value.result;
       }
       if (alRes.status === "fulfilled" && alRes.value?.result) {
         allergyMenu = alRes.value.result;
@@ -119,6 +125,7 @@ export function usePatientProfile() {
       ...p,
       emergencyContacts: contacts,
       medicalHistory,
+      pastMedicalHistory,
       allergyMenu,
       chronicDiseases,
       currentMedications,
@@ -204,6 +211,7 @@ export function usePatientProfile() {
       setProfile(updated);
       setIsAddContactModalOpen(false);
       setNewContact({ fullName: "", phone: "", relationship: "Father" });
+      showAppToast(dict.patient.messages["Save Contact"]);
       return;
     }
 
@@ -258,6 +266,7 @@ export function usePatientProfile() {
     }
     setIsAddContactModalOpen(false);
     setNewContact({ fullName: "", phone: "", relationship: "Father" });
+    showAppToast(dict.patient.messages["Save Contact"]);
   };
 
   const handleUpdateEmergencyContact = async (e: React.FormEvent) => {
