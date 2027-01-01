@@ -159,17 +159,17 @@ export class RequestsService {
   }
 
   /**
-   * Updates an access request.
+   * Updates an access request note only (per Swagger v1:
+   * "Changes the note only. The status changes through DashBoard/PatientsRequetsApprove.").
    * Endpoint: POST /api/v1/Requests/Update
    */
   static async update(
-    dto: RequestsDTO
+    dto: Pick<RequestsDTO, "id" | "note"> & Partial<RequestsDTO>
   ): Promise<{ success: boolean; data?: RequestsDTO; error?: string }> {
     try {
-      const normalizedCategories = normalizeRequestCategories(dto.categories);
       const payload: RequestsDTO = {
-        ...dto,
-        ...(normalizedCategories !== undefined ? { categories: normalizedCategories } : {}),
+        id: dto.id,
+        note: dto.note ?? "",
       };
       const response = await apiClient.post<RequestsDTO>(
         "/api/v1/Requests/Update",

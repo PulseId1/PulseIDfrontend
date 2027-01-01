@@ -1057,6 +1057,7 @@ export interface MedicalRecordItem {
   fileName?: string;
   statusId?: number | null;
   pharmacyName?: string;
+  pharmacistName?: string;
   pharmacistId?: string;
   dispensedDate?: string;
   receiptNumber?: string;
