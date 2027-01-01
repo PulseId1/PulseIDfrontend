@@ -2,11 +2,21 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Search, X } from "lucide-react";
+import { ArrowLeft, Plus, Search } from "lucide-react";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { Footer } from "@/components/common";
+import {
+  OtcTransactionDetailsModal,
+  type TransactionDetailsItem,
+} from "@/features/admin/components/otc-transaction-details-modal";
 import { useAuth } from "@/lib/auth/auth-context";
-import { PharmacyService } from "@/lib/api";
+import {
+  PharmacyService,
+  formatClinicianDisplayName,
+  formatPatientDisplayName,
+  resolveClinicianMap,
+  resolvePatientMap,
+} from "@/lib/api";
 import type { IncomingPrescriptionDTO, OTCDTO } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, formatPluralCount } from "@/lib/i18n/formatters";
@@ -119,7 +129,7 @@ export default function PharmacistActivitiesPage() {
       PharmacyService.getIncomingPrescriptions({ statusId: 3, pageNumber: 1, pageSize: 50 }),
       PharmacyService.getOtcHistory({ pageNumber: 1, pageSize: 50 }),
     ])
-      .then(([rxOpenRes, rxDispensedRes, rxCancelledRes, otcRes]) => {
+      .then(async ([rxOpenRes, rxDispensedRes, rxCancelledRes, otcRes]) => {
         if (!active) return;
         const anyRxOk =
           rxOpenRes.status === "fulfilled" ||
@@ -134,9 +144,39 @@ export default function PharmacistActivitiesPage() {
           return;
         }
         setErrorMsg(null);
+        const rxGroups = [rxOpenRes, rxDispensedRes, rxCancelledRes];
+        const doctorIdsToResolve: Array<string | null | undefined> = [];
+        const patientIdsToResolve: Array<string | null | undefined> = [];
+
+        rxGroups.forEach((group) => {
+          if (group.status !== "fulfilled") return;
+          (group.value.result || []).forEach((rx) => {
+            if (!rx.doctorNameEn?.trim() && !rx.doctorNameAr?.trim()) {
+              doctorIdsToResolve.push(rx.doctorId);
+            }
+            if (!rx.patientNameEn?.trim() && !rx.patientNameAr?.trim()) {
+              patientIdsToResolve.push(rx.patientId);
+            }
+          });
+        });
+        if (otcRes.status === "fulfilled") {
+          (otcRes.value.result || []).forEach((otc) => {
+            patientIdsToResolve.push(otc.patientId);
+            if (!otc.pharmacyDoctorName?.trim()) {
+              doctorIdsToResolve.push(otc.doctorId);
+            }
+          });
+        }
+
+        const [clinicianMap, patientMap] = await Promise.all([
+          resolveClinicianMap(doctorIdsToResolve),
+          resolvePatientMap(patientIdsToResolve, { preferPharmacySummary: true }),
+        ]);
+        if (!active) return;
+
+        const lang = isAr ? "ar" : "en";
         const merged: DispensingActivityItem[] = [];
         const seenRxIds = new Set<string>();
-        const rxGroups = [rxOpenRes, rxDispensedRes, rxCancelledRes];
         rxGroups.forEach((group) => {
           if (group.status !== "fulfilled") return;
           (group.value.result || []).forEach((rx: IncomingPrescriptionDTO, idx: number) => {
@@ -159,17 +199,36 @@ export default function PharmacistActivitiesPage() {
                 : statusKind === "cancelled"
                 ? isAr ? "ملغاة" : "Cancelled"
                 : isAr ? "قيد الانتظار" : "Pending";
+            const resolvedPatient = rx.patientId?.trim()
+              ? patientMap[rx.patientId.trim().toLowerCase()]
+              : undefined;
+            const resolvedDoctor = rx.doctorId?.trim()
+              ? clinicianMap[rx.doctorId.trim().toLowerCase()]
+              : undefined;
             merged.push({
               id: `rx-${dedupeKey}`,
               kind: "rx",
-              patientName: rx.patientNameEn || rx.patientNameAr || rx.patientId || (isAr ? "مريض" : "Patient"),
+              patientName: formatPatientDisplayName(resolvedPatient, lang, {
+                inlineNameEn: rx.patientNameEn,
+                inlineNameAr: rx.patientNameAr,
+                fallbackLabel: isAr ? "مريض مسجل" : "Registered Patient",
+              }),
               patientId: rx.patientId || "—",
               medications: rx.name || (isAr ? "وصفة طبية" : "Prescription"),
               reference: `RX-${rx.id ?? idx + 1}`,
               dispensedDate: rx.dispensedDate || rx.date || "",
               originalDate: rx.date || undefined,
               dispensedBy: userName || (isAr ? "صيدلي PulseID" : "PulseID Pharmacist"),
-              prescribingDoctor: rx.doctorNameEn || rx.doctorNameAr || (rx.doctorId ? `Doctor ${rx.doctorId.slice(0, 8)}` : undefined),
+              prescribingDoctor: formatClinicianDisplayName(resolvedDoctor, lang, {
+                inlineNameEn: rx.doctorNameEn,
+                inlineNameAr: rx.doctorNameAr,
+                roleHint: "doctor",
+                fallbackLabel: rx.doctorId
+                  ? isAr
+                    ? "الطبيب المعالج"
+                    : "Prescribing Physician"
+                  : undefined,
+              }),
               pharmacyBranch: rx.pharmacyName || (isAr ? "صيدلية PulseID" : "PulseID Pharmacy"),
               statusKind,
               statusLabel,
@@ -203,16 +262,34 @@ export default function PharmacistActivitiesPage() {
                 : statusKind === "cancelled"
                 ? isAr ? "ملغاة" : "Cancelled"
                 : isAr ? "قيد الانتظار" : "Pending";
+            const resolvedPatient = otc.patientId?.trim()
+              ? patientMap[otc.patientId.trim().toLowerCase()]
+              : undefined;
+            const resolvedPharm = otc.doctorId?.trim()
+              ? clinicianMap[otc.doctorId.trim().toLowerCase()]
+              : undefined;
             merged.push({
               id: `otc-${otc.id ?? idx}`,
               kind: "otc",
-              patientName: otc.patientId || (isAr ? "مريض عابر" : "Walk-in"),
+              patientName: otc.patientId?.trim()
+                ? formatPatientDisplayName(resolvedPatient, lang, {
+                    fallbackLabel: isAr ? "مريض مسجل" : "Registered Patient",
+                  })
+                : isAr
+                ? "مريض عابر"
+                : "Walk-in",
               patientId: otc.patientId || "—",
               medications: otc.name || "OTC",
               reference: `OTC-${otc.id ?? idx + 1}`,
               dispensedDate: otc.date || "",
-              dispensedBy: otc.pharmacyDoctorName || userName || (isAr ? "صيدلي PulseID" : "PulseID Pharmacist"),
-              pharmacyBranch: otc.pharmacyName || (isAr ? "صيدلية PulseID" : "PulseID Pharmacy"),
+              dispensedBy:
+                otc.pharmacyDoctorName?.trim() ||
+                formatClinicianDisplayName(resolvedPharm, lang, {
+                  roleHint: "pharmacist",
+                }) ||
+                userName ||
+                (isAr ? "صيدلي PulseID" : "PulseID Pharmacist"),
+              pharmacyBranch: otc.pharmacyName || resolvedPharm?.pharmacyName || (isAr ? "صيدلية PulseID" : "PulseID Pharmacy"),
               statusKind,
               statusLabel,
               details: [
@@ -270,15 +347,24 @@ export default function PharmacistActivitiesPage() {
             <ArrowLeft className={`size-3.5 ${isRtl ? "rotate-180" : ""}`} />
             <span>{isAr ? "العودة إلى معلومات الصيدلي" : "Back to Pharmacist Information"}</span>
           </Link>
-          <div>
-            <h1 className="text-3xl font-bold text-[#01091e] dark:text-[#fbfeff] tracking-tight">
-              {isAr ? "أنشطة الصرف الخاصة بي" : "My Dispensing Activities"}
-            </h1>
-            <p className="text-sm text-[#41474f] dark:text-[#bacfd7] mt-1">
-              {isAr
-                ? "عرض جميع الوصفات الطبية ومعاملات الأدوية بدون وصفة التي قمت بصرفها."
-                : "View all prescriptions and OTC transactions you have dispensed."}
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-[#01091e] dark:text-[#fbfeff] tracking-tight">
+                {isAr ? "أنشطة الصرف الخاصة بي" : "My Dispensing Activities"}
+              </h1>
+              <p className="text-sm text-[#41474f] dark:text-[#bacfd7] mt-1">
+                {isAr
+                  ? "عرض جميع الوصفات الطبية ومعاملات الأدوية بدون وصفة التي قمت بصرفها."
+                  : "View all prescriptions and OTC transactions you have dispensed."}
+              </p>
+            </div>
+            <Link
+              href="/pharmacist/otc"
+              className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-[8px] bg-[#078bde] hover:bg-[#0677bf] text-white text-xs sm:text-sm font-semibold transition-colors shrink-0 self-start sm:self-auto"
+            >
+              <Plus className="size-4" />
+              <span>{isAr ? "إضافة صرف OTC جديد" : "Add New OTC"}</span>
+            </Link>
           </div>
         </div>
 
@@ -419,7 +505,16 @@ export default function PharmacistActivitiesPage() {
                   {filtered.map((item) => (
                     <tr key={item.id}>
                       <td className="py-3.5 pe-3">
-                        <p className="font-bold text-[#01091e] dark:text-[#fbfeff]">{item.patientName}</p>
+                        <Link
+                          href={
+                            item.patientId && item.patientId !== "—"
+                              ? `/pharmacist/patient?id=${encodeURIComponent(item.patientId)}`
+                              : "/pharmacist/patient"
+                          }
+                          className="font-bold text-[#01091e] dark:text-[#fbfeff] hover:text-[#078bde] hover:underline"
+                        >
+                          {item.patientName}
+                        </Link>
                         <p dir="ltr" className="text-[11px] font-mono text-[#64748b]">{item.patientId}</p>
                       </td>
                       <td className="py-3.5 pe-3 font-medium text-[#01091e] dark:text-[#fbfeff]">
@@ -471,128 +566,21 @@ export default function PharmacistActivitiesPage() {
         </div>
       </main>
 
-      {/* Doctor Prescription Details (1206:21889) / OTC Transaction Details (1206:21954) */}
-      {selectedItem && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            data-node-id={selectedItem.kind === "rx" ? "1206:21889" : "1206:21954"}
-            className="bg-white dark:bg-[#232b3b] border border-[#dde7ff] dark:border-[#292b2f] rounded-2xl w-full max-w-[742px] shadow-2xl overflow-hidden"
-          >
-            <div className="p-6 border-b border-[#e9effd] dark:border-[#292b2f] flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-bold text-[#01091e] dark:text-[#fbfeff]">
-                  {selectedItem.kind === "rx"
-                    ? (isAr ? "تفاصيل وصفة الطبيب" : "Doctor Prescription Details")
-                    : (isAr ? "تفاصيل معاملة OTC" : "OTC Transaction Details")}
-                </h2>
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#e0f2fe] text-[#0369a1]">
-                    {selectedItem.kind === "rx"
-                      ? (isAr ? "وصفة طبية" : "Doctor Prescription")
-                      : (isAr ? "معاملة OTC" : "OTC Transaction")}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ecfdf5] text-[#047857]">
-                    {selectedItem.statusLabel}
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedItem(null)}
-                aria-label={isAr ? "إغلاق" : "Close"}
-                className="size-8 rounded-lg border border-[#dde7ff] dark:border-[#3f4042] flex items-center justify-center cursor-pointer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-5 text-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-xs text-[#64748b]">
-                    {selectedItem.kind === "rx"
-                      ? (isAr ? "مرجع الوصفة" : "Prescription reference")
-                      : (isAr ? "مرجع معاملة OTC" : "OTC transaction reference")}
-                  </p>
-                  <p dir="ltr" className="font-bold font-mono">{selectedItem.reference}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-[#64748b]">{isAr ? "المريض" : "Patient"}</p>
-                  <p className="font-bold">{selectedItem.patientName} · <span dir="ltr" className="font-mono text-xs">{selectedItem.patientId}</span></p>
-                </div>
-                <div>
-                  <p className="text-xs text-[#64748b]">{isAr ? "تاريخ الصرف" : "Dispensing date"}</p>
-                  <p className="font-semibold">{selectedItem.dispensedDate ? formatDate(selectedItem.dispensedDate, language) : "—"}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-[#64748b]">{isAr ? "صُرفت بواسطة" : "Dispensed by"}</p>
-                  <p className="font-semibold">{selectedItem.dispensedBy}</p>
-                </div>
-                {selectedItem.kind === "rx" && (
-                  <>
-                    <div>
-                      <p className="text-xs text-[#64748b]">{isAr ? "الطبيب الواصف" : "Prescribing doctor"}</p>
-                      <p className="font-semibold">{selectedItem.prescribingDoctor || "—"}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-[#64748b]">{isAr ? "تاريخ الوصفة الأصلية" : "Original prescription date"}</p>
-                      <p className="font-semibold">{selectedItem.originalDate ? formatDate(selectedItem.originalDate, language) : "—"}</p>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div>
-                <p className="text-xs text-[#64748b]">{isAr ? "الصيدلية والفرع" : "Pharmacy and branch"}</p>
-                <p className="font-semibold">{selectedItem.pharmacyBranch}</p>
-              </div>
-
-              <div>
-                <h3 className="font-bold text-sm mb-2">{isAr ? "الأدوية المصروفة" : "Dispensed medications"}</h3>
-                <div className="border border-[#dde7ff] dark:border-[#292b2f] rounded-xl overflow-x-auto">
-                  <table className="w-full text-xs text-start">
-                    <thead className="bg-[#f8fbff] dark:bg-[#1a2234] text-[#64748b]">
-                      <tr>
-                        <th className="p-2.5 text-start">{isAr ? "الدواء" : "Medication"}</th>
-                        <th className="p-2.5 text-start">{isAr ? "الجرعة" : "Dosage"}</th>
-                        <th className="p-2.5 text-start">{isAr ? "التكرار" : "Frequency"}</th>
-                        <th className="p-2.5 text-start">{isAr ? "المدة" : "Duration"}</th>
-                        <th className="p-2.5 text-start">{isAr ? "الكمية" : "Quantity"}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#e9effd] dark:divide-[#292b2f]">
-                      {selectedItem.details.map((d, i) => (
-                        <tr key={i}>
-                          <td className="p-2.5 font-semibold">{d.medication}</td>
-                          <td className="p-2.5">{d.dosage}</td>
-                          <td className="p-2.5">{d.frequency}</td>
-                          <td className="p-2.5">{d.duration}</td>
-                          <td className="p-2.5">{d.quantity}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-[#e9effd] dark:border-[#292b2f] flex items-center justify-between">
-                <p className="text-xs text-[#64748b]">
-                  {isAr ? "هذه المعاملة المكتملة للقراءة فقط." : "This completed transaction is read-only."}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setSelectedItem(null)}
-                  className="px-5 h-9 rounded-lg bg-[#02307d] text-white text-xs font-semibold cursor-pointer"
-                >
-                  {isAr ? "إغلاق" : "Close"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <OtcTransactionDetailsModal
+        item={
+          selectedItem
+            ? ({
+                ...selectedItem,
+                patientHref:
+                  selectedItem.patientId && selectedItem.patientId !== "—"
+                    ? `/pharmacist/patient?id=${encodeURIComponent(selectedItem.patientId)}`
+                    : undefined,
+                pharmacistHref: "/pharmacist/profile",
+              } satisfies TransactionDetailsItem)
+            : null
+        }
+        onClose={() => setSelectedItem(null)}
+      />
 
       <Footer />
     </div>

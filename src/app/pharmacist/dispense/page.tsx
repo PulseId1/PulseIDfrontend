@@ -7,7 +7,11 @@ import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
-import { PharmacyService } from "@/lib/api";
+import {
+  PharmacyService,
+  formatClinicianDisplayName,
+  resolveClinicianMap,
+} from "@/lib/api";
 import { Check, X, ShieldCheck, Printer, ArrowRight, ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate } from "@/lib/i18n/formatters";
@@ -70,26 +74,39 @@ function DispensingContent() {
       pageNumber: 1,
       pageSize: 50,
     })
-      .then((res) => {
+      .then(async (res) => {
         if (!active) return;
         const rows = res.result || [];
+        const clinicianMap = await resolveClinicianMap(
+          rows
+            .filter((r) => !r.doctorNameEn?.trim() && !r.doctorNameAr?.trim())
+            .map((r) => r.doctorId)
+        );
+        if (!active) return;
         setLiveRxOptions(
-          rows.map((r, idx) => ({
-            id: String(r.id ?? `RX-${idx + 1}`),
-            rxNumber: r.receiptNumber || `RX-${r.id ?? idx + 1}`,
-            doctor:
-              (language === "ar"
-                ? r.doctorNameAr || r.doctorNameEn
-                : r.doctorNameEn || r.doctorNameAr) ||
-              (r.doctorId ? `Doctor ${r.doctorId}` : dict.pharmacist.prescriptions.prescribedDoctor),
-            specialty: t.unknownPrescriber,
-            clinic: r.pharmacyName || "PulseID Clinic",
-            date: r.date ? String(r.date).slice(0, 10) : t.recent,
-            medCount: 1,
-            status: r.statusId === 4 ? "Partially Dispensed" : "Pending Dispensing",
-            statusVariant: r.statusId === 4 ? "emerald" : "sky",
-            medicationsText: r.name || t.prescriptionLabel,
-          }))
+          rows.map((r, idx) => {
+            const resolvedDoc = r.doctorId?.trim()
+              ? clinicianMap[r.doctorId.trim().toLowerCase()]
+              : undefined;
+            return {
+              id: String(r.id ?? `RX-${idx + 1}`),
+              rxNumber: r.receiptNumber || `RX-${r.id ?? idx + 1}`,
+              doctor:
+                formatClinicianDisplayName(resolvedDoc, language, {
+                  inlineNameEn: r.doctorNameEn,
+                  inlineNameAr: r.doctorNameAr,
+                  roleHint: "doctor",
+                  fallbackLabel: dict.pharmacist.prescriptions.prescribedDoctor,
+                }) || dict.pharmacist.prescriptions.prescribedDoctor,
+              specialty: resolvedDoc?.specialization || t.unknownPrescriber,
+              clinic: r.pharmacyName || resolvedDoc?.clinicHospital || "PulseID Clinic",
+              date: r.date ? String(r.date).slice(0, 10) : t.recent,
+              medCount: 1,
+              status: r.statusId === 4 ? "Partially Dispensed" : "Pending Dispensing",
+              statusVariant: r.statusId === 4 ? "emerald" : "sky",
+              medicationsText: r.name || t.prescriptionLabel,
+            };
+          })
         );
       })
       .catch(() => {
@@ -163,7 +180,7 @@ function DispensingContent() {
     value === t.recent ? t.recent : formatDate(value, language);
 
   const selectedPrescription =
-    prescriptions.find((p) => p.id === selectedRxId) ||
+    prescriptions.find((p) => p.id === selectedRxId || p.rxNumber === selectedRxId) ||
     prescriptions[0] || {
       id: selectedRxId || "—",
       rxNumber: "—",
@@ -249,7 +266,12 @@ function DispensingContent() {
 
   const goToStep = (step: number) => {
     setCurrentStep(step);
-    router.push(`/pharmacist/dispense?step=${step}`);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("step", String(step));
+    if (selectedRxId && !params.get("rx") && !params.get("id")) {
+      params.set("rx", selectedRxId);
+    }
+    router.push(`/pharmacist/dispense?${params.toString()}`);
   };
 
   const handleSelectQuestion = (q: string) => {

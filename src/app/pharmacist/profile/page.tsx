@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ClipboardList, ArrowRight } from "lucide-react";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
-import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
 import { AccountService, PharmacistService, PharmacyService } from "@/lib/api";
@@ -16,7 +15,6 @@ import {
   ProfileOverviewBanner,
   PersonalContactInfoCards,
   ProfessionalInfoCard,
-  PharmacistJoinRequestsSection,
   AccountSettingsCard,
 } from "@/features/pharmacist";
 
@@ -69,7 +67,6 @@ export default function PharmacistProfilePage() {
   const isAr = language === "ar";
   const t = dict.pharmacist.profile;
   const { isDemo, userId, userName } = useAuth();
-  const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [liveRawProfile, setLiveRawProfile] = useState<UserAddUpdateDoctorDTO | null>(null);
   const [verificationStatusId, setVerificationStatusId] = useState<number | null>(null);
@@ -231,7 +228,7 @@ export default function PharmacistProfilePage() {
       data-node-id="1206:21187"
       data-name="Pharmacist Information"
     >
-      <PharmacistNavbar onOpenAiAssistant={() => setAiAssistantOpen(true)} />
+      <PharmacistNavbar />
 
       <main
         className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-8 py-[40px] flex flex-col gap-[36px]"
@@ -463,17 +460,8 @@ export default function PharmacistProfilePage() {
           )}
         </section>
 
-        <PharmacistJoinRequestsSection />
-
         <AccountSettingsCard />
       </main>
-
-      <AiMedicalAssistantDrawer
-        isOpen={aiAssistantOpen}
-        onClose={() => setAiAssistantOpen(false)}
-        patientName={isDemo ? "Ahmed Hassan" : dict.pharmacist.dispense.selectedPatient}
-        patientId={isDemo ? "PT-10482" : undefined}
-      />
 
       <Footer />
     </div>

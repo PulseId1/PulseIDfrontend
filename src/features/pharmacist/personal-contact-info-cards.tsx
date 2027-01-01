@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { DatePicker } from "@/components/ui/date-picker";
 import { X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate } from "@/lib/i18n/formatters";
@@ -475,10 +476,10 @@ export function PersonalContactInfoCards({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">{t.dateOfBirth}</label>
-                    <input
-                      type="date"
+                    <DatePicker
                       value={/^\d{4}-\d{2}-\d{2}/.test(draftPersonal.dob) ? draftPersonal.dob.slice(0, 10) : ""}
-                      onChange={(e) => setDraftPersonal({ ...draftPersonal, dob: e.target.value })}
+                      max={new Date().toISOString().slice(0, 10)}
+                      onChange={(val) => setDraftPersonal({ ...draftPersonal, dob: val })}
                       className="w-full h-9 px-3 rounded-lg border bg-white dark:bg-[#2b2b2b] dark:text-[#fbfeff] border-[#d0deff] dark:border-[#292b2f] text-sm"
                     />
                   </div>

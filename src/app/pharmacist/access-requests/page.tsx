@@ -6,7 +6,12 @@ import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { PharmacistPortalHub } from "@/features/pharmacist/pharmacist-portal-hub";
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
-import { DashboardService, RequestsService } from "@/lib/api";
+import {
+  DashboardService,
+  RequestsService,
+  formatPatientDisplayName,
+  resolvePatientMap,
+} from "@/lib/api";
 import type { DashboardDoctorRequestItem } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate } from "@/lib/i18n/formatters";
@@ -87,21 +92,35 @@ export default function PharmacistAccessRequestsPage() {
     if (isDemo || !userId) return;
     let active = true;
     DashboardService.getDoctorsPatientsRequests(userId)
-      .then((list: DashboardDoctorRequestItem[]) => {
+      .then(async (list: DashboardDoctorRequestItem[]) => {
         if (!active) return;
-        const mapped: NormalizedRequestRow[] = list.map((item, idx) => ({
-          id: typeof item.id === "number" ? item.id : idx + 1,
-          patientName:
-            item.patientNameEn ||
-            item.patientNameAr ||
-            (item.patientId ? `Patient ${String(item.patientId).slice(0, 8)}` : isAr ? "مريض" : "Patient"),
-          patientId: item.patientId || "—",
-          permission: item.permissionLevel || "View",
-          categories: item.categories || (isAr ? "الوصفات الطبية" : "Prescriptions"),
-          date: item.date || "",
-          statusId: typeof item.statusId === "number" ? item.statusId : 1,
-          note: item.note || item.reason || undefined,
-        }));
+        const patientMap = await resolvePatientMap(
+          list
+            .filter((item) => !item.patientNameEn?.trim() && !item.patientNameAr?.trim())
+            .map((item) => item.patientId),
+          { preferPharmacySummary: true }
+        );
+        if (!active) return;
+        const lang = isAr ? "ar" : "en";
+        const mapped: NormalizedRequestRow[] = list.map((item, idx) => {
+          const resolvedPatient = item.patientId?.trim()
+            ? patientMap[item.patientId.trim().toLowerCase()]
+            : undefined;
+          return {
+            id: typeof item.id === "number" ? item.id : idx + 1,
+            patientName: formatPatientDisplayName(resolvedPatient, lang, {
+              inlineNameEn: item.patientNameEn,
+              inlineNameAr: item.patientNameAr,
+              fallbackLabel: isAr ? "مريض مسجل" : "Registered Patient",
+            }),
+            patientId: item.patientId || "—",
+            permission: item.permissionLevel || "View",
+            categories: item.categories || (isAr ? "الوصفات الطبية" : "Prescriptions"),
+            date: item.date || "",
+            statusId: typeof item.statusId === "number" ? item.statusId : 1,
+            note: item.note || item.reason || undefined,
+          };
+        });
         setRows(mapped);
         setErrorMsg(null);
       })

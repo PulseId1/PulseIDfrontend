@@ -9,10 +9,22 @@ import { PharmacistPatientHubView } from "@/features/pharmacist/pharmacist-patie
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
-import { PharmacyService, PatientService, ReferenceService } from "@/lib/api";
-import type { UserAddUpdateDTO } from "@/lib/api/types";
+import {
+  PharmacyService,
+  ReferenceService,
+  formatPatientDisplayName,
+  resolvePatientProfile,
+} from "@/lib/api";
+import { usePatientLookup, type PatientLookupResult } from "@/features/shared/hooks/use-patient-lookup";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { getInitials } from "@/lib/i18n/formatters";
+
+const DEMO_CHANGE_PATIENTS: PatientLookupResult[] = [
+  { id: "PT-10482", name: "Ahmed Hassan", ageText: "48 yrs", sexText: "Male", location: "Cairo", statusLabel: "Verified" },
+  { id: "PT-10635", name: "Salma Adel", ageText: "42 yrs", sexText: "Female", location: "Giza", statusLabel: "Verified" },
+  { id: "PT-10819", name: "Tarek Ibrahim", ageText: "55 yrs", sexText: "Male", location: "Alexandria", statusLabel: "Verified" },
+  { id: "PT-10901", name: "Mona Selim", ageText: "39 yrs", sexText: "Female", location: "Cairo", statusLabel: "Verified" },
+];
 
 export default function PharmacistPatientMedicalOverviewPage() {
   const params = useParams<{ id?: string | string[] }>();
@@ -23,9 +35,17 @@ export default function PharmacistPatientMedicalOverviewPage() {
   const { isDemo } = useAuth();
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
   const [changePatientModalOpen, setChangePatientModalOpen] = useState(false);
-  const [patientSearch, setPatientSearch] = useState("");
-  const [liveSearchMatches, setLiveSearchMatches] = useState<UserAddUpdateDTO[]>([]);
-  const [isSearchingLive, setIsSearchingLive] = useState(false);
+  const {
+    query: patientSearch,
+    setQuery: setPatientSearch,
+    results: liveLookupResults,
+    isSearching: isSearchingLive,
+    error: lookupError,
+  } = usePatientLookup({
+    isDemo,
+    isAr: language === "ar",
+    demoPatients: DEMO_CHANGE_PATIENTS,
+  });
   const [liveError, setLiveError] = useState<string | null>(null);
   const [hasLoadedSummary, setHasLoadedSummary] = useState(false);
 
@@ -56,7 +76,7 @@ export default function PharmacistPatientMedicalOverviewPage() {
 
   const [livePatient, setLivePatient] = useState({
     id: patientIdQuery || "—",
-    name: patientIdQuery     ? `Patient ${patientIdQuery}` : "Select a Patient",
+    name: patientIdQuery ? (language === "ar" ? "ملف المريض" : "Patient Record") : "Select a Patient",
     nationalId: "Not provided",
     age: 0,
     gender: "Not recorded",
@@ -77,7 +97,7 @@ export default function PharmacistPatientMedicalOverviewPage() {
     setLiveError(null);
     setLivePatient({
       id: patientIdQuery || "—",
-      name: patientIdQuery ? `Patient ${patientIdQuery}` : "Select a Patient",
+      name: patientIdQuery ? (language === "ar" ? "ملف المريض" : "Patient Record") : "Select a Patient",
       nationalId: "Not provided",
       age: 0,
       gender: "Not recorded",
@@ -109,8 +129,13 @@ export default function PharmacistPatientMedicalOverviewPage() {
       PharmacyService.getPatientSummary(patientIdQuery),
       ReferenceService.getBloodTypes().catch(() => []),
     ])
-      .then(([summary, bloodTypes]) => {
+      .then(async ([summary, bloodTypes]) => {
         if (!active || !summary) return;
+        const fallbackProfile =
+          !summary.nameEn?.trim() && !summary.nameAr?.trim()
+            ? await resolvePatientProfile(patientIdQuery, { preferPharmacySummary: false })
+            : null;
+        if (!active) return;
         setLiveError(null);
         setHasLoadedSummary(true);
         const btMatch = summary.bloodTypeId
@@ -125,7 +150,11 @@ export default function PharmacistPatientMedicalOverviewPage() {
         setLivePatient((prev) => ({
           ...prev,
           id: summary.patientId ? String(summary.patientId) : patientIdQuery,
-          name: summary.nameEn || summary.nameAr || `Patient ${patientIdQuery}`,
+          name: formatPatientDisplayName(fallbackProfile, language, {
+            inlineNameEn: summary.nameEn,
+            inlineNameAr: summary.nameAr,
+            fallbackLabel: language === "ar" ? "ملف المريض" : "Patient Record",
+          }),
           nationalId: "Restricted",
           age: calcAge(summary.birthDate),
           gender:
@@ -172,23 +201,6 @@ export default function PharmacistPatientMedicalOverviewPage() {
     };
   }, [isDemo, patientIdQuery, dict.common.errors.unexpectedError, language]);
 
-  useEffect(() => {
-    if (isDemo || patientIdQuery || !querySearchParam.trim()) return;
-    let active = true;
-    PatientService.searchPatients(querySearchParam.trim(), 1, 10)
-      .then((list) => {
-        if (active) {
-          setLiveSearchMatches(list);
-          setPatientSearch(querySearchParam.trim());
-          setChangePatientModalOpen(true);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isDemo, patientIdQuery, querySearchParam]);
-
   const patient = isDemo ? demoPatient : livePatient;
   const displayPatientValue = (value: string) => {
     const fallbacks: Record<string, string> = {
@@ -205,9 +217,7 @@ export default function PharmacistPatientMedicalOverviewPage() {
     };
     return fallbacks[value] || value;
   };
-  const patientDisplayName = patient.name.startsWith("Patient ")
-    ? t.patientNameWithId.replace("{id}", patient.id)
-    : displayPatientValue(patient.name);
+  const patientDisplayName = displayPatientValue(patient.name);
 
   const alternatePatients = isDemo
     ? [
@@ -234,8 +244,8 @@ export default function PharmacistPatientMedicalOverviewPage() {
       data-node-id="609:10593"
       data-name="02 • Patient Medical Overview"
     >
-      {/* 1. Unified Top Navigation matching Figma Node 609:10594 (Patients tab active) */}
-      <PharmacistNavbar onOpenAiAssistant={() => setAiAssistantOpen(true)} />
+      {/* 1. Unified Top Navigation matching Figma Node 609:10594 (Pharmacist uses floating AI pill CTA) */}
+      <PharmacistNavbar />
 
       {/* Main Container */}
       <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-[32px] py-[32px]">
@@ -597,80 +607,74 @@ export default function PharmacistPatientMedicalOverviewPage() {
               className="w-full px-4 py-2.5 rounded-[8px] border bg-white dark:bg-[#2b2b2b] border-[#dde7ff] dark:border-[#292b2f] text-[14px] text-slate-800 dark:text-[#fbfeff] placeholder:text-slate-400 dark:placeholder:text-[#8b8b8b] focus:outline-none focus:border-[#078bde]"
             />
             <div className="space-y-2 max-h-60 overflow-y-auto">
-                {!isDemo && alternatePatients.length === 0 ? (
-                  <div className="p-4 border border-dashed border-[#dde7ff] dark:border-[#292b2f] rounded-xl text-center space-y-3">
-                    <p className="text-xs text-slate-600 dark:text-[#bacfd7]">
-                      {t.backendSearchHelp}
+              {!isDemo && alternatePatients.length === 0 ? (
+                <div className="p-4 border border-dashed border-[#dde7ff] dark:border-[#292b2f] rounded-xl text-center space-y-3">
+                  <p className="text-xs text-slate-600 dark:text-[#bacfd7]">
+                    {t.backendSearchHelp}
+                  </p>
+                  {isSearchingLive && (
+                    <p className="text-xs font-medium text-[#078bde]">
+                      {language === "ar" ? "جارٍ البحث..." : "Searching patients..."}
                     </p>
-                    <button
-                      type="button"
-                      disabled={isSearchingLive || !patientSearch.trim()}
-                      onClick={async () => {
-                        setIsSearchingLive(true);
-                        try {
-                          const list = await PatientService.searchPatients(patientSearch.trim(), 1, 10);
-                          setLiveSearchMatches(list);
-                        } catch {
-                          setLiveSearchMatches([]);
-                        } finally {
-                          setIsSearchingLive(false);
-                        }
-                      }}
-                      className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#02307d] text-white text-xs font-bold hover:bg-[#01225a] disabled:opacity-50 cursor-pointer"
-                    >
-                      {isSearchingLive ? "..." : common.actions.search}
-                    </button>
-                    {liveSearchMatches.length > 0 && (
-                      <div className="space-y-1.5 text-start pt-1">
-                        {liveSearchMatches.map((m, i) => (
-                          <Link
-                            key={m.id || i}
-                            href={`/pharmacist/patient?id=${encodeURIComponent(m.id || "")}`}
-                            onClick={() => setChangePatientModalOpen(false)}
-                            className="flex items-center justify-between p-2.5 rounded-lg hover:bg-sky-50 dark:hover:bg-[#078bde]/15 border border-slate-100 dark:border-[#292b2f]"
-                          >
-                            <div>
-                              <p className="font-semibold text-xs text-[#02307d] dark:text-[#7cc1f3]">{m.nameEn || m.nameAr || m.id}</p>
-                              <p className="text-[11px] font-mono text-slate-500">{m.id}</p>
-                            </div>
-                            <span className="text-xs font-semibold text-[#078bde]">{t.select}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                    {patientSearch.trim() && (
-                      <Link
-                        href={`/pharmacist/patient?id=${encodeURIComponent(patientSearch.trim())}`}
-                        onClick={() => setChangePatientModalOpen(false)}
-                        className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#078bde] text-white text-xs font-bold hover:bg-[#0074bc]"
-                      >
-                        {t.loadPatient.replace("{id}", patientSearch.trim())} {isRtl ? "←" : "→"}
-                      </Link>
-                    )}
-                  </div>
-                ) : alternatePatients
-                .filter(
-                  (p) =>
-                    p.name.toLowerCase().includes(patientSearch.toLowerCase()) ||
-                    p.id.toLowerCase().includes(patientSearch.toLowerCase()) ||
-                    p.nid.includes(patientSearch)
-                )
-                .map((p) => (
-                  <Link
-                    key={p.id}
-                    href={`/pharmacist/patient?id=${p.id}`}
-                    onClick={() => setChangePatientModalOpen(false)}
-                    className="flex items-center justify-between p-3 rounded-[10px] hover:bg-sky-50/60 dark:hover:bg-[#078bde]/15 border border-transparent hover:border-sky-100 transition-colors"
-                  >
-                    <div>
-                      <p className="font-semibold text-[14px] text-[#02307d] dark:text-[#7cc1f3]">{p.name}</p>
-                      <p className="text-[12px] text-[#727272] dark:text-[#8b8b8b]">
-                        {p.id} • {p.nid} • {p.gender}, {p.age.replace(/\s+years$/, ` ${t.years}`)}
-                      </p>
+                  )}
+                  {lookupError && (
+                    <p className="text-xs font-medium text-rose-600 dark:text-rose-300">
+                      {lookupError}
+                    </p>
+                  )}
+                  {liveLookupResults.length > 0 && (
+                    <div className="space-y-1.5 text-start pt-1">
+                      {liveLookupResults.map((m) => (
+                        <Link
+                          key={m.id}
+                          href={`/pharmacist/patient?id=${encodeURIComponent(m.id)}`}
+                          onClick={() => setChangePatientModalOpen(false)}
+                          className="flex items-center justify-between p-2.5 rounded-lg hover:bg-sky-50 dark:hover:bg-[#078bde]/15 border border-slate-100 dark:border-[#292b2f]"
+                        >
+                          <div>
+                            <p className="font-semibold text-xs text-[#02307d] dark:text-[#7cc1f3]">{m.name}</p>
+                            <p className="text-[11px] font-mono text-slate-500">{m.id}</p>
+                          </div>
+                          <span className="text-xs font-semibold text-[#078bde]">{t.select}</span>
+                        </Link>
+                      ))}
                     </div>
-                    <span className="text-xs font-semibold text-[#078bde]">{t.select} {isRtl ? "←" : "→"}</span>
-                  </Link>
-                ))}
+                  )}
+                  {patientSearch.trim() && (
+                    <Link
+                      href={`/pharmacist/patient?id=${encodeURIComponent(patientSearch.trim())}`}
+                      onClick={() => setChangePatientModalOpen(false)}
+                      className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#078bde] text-white text-xs font-bold hover:bg-[#0074bc]"
+                    >
+                      {t.loadPatient.replace("{id}", patientSearch.trim())} {isRtl ? "←" : "→"}
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                alternatePatients
+                  .filter(
+                    (p) =>
+                      p.name.toLowerCase().includes(patientSearch.toLowerCase()) ||
+                      p.id.toLowerCase().includes(patientSearch.toLowerCase()) ||
+                      p.nid.includes(patientSearch)
+                  )
+                  .map((p) => (
+                    <Link
+                      key={p.id}
+                      href={`/pharmacist/patient?id=${p.id}`}
+                      onClick={() => setChangePatientModalOpen(false)}
+                      className="flex items-center justify-between p-3 rounded-[10px] hover:bg-sky-50/60 dark:hover:bg-[#078bde]/15 border border-transparent hover:border-sky-100 transition-colors"
+                    >
+                      <div>
+                        <p className="font-semibold text-[14px] text-[#02307d] dark:text-[#7cc1f3]">{p.name}</p>
+                        <p className="text-[12px] text-[#727272] dark:text-[#8b8b8b]">
+                          {p.id} • {p.nid} • {p.gender}, {p.age.replace(/\s+years$/, ` ${t.years}`)}
+                        </p>
+                      </div>
+                      <span className="text-xs font-semibold text-[#078bde]">{t.select} {isRtl ? "←" : "→"}</span>
+                    </Link>
+                  ))
+              )}
             </div>
           </div>
         </div>

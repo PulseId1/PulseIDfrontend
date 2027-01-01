@@ -6,7 +6,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { AiMedicalAssistantDrawer } from "@/features/pharmacist/ai-medical-assistant-drawer";
 import { Footer } from "@/components/common";
-import { PharmacyService } from "@/lib/api";
+import {
+  PharmacyService,
+  formatClinicianDisplayName,
+  formatPatientDisplayName,
+  resolveClinicianMap,
+  resolvePatientMap,
+} from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDate, formatPluralCount, getInitials } from "@/lib/i18n/formatters";
@@ -234,6 +240,20 @@ export default function PharmacistIncomingPrescriptionsPage() {
         if (!active) return;
         const rows = res.result || [];
         if (rows.length > 0) {
+          const [clinicianMap, patientMap] = await Promise.all([
+            resolveClinicianMap(
+              rows
+                .filter((item) => !item.doctorNameEn?.trim() && !item.doctorNameAr?.trim())
+                .map((item) => item.doctorId)
+            ),
+            resolvePatientMap(
+              rows
+                .filter((item) => !item.patientNameEn?.trim() && !item.patientNameAr?.trim())
+                .map((item) => item.patientId),
+              { preferPharmacySummary: true }
+            ),
+          ]);
+          if (!active) return;
           const mapped: IncomingPrescription[] = rows.map((item, idx) => {
             const st: IncomingPrescription["status"] =
               item.statusId === 2
@@ -251,16 +271,24 @@ export default function PharmacistIncomingPrescriptionsPage() {
                 : st === "expired"
                 ? "text-[#b81f29] dark:text-rose-300"
                 : "text-[#07377f] dark:text-[#7cc1f3]";
-            const pName =
-              (language === "ar"
-                ? item.patientNameAr || item.patientNameEn
-                : item.patientNameEn || item.patientNameAr) ||
-              (item.patientId ? `Patient #${item.patientId}` : "Assigned Patient");
+            const resolvedPatient = item.patientId?.trim()
+              ? patientMap[item.patientId.trim().toLowerCase()]
+              : undefined;
+            const resolvedDoctor = item.doctorId?.trim()
+              ? clinicianMap[item.doctorId.trim().toLowerCase()]
+              : undefined;
+            const pName = formatPatientDisplayName(resolvedPatient, language, {
+              inlineNameEn: item.patientNameEn,
+              inlineNameAr: item.patientNameAr,
+              fallbackLabel: language === "ar" ? "مريض مسجل" : "Assigned Patient",
+            });
             const dName =
-              (language === "ar"
-                ? item.doctorNameAr || item.doctorNameEn
-                : item.doctorNameEn || item.doctorNameAr) ||
-              (item.doctorId ? `Doctor #${item.doctorId}` : "Prescribing Doctor");
+              formatClinicianDisplayName(resolvedDoctor, language, {
+                inlineNameEn: item.doctorNameEn,
+                inlineNameAr: item.doctorNameAr,
+                roleHint: "doctor",
+                fallbackLabel: t.prescribedDoctor,
+              }) || t.prescribedDoctor;
             return {
               id: String(item.id || idx + 1),
               rxNumber: item.receiptNumber || `RX-${item.id || idx + 1}`,
@@ -268,7 +296,7 @@ export default function PharmacistIncomingPrescriptionsPage() {
               patientId: item.patientId || "—",
               patientAvatar: "",
               doctorName: dName,
-              doctorSpecialty: t.prescribedDoctor,
+              doctorSpecialty: resolvedDoctor?.specialization || t.prescribedDoctor,
               status: st,
               statusBadge: `●  ${st}`,
               statusColor,
@@ -939,7 +967,13 @@ export default function PharmacistIncomingPrescriptionsPage() {
                         {rx.canDispense ? (
                           <button
                             type="button"
-                            onClick={() => router.push(`/pharmacist/dispense?id=${rx.rxNumber}`)}
+                            onClick={() =>
+                              router.push(
+                                `/pharmacist/dispense?rx=${encodeURIComponent(rx.id)}${
+                                  rx.patientId ? `&patient=${encodeURIComponent(rx.patientId)}` : ""
+                                }`,
+                              )
+                            }
                             className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#07377f] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[200px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors"
                             data-name={`Dispense prescription ${rx.rxNumber}`}
                           >
@@ -1020,7 +1054,9 @@ export default function PharmacistIncomingPrescriptionsPage() {
                               {t.reviewBeforeContinue}
                             </p>
                             <Link
-                              href={`/pharmacist/dispense?id=${rx.rxNumber}&step=0`}
+                              href={`/pharmacist/dispense?rx=${encodeURIComponent(rx.id)}${
+                                rx.patientId ? `&patient=${encodeURIComponent(rx.patientId)}` : ""
+                              }&step=0`}
                               className="bg-[#008fe5] hover:bg-[#007cc7] text-white font-semibold text-xs leading-[20px] h-[36px] px-4 rounded-[8px] flex items-center justify-center transition-colors shadow-xs cursor-pointer shrink-0"
                               data-node-id="609:11249"
                             >

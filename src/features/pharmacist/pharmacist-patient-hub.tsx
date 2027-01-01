@@ -2,22 +2,23 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, ShieldCheck, ArrowRight, X, Check } from "lucide-react";
+import { Search, ShieldCheck } from "lucide-react";
 import { PharmacistNavbar } from "@/features/pharmacist/pharmacist-navbar";
 import { PharmacistPortalHub } from "@/features/pharmacist/pharmacist-portal-hub";
+import { PharmacistSelectedPatientCard } from "@/features/pharmacist/components/pharmacist-selected-patient-card";
 import { Footer } from "@/components/common";
 import { useAuth } from "@/lib/auth/auth-context";
-import { DashboardService, PatientService, RequestsService } from "@/lib/api";
-import type { DashboardDoctorPatientItem, UserAddUpdateDTO } from "@/lib/api/types";
+import { DashboardService, RequestsService } from "@/lib/api";
+import type { DashboardDoctorPatientItem } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { showAppToast } from "@/components/ui/app-toast";
+import {
+  usePatientLookup,
+  type PatientLookupResult,
+} from "@/features/shared/hooks/use-patient-lookup";
+import { PatientSearchResultCard } from "@/features/shared/components/patient-search-result-card";
 
-interface PharmacistHubPatientCard {
-  id: string;
-  name: string;
-  ageText: string;
-  sexText: string;
-  location: string;
-  statusLabel: string;
+interface PharmacistHubPatientCard extends PatientLookupResult {
   categories?: string;
 }
 
@@ -61,24 +62,6 @@ const DEMO_MY_PATIENTS: PharmacistHubPatientCard[] = [
   },
 ];
 
-const REQUESTABLE_CATEGORIES = [
-  { token: "Prescription", labelEn: "Prescriptions", labelAr: "الوصفات الطبية" },
-  { token: "OTC", labelEn: "OTC Dispensing", labelAr: "الأدوية بدون وصفة (OTC)" },
-  { token: "LabTests", labelEn: "Lab Results", labelAr: "التحاليل المخبرية" },
-  { token: "RadiologyTests", labelEn: "Radiology & X-rays", labelAr: "الأشعة" },
-];
-
-function computeAge(dob?: string | null): string {
-  if (!dob) return "—";
-  const d = new Date(dob);
-  if (Number.isNaN(d.getTime())) return "—";
-  const now = new Date();
-  let age = now.getFullYear() - d.getFullYear();
-  const m = now.getMonth() - d.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1;
-  return age > 0 && age < 130 ? `${age} Yrs` : "—";
-}
-
 export function PharmacistPatientHubView({
   mode,
   initialQuery = "",
@@ -90,92 +73,38 @@ export function PharmacistPatientHubView({
   const { dir, language, isRtl } = useLanguage();
   const isAr = language === "ar";
 
-  const [query, setQuery] = useState(initialQuery);
-  const [results, setResults] = useState<PharmacistHubPatientCard[]>(() =>
-    isDemo ? DEMO_SEARCH_RESULTS : []
-  );
+  const {
+    query,
+    setQuery,
+    results,
+    isSearching,
+    error: lookupError,
+    executeSearch,
+  } = usePatientLookup({
+    isDemo,
+    isAr,
+    demoPatients: DEMO_SEARCH_RESULTS,
+    initialQuery: mode === "find" ? initialQuery : "",
+  });
+
   const [myPatients, setMyPatients] = useState<PharmacistHubPatientCard[]>(() =>
     isDemo ? DEMO_MY_PATIENTS : []
   );
-  const [isSearching, setIsSearching] = useState(false);
   const [myPatientsLoadedKey, setMyPatientsLoadedKey] = useState<string>("");
   const myPatientsKey = mode === "my-patients" && !isDemo && userId ? `${userId}:${isAr}` : "static";
   const isLoadingMyPatients = myPatientsKey !== "static" && myPatientsLoadedKey !== myPatientsKey;
   const effectiveMyPatients = isDemo ? DEMO_MY_PATIENTS : myPatients;
-  const [selectedPatient, setSelectedPatient] = useState<PharmacistHubPatientCard | null>(null);
-  const [requestModalOpen, setRequestModalOpen] = useState(false);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(["Prescription", "OTC"]);
-  const [requestNote, setRequestNote] = useState("");
-  const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
+  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [sentRequestPatientIds, setSentRequestPatientIds] = useState<Set<string>>(() => new Set());
 
   const runSearch = async (searchText: string) => {
-    const q = searchText.trim();
-    if (!q) return;
     setFeedback(null);
-    if (isDemo) {
-      const lowered = q.toLowerCase();
-      setResults(
-        DEMO_SEARCH_RESULTS.filter(
-          (p) =>
-            p.name.toLowerCase().includes(lowered) ||
-            p.id.toLowerCase().includes(lowered)
-        )
-      );
-      return;
-    }
-    setIsSearching(true);
-    try {
-      const list: UserAddUpdateDTO[] = await PatientService.searchPatients(q, 1, 15);
-      setResults(
-        list.map((p) => ({
-          id: p.id || "",
-          name: p.nameEn || p.nameAr || p.id || (isAr ? "مريض" : "Patient"),
-          ageText: computeAge(p.birthDate),
-          sexText: p.genderTypeId === 2 ? (isAr ? "أنثى" : "Female") : p.genderTypeId === 1 ? (isAr ? "ذكر" : "Male") : "—",
-          location: p.cityNameEn || p.statesNameEn || p.address || "—",
-          statusLabel: isAr ? "هوية موثقة" : "Verified identity",
-        })).filter((x) => Boolean(x.id))
-      );
-    } catch (err) {
-      setResults([]);
-      setFeedback({
-        type: "error",
-        message:
-          err instanceof Error
-            ? err.message
-            : isAr
-            ? "تعذر البحث عن المرضى."
-            : "Failed to search patients.",
-      });
-    } finally {
-      setIsSearching(false);
-    }
+    await executeSearch(searchText);
   };
 
-  useEffect(() => {
-    if (mode !== "find" || !initialQuery.trim() || isDemo) return;
-    let active = true;
-    PatientService.searchPatients(initialQuery.trim(), 1, 15)
-      .then((list: UserAddUpdateDTO[]) => {
-        if (!active) return;
-        setResults(
-          list.map((p) => ({
-            id: p.id || "",
-            name: p.nameEn || p.nameAr || p.id || (isAr ? "مريض" : "Patient"),
-            ageText: computeAge(p.birthDate),
-            sexText: p.genderTypeId === 2 ? (isAr ? "أنثى" : "Female") : p.genderTypeId === 1 ? (isAr ? "ذكر" : "Male") : "—",
-            location: p.cityNameEn || p.statesNameEn || p.address || "—",
-            statusLabel: isAr ? "هوية موثقة" : "Verified identity",
-          })).filter((x) => Boolean(x.id))
-        );
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [mode, initialQuery, isDemo, isAr]);
+  const activeFeedback =
+    feedback || (lookupError ? { type: "error" as const, message: lookupError } : null);
 
   useEffect(() => {
     if (mode !== "my-patients" || isDemo || !userId) return;
@@ -215,60 +144,47 @@ export function PharmacistPatientHubView({
     };
   }, [mode, isDemo, userId, isAr, myPatientsKey]);
 
-  const toggleCategory = (token: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(token) ? prev.filter((c) => c !== token) : [...prev, token]
-    );
-  };
-
-  const handleSendAccessRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedPatient) return;
-    if (selectedCategories.length === 0) {
-      setFeedback({
-        type: "error",
-        message: isAr ? "اختر فئة واحدة على الأقل." : "Select at least one category.",
-      });
-      return;
-    }
+  const submitInlineAccessRequest = async (payload: {
+    patientId: string;
+    patientName: string;
+    permission: "View" | "Edit";
+    categories: string[];
+  }): Promise<boolean> => {
+    const note = `[Permission: ${payload.permission}] Categories: ${payload.categories.join(", ")}`;
     if (isDemo) {
-      setSentRequestPatientIds((prev) => new Set(prev).add(selectedPatient.id));
-      setRequestModalOpen(false);
-      setFeedback({
-        type: "success",
-        message: isAr ? "تمت محاكاة إرسال طلب الوصول في الوضع التجريبي." : "Access request simulated in Demo Mode.",
-      });
-      return;
+      setSentRequestPatientIds((prev) => new Set(prev).add(payload.patientId));
+      const msg = isAr
+        ? `تمت محاكاة إرسال طلب الوصول إلى ${payload.patientName} في الوضع التجريبي.`
+        : `Access request sent to ${payload.patientName} (Demo Mode).`;
+      setFeedback({ type: "success", message: msg });
+      showAppToast(msg);
+      return true;
     }
-    if (!userId) return;
-    setIsSubmittingRequest(true);
+    if (!userId) return false;
     setFeedback(null);
     const res = await RequestsService.create({
-      patientId: selectedPatient.id,
+      patientId: payload.patientId,
       doctorId: userId,
       statusId: 1,
-      permissionLevel: "Read",
-      categories: selectedCategories.join(","),
-      note: requestNote.trim() || "Pharmacist access request for safe dispensing review.",
-      reason: requestNote.trim() || "Pharmacist access request for safe dispensing review.",
+      permissionLevel: payload.permission === "Edit" ? "ReadWrite" : "Read",
+      categories: payload.categories.join(","),
+      note,
+      reason: "Pharmacist access request for dispensing review.",
       date: new Date().toISOString(),
     });
-    setIsSubmittingRequest(false);
     if (!res.success) {
-      setFeedback({
-        type: "error",
-        message: res.error || (isAr ? "فشل إرسال طلب الوصول." : "Failed to send access request."),
-      });
-      return;
+      const errMsg =
+        res.error || (isAr ? "فشل إرسال طلب الوصول." : "Failed to send access request.");
+      setFeedback({ type: "error", message: errMsg });
+      return false;
     }
-    setSentRequestPatientIds((prev) => new Set(prev).add(selectedPatient.id));
-    setRequestModalOpen(false);
-    setFeedback({
-      type: "success",
-      message: isAr
-        ? "تم إرسال طلب الوصول بنجاح وهو الآن بانتظار موافقة المريض."
-        : "Access request sent and awaiting patient approval.",
-    });
+    setSentRequestPatientIds((prev) => new Set(prev).add(payload.patientId));
+    const okMsg = isAr
+      ? `تم إرسال طلب الوصول إلى ${payload.patientName} وهو بانتظار الموافقة.`
+      : `Access request sent to ${payload.patientName} and awaiting approval.`;
+    setFeedback({ type: "success", message: okMsg });
+    showAppToast(okMsg);
+    return true;
   };
 
   return (
@@ -304,126 +220,126 @@ export function PharmacistPatientHubView({
       />
 
       <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-8 py-8 flex flex-col gap-6">
-        {feedback && (
+        {activeFeedback && (
           <div
-            role={feedback.type === "error" ? "alert" : "status"}
+            role={activeFeedback.type === "error" ? "alert" : "status"}
             className={`rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border ${
-              feedback.type === "success"
+              activeFeedback.type === "success"
                 ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300"
                 : "bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300"
             }`}
           >
-            {feedback.message}
+            {activeFeedback.message}
           </div>
         )}
 
         {mode === "find" ? (
-          <>
-            {/* Search Box (Figma 1177:6735) */}
+          <div data-node-id="1177:6814" className="flex flex-col gap-[28px] w-full">
+            {/* Search Panel (Figma 1177:6815) */}
             <form
+              data-node-id="1177:6815"
               onSubmit={(e) => {
                 e.preventDefault();
                 void runSearch(query);
               }}
-              className="bg-white dark:bg-[#232b3b] border border-[#dde7ff] dark:border-[#292b2f] rounded-[16px] p-6 shadow-xs space-y-4"
+              className="bg-white dark:bg-[#232b3b] border border-[#dde7ff] dark:border-[#292b2f] rounded-[16px] p-[24px] sm:p-[28px] shadow-[0px_2px_4px_0px_#02307d08] flex flex-col gap-[20px] w-full text-start"
             >
-              <div className="flex items-start gap-3">
-                <div className="size-10 rounded-xl bg-[#e0f2fe] dark:bg-[#078bde]/20 flex items-center justify-center shrink-0">
-                  <Search className="size-5 text-[#078bde]" />
+              <div data-node-id="1177:6816" className="flex items-center gap-[14px] w-full">
+                <div
+                  data-node-id="1177:6817"
+                  className="size-[48px] rounded-[12px] bg-[#e0f2fe] dark:bg-[#078bde]/20 flex items-center justify-center shrink-0"
+                >
+                  <Search className="size-[22px] text-[#078bde]" />
                 </div>
-                <div>
-                  <h2 className="font-bold text-lg text-[#02307d] dark:text-[#7cc1f3]">
+                <div data-node-id="1177:6819" className="flex flex-col gap-[4px] min-w-0">
+                  <h2
+                    data-node-id="1177:6820"
+                    className="font-bold text-[20px] leading-[1.25] tracking-[-0.4px] text-[#02307d] dark:text-[#7cc1f3]"
+                  >
                     {isAr ? "البحث عن مريض" : "Search for a patient"}
                   </h2>
-                  <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">
+                  <p
+                    data-node-id="1177:6821"
+                    className="text-[13px] leading-[1.5] text-[#41474f] dark:text-[#94a3b8]"
+                  >
                     {isAr
                       ? "استخدم الرقم القومي المكون من 14 رقماً أو معرّف Pulse ID أو الاسم الكامل."
                       : "Use a 14-digit National ID, Pulse ID or full patient name."}
                   </p>
                 </div>
               </div>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                  <Search className="size-4 text-[#078bde] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={isAr ? "مثال: أحمد حسن أو PID..." : "Ahmed Hassan or Pulse ID"}
-                    className="w-full h-11 ps-10 pe-4 rounded-[8px] border border-[#d0deff] dark:border-[#3f4042] bg-white dark:bg-[#2b2b2b] text-sm text-[#01091e] dark:text-[#fbfeff]"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={isSearching}
-                  className="px-6 h-11 rounded-[8px] bg-[#078bde] hover:bg-[#0677bf] text-white text-sm font-semibold cursor-pointer disabled:opacity-60 shrink-0"
+
+              <div data-node-id="1177:6822" className="flex flex-col gap-[12px] w-full">
+                <label
+                  htmlFor="pharmacist-patient-lookup-input"
+                  data-node-id="1177:6823"
+                  className="text-[13px] font-semibold leading-[1.5] text-[#02307d] dark:text-[#fbfeff]"
                 >
-                  {isSearching ? (isAr ? "جارٍ البحث..." : "Searching...") : (isAr ? "بحث" : "Search")}
-                </button>
+                  {isAr ? "اسم المريض أو معرّف Pulse ID" : "Full patient name"}
+                </label>
+
+                <div data-node-id="1177:6824" className="flex flex-col sm:flex-row gap-[12px] w-full">
+                  <div className="relative flex-1">
+                    <Search className="size-[18px] text-[#64748b] absolute start-[14px] top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="pharmacist-patient-lookup-input"
+                      data-node-id="1177:6825"
+                      type="text"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={isAr ? "مثال: أحمد حسن أو PID..." : "Ahmed Hassan"}
+                      className="w-full min-h-[48px] ps-[42px] pe-[14px] py-[12px] rounded-[8px] border border-[#d0deff] dark:border-[#3f4042] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff] placeholder:text-[#64748b] focus:outline-none focus:border-[#078bde]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    data-node-id="1177:6828"
+                    disabled={isSearching}
+                    className="inline-flex items-center justify-center gap-[8px] px-[16px] py-[10px] min-h-[44px] rounded-[8px] bg-[#078bde] hover:bg-[#0677bf] border border-[#078bde] text-white text-[14px] font-semibold cursor-pointer disabled:opacity-60 shrink-0 transition-colors"
+                  >
+                    <Search className="size-[16px] shrink-0" />
+                    <span>{isSearching ? (isAr ? "جارٍ البحث..." : "Searching...") : (isAr ? "بحث" : "Search")}</span>
+                  </button>
+                </div>
+
+                <p
+                  data-node-id="1177:6831"
+                  className="text-[12px] leading-[1.5] text-[#64748b] dark:text-[#94a3b8]"
+                >
+                  {isAr
+                    ? "للبحث بالرقم القومي، أدخل الأرقام الـ 14 كاملة. لا تُعرض المعرّفات الحساسة كاملة في النتائج."
+                    : "For a National ID, enter all 14 digits. IDs are never shown in full in results."}
+                </p>
               </div>
             </form>
 
-            {/* Selected Patient Card (Figma 1177:7000) */}
-            {selectedPatient && (
-              <div
-                data-node-id="1177:7000"
-                className="bg-white dark:bg-[#232b3b] border-[1.5px] border-[#078bde] rounded-[16px] p-6 shadow-xs space-y-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#078bde]">
-                    {isAr ? "المريض المحدد" : "Selected patient"}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                    {sentRequestPatientIds.has(selectedPatient.id)
-                      ? (isAr ? "تم إرسال الطلب" : "Request sent")
-                      : (isAr ? "محدد" : "Selected")}
-                  </span>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="size-12 rounded-xl bg-[#dbeafe] dark:bg-[#078bde]/20 text-[#02307d] dark:text-[#7cc1f3] font-bold flex items-center justify-center shrink-0">
-                    {selectedPatient.name
-                      .split(/\s+/)
-                      .map((w) => w[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-base text-[#02307d] dark:text-[#fbfeff]">{selectedPatient.name}</p>
-                    <p dir="ltr" className="text-xs font-mono text-[#64748b] break-all">{selectedPatient.id}</p>
-                    <p className="text-xs text-[#64748b]">
-                      {selectedPatient.ageText} • {selectedPatient.sexText} • {selectedPatient.location}
-                    </p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Link
-                    href={`/pharmacist/patient?id=${encodeURIComponent(selectedPatient.id)}`}
-                    className="h-10 rounded-[8px] border border-[#dde7ff] dark:border-[#3f4042] flex items-center justify-center text-sm font-semibold text-[#02307d] dark:text-[#fbfeff] hover:bg-slate-50 dark:hover:bg-[#2b3446]"
-                  >
-                    {isAr ? "عرض الملف" : "View Profile"}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setRequestModalOpen(true)}
-                    className="h-10 rounded-[8px] bg-[#078bde] hover:bg-[#0677bf] text-white text-sm font-semibold cursor-pointer"
-                  >
-                    {isAr ? "طلب صلاحية الوصول" : "Request Access"}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Search Results */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-bold text-xl text-[#02307d] dark:text-[#fbfeff]">
+            {/* Search Results (Figma 1177:6832) */}
+            <div data-node-id="1177:6832" className="flex flex-col gap-[16px] w-full">
+              <div data-node-id="1177:6833" className="flex items-center justify-between gap-3 w-full">
+                <h2
+                  data-node-id="1177:6834"
+                  className="font-bold text-[22px] leading-[1.25] tracking-[-0.4px] text-[#02307d] dark:text-[#fbfeff]"
+                >
                   {isAr ? "نتائج البحث" : "Search results"}
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#e0f2fe] text-[#078bde]">
+                <span
+                  data-node-id="1177:6835"
+                  className="px-[10px] py-[5px] rounded-full text-[11px] font-semibold leading-[1.3] bg-[#f3f9fe] dark:bg-[#078bde]/20 text-[#078bde] dark:text-[#7cc1f3] shrink-0"
+                >
                   {results.length} {isAr ? "نتائج" : "matches"}
                 </span>
               </div>
+
+              {query.trim() && (
+                <p
+                  data-node-id="1177:6837"
+                  className="text-[14px] leading-[1.5] text-[#64748b] dark:text-[#94a3b8]"
+                >
+                  {isAr
+                    ? `نتائج مطابقة لـ «${query.trim()}». تأكد من بيانات المريض قبل المتابعة.`
+                    : `Matches for “${query.trim()}”. Confirm the patient’s details before continuing.`}
+                </p>
+              )}
 
               {results.length === 0 ? (
                 <div className="bg-white dark:bg-[#232b3b] border border-dashed border-[#dde7ff] dark:border-[#3f4042] rounded-[16px] p-8 text-center text-sm text-[#64748b]">
@@ -432,44 +348,28 @@ export function PharmacistPatientHubView({
                     : "Search by patient name, Pulse ID, or National ID to see matching patients."}
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {results.map((p) => (
-                    <div
-                      key={p.id}
-                      className="bg-white dark:bg-[#232b3b] border border-[#dde7ff] dark:border-[#292b2f] rounded-[16px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                    >
-                      <div className="flex items-center gap-4 min-w-0">
-                        <div className="size-12 rounded-xl bg-[#dbeafe] dark:bg-[#078bde]/20 text-[#02307d] dark:text-[#7cc1f3] font-bold flex items-center justify-center shrink-0">
-                          {p.name
-                            .split(/\s+/)
-                            .map((w) => w[0])
-                            .slice(0, 2)
-                            .join("")
-                            .toUpperCase()}
-                        </div>
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-bold text-base text-[#02307d] dark:text-[#fbfeff]">{p.name}</p>
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                              {p.statusLabel}
-                            </span>
-                          </div>
-                          <p dir="ltr" className="text-xs font-mono text-[#64748b] break-all">{p.id}</p>
-                          <p className="text-xs text-[#64748b]">
-                            {p.ageText} • {p.sexText} • {p.location}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedPatient(p)}
-                        className="inline-flex items-center justify-center gap-1.5 px-5 h-10 rounded-[8px] bg-[#078bde] hover:bg-[#0677bf] text-white text-xs sm:text-sm font-semibold cursor-pointer shrink-0"
-                      >
-                        <span>{isAr ? "اختيار المريض" : "Select Patient"}</span>
-                        <ArrowRight className={`size-4 ${isRtl ? "rotate-180" : ""}`} />
-                      </button>
-                    </div>
-                  ))}
+                <div className="flex flex-col gap-[16px]">
+                  {results.map((p) =>
+                    selectedPatientId === p.id ? (
+                      <PharmacistSelectedPatientCard
+                        key={p.id}
+                        patient={p}
+                        profileHref={`/pharmacist/patient?id=${encodeURIComponent(p.id)}`}
+                        isRequestSent={sentRequestPatientIds.has(p.id)}
+                        onCancelSelection={() => setSelectedPatientId(null)}
+                        onSubmitRequest={submitInlineAccessRequest}
+                      />
+                    ) : (
+                      <PatientSearchResultCard
+                        key={p.id}
+                        patient={p}
+                        profileHref={`/pharmacist/patient?id=${encodeURIComponent(p.id)}`}
+                        selectLabel={isAr ? "اختيار المريض" : "Select Patient"}
+                        isRtl={isRtl}
+                        onSelect={(patient) => setSelectedPatientId(patient.id)}
+                      />
+                    )
+                  )}
                 </div>
               )}
             </div>
@@ -487,7 +387,7 @@ export function PharmacistPatientHubView({
                 </p>
               </div>
             </div>
-          </>
+          </div>
         ) : (
           /* My Patients (Figma 1177:7615) */
           <div className="space-y-4">
@@ -530,7 +430,12 @@ export function PharmacistPatientHubView({
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-bold text-sm sm:text-base text-[#02307d] dark:text-[#fbfeff]">{p.name}</p>
+                            <Link
+                              href={`/pharmacist/patient?id=${encodeURIComponent(p.id)}`}
+                              className="font-bold text-sm sm:text-base text-[#02307d] dark:text-[#fbfeff] hover:text-[#078bde] hover:underline"
+                            >
+                              {p.name}
+                            </Link>
                             <span dir="ltr" className="text-xs font-mono text-[#64748b] break-all">{p.id}</span>
                             <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                               {p.statusLabel}
@@ -563,93 +468,6 @@ export function PharmacistPatientHubView({
           </div>
         )}
       </main>
-
-      {/* Request Access Modal (Figma 1177:7000) */}
-      {requestModalOpen && selectedPatient && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSendAccessRequest}
-            role="dialog"
-            aria-modal="true"
-            className="bg-white dark:bg-[#232b3b] border border-[#dde7ff] dark:border-[#292b2f] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden"
-          >
-            <div className="px-5 py-4 bg-[#02307d] text-white flex items-center justify-between">
-              <h3 className="font-bold text-base">
-                {isAr ? "طلب صلاحية الوصول" : "Request access"}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setRequestModalOpen(false)}
-                aria-label={isAr ? "إغلاق" : "Close"}
-                className="cursor-pointer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-4 text-sm">
-              <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">
-                {isAr
-                  ? "اختر الفئات المطلوبة. يجب موافقة المريض قبل عرض هذه السجلات."
-                  : "Choose the categories needed. The patient must approve before you can view these records."}
-              </p>
-              <div className="space-y-2">
-                {REQUESTABLE_CATEGORIES.map((cat) => {
-                  const active = selectedCategories.includes(cat.token);
-                  return (
-                    <button
-                      key={cat.token}
-                      type="button"
-                      onClick={() => toggleCategory(cat.token)}
-                      className={`w-full px-3.5 py-2.5 rounded-xl border flex items-center justify-between text-xs font-semibold cursor-pointer transition-colors ${
-                        active
-                          ? "bg-[#e0f2fe] border-[#078bde] text-[#02307d] dark:bg-[#078bde]/20 dark:text-[#7cc1f3]"
-                          : "bg-white dark:bg-[#2b2b2b] border-[#dde7ff] dark:border-[#3f4042]"
-                      }`}
-                    >
-                      <span>{isAr ? cat.labelAr : cat.labelEn}</span>
-                      {active && <Check className="size-4 text-[#078bde]" />}
-                    </button>
-                  );
-                })}
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#41474f] dark:text-[#bacfd7] mb-1">
-                  {isAr ? "سبب الطلب (اختياري)" : "Reason (optional)"}
-                </label>
-                <textarea
-                  rows={2}
-                  value={requestNote}
-                  onChange={(e) => setRequestNote(e.target.value)}
-                  className="w-full p-2.5 rounded-lg border border-[#dde7ff] dark:border-[#3f4042] bg-white dark:bg-[#2b2b2b] text-xs"
-                  placeholder={
-                    isAr
-                      ? "مثال: مراجعة الأدوية قبل الصرف..."
-                      : "e.g., Verify medication history before dispensing..."
-                  }
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#e9effd] dark:border-[#292b2f]">
-                <button
-                  type="button"
-                  onClick={() => setRequestModalOpen(false)}
-                  className="px-4 h-9 rounded-lg border border-[#dde7ff] dark:border-[#3f4042] text-xs font-semibold cursor-pointer"
-                >
-                  {isAr ? "إلغاء" : "Cancel"}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingRequest}
-                  className="px-4 h-9 rounded-lg bg-[#078bde] hover:bg-[#0677bf] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-                >
-                  {isSubmittingRequest
-                    ? (isAr ? "جارٍ الإرسال..." : "Sending...")
-                    : (isAr ? "إرسال طلب الوصول" : "Send Access Request")}
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-      )}
 
       <Footer />
     </div>

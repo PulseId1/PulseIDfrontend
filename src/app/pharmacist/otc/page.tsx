@@ -54,18 +54,119 @@ export default function PharmacistOtcDispensingPage() {
   const [liveSearchResults, setLiveSearchResults] = useState<UserAddUpdateDTO[]>([]);
   const [isSearchingPatients, setIsSearchingPatients] = useState(false);
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState(() => (isDemo ? "Paracetamol 500 mg" : ""));
-  const [dosage, setDosage] = useState("500 mg");
-  const [quantity, setQuantity] = useState("12");
-  const [isAlertReviewed, setIsAlertReviewed] = useState(false);
-  const [instructions, setInstructions] = useState(
-    "Up to 3 times daily as needed for 3 days. Do not combine with other paracetamol products."
+  const [searchQuery, setSearchQuery] = useState("");
+  interface SelectedOtcMedication {
+    id: string;
+    name: string;
+    dosage: string;
+    quantity: string;
+    instructions: string;
+    isEditingInstructions?: boolean;
+  }
+  const QUICK_SELECT_OTC: readonly { name: string; dosage: string; quantity: string; instructions: string }[] = [
+    {
+      name: "Paracetamol 500 mg",
+      dosage: "500 mg",
+      quantity: "12",
+      instructions: "Up to 3 times daily as needed for 3 days. Do not combine with other paracetamol products.",
+    },
+    {
+      name: "Ibuprofen 400 mg",
+      dosage: "400 mg",
+      quantity: "12",
+      instructions: "Take after meals every 8 hours as needed. Check NSAID allergy status before dispensing.",
+    },
+    {
+      name: "Cetirizine 10 mg",
+      dosage: "10 mg",
+      quantity: "10",
+      instructions: "Once daily in the evening as needed for allergy relief.",
+    },
+    {
+      name: "Oral Rehydration Salts",
+      dosage: "1 sachet",
+      quantity: "10",
+      instructions: "Dissolve 1 sachet in clean water after each loose stool.",
+    },
+    {
+      name: "Omeprazole 20 mg",
+      dosage: "20 mg",
+      quantity: "14",
+      instructions: "Once daily 30 minutes before breakfast. Check Clopidogrel interaction.",
+    },
+  ];
+  const [selectedMedications, setSelectedMedications] = useState<SelectedOtcMedication[]>(() =>
+    isDemo
+      ? [
+          {
+            id: "demo-paracetamol-500",
+            name: "Paracetamol 500 mg",
+            dosage: "500 mg",
+            quantity: "12",
+            instructions:
+              "Up to 3 times daily as needed for 3 days. Do not combine with other paracetamol products.",
+          },
+        ]
+      : []
   );
-  const [isEditingInstructions, setIsEditingInstructions] = useState(false);
+  const [isAlertReviewed, setIsAlertReviewed] = useState(false);
+  const [isSubmittingOtc, setIsSubmittingOtc] = useState(false);
   const [patientModalOpen, setPatientModalOpen] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
-  const [medRemoved, setMedRemoved] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const addMedicationItem = (item: {
+    name: string;
+    dosage?: string;
+    quantity?: string;
+    instructions?: string;
+  }) => {
+    const cleanName = item.name.trim();
+    if (!cleanName) {
+      triggerNotice(t.emptyMedication);
+      return;
+    }
+    const exists = selectedMedications.some(
+      (m) => m.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    if (exists) {
+      triggerNotice(
+        language === "ar"
+          ? `الدواء "${cleanName}" مضاف بالفعل.`
+          : `"${cleanName}" is already in the selected list.`
+      );
+      return;
+    }
+    setSelectedMedications((prev) => [
+      ...prev,
+      {
+        id: `otc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: cleanName,
+        dosage: item.dosage || "500 mg",
+        quantity: item.quantity || "12",
+        instructions:
+          item.instructions ||
+          (language === "ar"
+            ? "حسب إرشادات الصيدلي والعبوة."
+            : "Take as directed by pharmacist counseling and package label."),
+      },
+    ]);
+    setSearchQuery("");
+    triggerNotice(t.orderAdded.replace("{medication}", cleanName));
+  };
+
+  const updateMedicationItem = (
+    id: string,
+    patch: Partial<SelectedOtcMedication>
+  ) => {
+    setSelectedMedications((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, ...patch } : m))
+    );
+  };
+
+  const removeMedicationItem = (id: string) => {
+    setSelectedMedications((prev) => prev.filter((m) => m.id !== id));
+  };
 
   useEffect(() => {
     if (isDemo || !userId) return;
@@ -90,7 +191,7 @@ export default function PharmacistOtcDispensingPage() {
   };
 
   const handleReviewSafety = () => {
-    if (medRemoved || !searchQuery.trim()) {
+    if (selectedMedications.length === 0) {
       triggerNotice(t.emptyMedication);
       return;
     }
@@ -278,143 +379,202 @@ export default function PharmacistOtcDispensingPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addMedicationItem({ name: searchQuery });
+                    }
+                  }}
                   placeholder={t.searchPlaceholder}
-                  className="font-semibold text-sm leading-[20px] text-[#727272] dark:text-[#8b8b8b] w-full bg-transparent focus:outline-none"
+                  className="font-semibold text-sm leading-[20px] text-[#01091e] dark:text-[#fbfeff] placeholder:text-[#727272] dark:placeholder:text-[#8b8b8b] w-full bg-transparent focus:outline-none"
                 />
               </div>
 
-              {/* Add Another Medication Button */}
+              {/* Add Medication Button */}
               <button
                 type="button"
-                onClick={() => {
-                  setMedRemoved(false);
-                  triggerNotice(t.orderAdded.replace("{medication}", searchQuery));
-                }}
-                className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] hover:bg-slate-50 dark:hover:bg-[#2b2b2b] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                disabled={!searchQuery.trim()}
+                onClick={() => addMedicationItem({ name: searchQuery })}
+                className="bg-[#02307d] hover:bg-[#01225c] disabled:bg-white disabled:dark:bg-[#3f4042] disabled:text-slate-400 border border-[#dde7ff] dark:border-[#292b2f] text-white font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer disabled:cursor-not-allowed transition-colors shrink-0"
                 data-name="Pulse / Button / Secondary"
               >
                 {t.addMedication}
               </button>
             </div>
+
+            {/* Quick-select common OTC medications */}
+            <div className="flex flex-wrap items-center gap-2 w-full">
+              <span className="text-xs font-semibold text-[#727272] dark:text-[#8b8b8b]">
+                {language === "ar" ? "اختيار سريع:" : "Quick select:"}
+              </span>
+              {QUICK_SELECT_OTC.map((preset) => {
+                const alreadyAdded = selectedMedications.some(
+                  (m) => m.name.toLowerCase() === preset.name.toLowerCase()
+                );
+                return (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    disabled={alreadyAdded}
+                    onClick={() => addMedicationItem(preset)}
+                    className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+                      alreadyAdded
+                        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-default"
+                        : "border-[#dde7ff] dark:border-[#292b2f] bg-[#f8fafc] dark:bg-[#2b2b2b] text-[#02307d] dark:text-[#7cc1f3] hover:border-[#078bde] hover:bg-sky-50 dark:hover:bg-[#078bde]/15 cursor-pointer"
+                    }`}
+                  >
+                    {alreadyAdded ? `✓ ${preset.name}` : `+ ${preset.name}`}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Selected OTC medications (Figma 609:10802) */}
-          {!medRemoved ? (
+          {selectedMedications.length > 0 ? (
             <div
               className="bg-white dark:bg-[#3f4042] border border-[#dde7ff] dark:border-[#292b2f] drop-shadow-[0px_2px_4px_rgba(7,55,128,0.04)] flex flex-col gap-[16px] items-start p-[24px] rounded-[16px] w-full"
               data-node-id="609:10802"
               data-name="Selected OTC medications"
             >
-              <p
-                className="font-semibold text-[18px] leading-[26px] text-[#02307d] dark:text-[#7cc1f3] w-full"
-                data-node-id="609:10803"
-              >
-                {t.selectedMedications}
-              </p>
-
-              <p
-                className="font-semibold text-base leading-[26px] text-[#02307d] dark:text-[#7cc1f3] w-full"
-                data-node-id="609:10804"
-              >
-                {searchQuery.trim() || (isDemo ? "Paracetamol 500 mg" : t.searchPlaceholder)}
-              </p>
-
-              <div
-                className="font-normal text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7] w-full space-y-0.5"
-                data-node-id="609:10805"
-              >
-                <p className="mb-0">
-                  {t.dosageQuantity} {quantity} {t.tablets}
+              <div className="flex items-center justify-between gap-2 w-full">
+                <p
+                  className="font-semibold text-[18px] leading-[26px] text-[#02307d] dark:text-[#7cc1f3]"
+                  data-node-id="609:10803"
+                >
+                  {t.selectedMedications}
                 </p>
-                <p className="mb-0">{t.instructions} {instructions}</p>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#e5efff] dark:bg-[#078bde]/20 text-[#02307d] dark:text-[#7cc1f3] text-xs font-bold">
+                  {selectedMedications.length}
+                </span>
               </div>
 
-              {/* Controls row */}
-              <div
-                className="flex flex-col sm:flex-row gap-[16px] items-center w-full"
-                data-node-id="609:10806"
-                data-name="Paracetamol controls"
-              >
-                {/* Dosage dropdown button */}
-                <div className="relative w-full sm:w-[256px]">
-                  <select
-                    aria-label={t.dosage}
-                    value={dosage}
-                    onChange={(e) => setDosage(e.target.value)}
-                    className="w-full bg-white dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm h-[40px] px-4 rounded-[8px] appearance-none cursor-pointer focus:outline-none focus:border-[#078bde] text-center"
-                  >
-                    <option value="500 mg">{t.dosage500}</option>
-                    <option value="1000 mg">{t.dosage1000}</option>
-                    <option value="250 mg">{t.dosage250}</option>
-                  </select>
-                  <ChevronDown className="size-4 text-[#02307d] dark:text-[#7cc1f3] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+              <div className="flex flex-col gap-4 w-full divide-y divide-[#eef2ff] dark:divide-[#292b2f]">
+                {selectedMedications.map((med) => (
+                  <div key={med.id} className="flex flex-col gap-3 pt-3 first:pt-0 w-full">
+                    <p
+                      className="font-semibold text-base leading-[26px] text-[#02307d] dark:text-[#7cc1f3] w-full"
+                      data-node-id="609:10804"
+                    >
+                      {med.name}
+                    </p>
 
-                {/* Quantity dropdown button */}
-                <div className="relative w-full sm:w-[256px]">
-                  <select
-                    aria-label={t.quantity}
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
-                    className="w-full bg-white dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm h-[40px] px-4 rounded-[8px] appearance-none cursor-pointer focus:outline-none focus:border-[#078bde] text-center"
-                  >
-                    <option value="12">{t.quantity12}</option>
-                    <option value="20">{t.quantity20}</option>
-                    <option value="24">{t.quantity24}</option>
-                    <option value="30">{t.quantity30}</option>
-                  </select>
-                  <ChevronDown className="size-4 text-[#02307d] dark:text-[#7cc1f3] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+                    <div
+                      className="font-normal text-sm leading-[20px] text-[#41474f] dark:text-[#bacfd7] w-full space-y-0.5"
+                      data-node-id="609:10805"
+                    >
+                      <p className="mb-0">
+                        {med.dosage} · {med.quantity} {t.tablets}
+                      </p>
+                      <p className="mb-0">
+                        {t.instructions} {med.instructions}
+                      </p>
+                    </div>
 
-                {/* Remove button */}
-                <button
-                  type="button"
-                  onClick={() => setMedRemoved(true)}
-                  className="bg-white dark:bg-[#3f4042] border border-[#ef4444] text-[#ef4444] dark:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/40 font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors"
-                  data-name="Pulse / Button / Danger"
-                >
-                  {common.actions.remove}
-                </button>
+                    {/* Controls row */}
+                    <div
+                      className="flex flex-col sm:flex-row gap-[16px] items-center w-full"
+                      data-node-id="609:10806"
+                    >
+                      {/* Dosage dropdown */}
+                      <div className="relative w-full sm:w-[256px]">
+                        <select
+                          aria-label={`${t.dosage} - ${med.name}`}
+                          value={med.dosage}
+                          onChange={(e) =>
+                            updateMedicationItem(med.id, { dosage: e.target.value })
+                          }
+                          className="w-full bg-white dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm h-[40px] px-4 rounded-[8px] appearance-none cursor-pointer focus:outline-none focus:border-[#078bde] text-center"
+                        >
+                          <option value="250 mg">{t.dosage250}</option>
+                          <option value="400 mg">400 mg</option>
+                          <option value="500 mg">{t.dosage500}</option>
+                          <option value="1000 mg">{t.dosage1000}</option>
+                          <option value="10 mg">10 mg</option>
+                          <option value="20 mg">20 mg</option>
+                          <option value="1 sachet">1 sachet</option>
+                        </select>
+                        <ChevronDown className="size-4 text-[#02307d] dark:text-[#7cc1f3] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      </div>
+
+                      {/* Quantity dropdown */}
+                      <div className="relative w-full sm:w-[256px]">
+                        <select
+                          aria-label={`${t.quantity} - ${med.name}`}
+                          value={med.quantity}
+                          onChange={(e) =>
+                            updateMedicationItem(med.id, { quantity: e.target.value })
+                          }
+                          className="w-full bg-white dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3] font-semibold text-sm h-[40px] px-4 rounded-[8px] appearance-none cursor-pointer focus:outline-none focus:border-[#078bde] text-center"
+                        >
+                          <option value="10">10</option>
+                          <option value="12">{t.quantity12}</option>
+                          <option value="14">14</option>
+                          <option value="20">{t.quantity20}</option>
+                          <option value="24">{t.quantity24}</option>
+                          <option value="30">{t.quantity30}</option>
+                        </select>
+                        <ChevronDown className="size-4 text-[#02307d] dark:text-[#7cc1f3] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      </div>
+
+                      {/* Remove button */}
+                      <button
+                        type="button"
+                        onClick={() => removeMedicationItem(med.id)}
+                        className="bg-white dark:bg-[#3f4042] border border-[#ef4444] text-[#ef4444] dark:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/40 font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer transition-colors"
+                        data-name="Pulse / Button / Danger"
+                      >
+                        {common.actions.remove}
+                      </button>
+                    </div>
+
+                    {/* Edit instructions */}
+                    {med.isEditingInstructions ? (
+                      <div className="w-full space-y-2 pt-1">
+                        <textarea
+                          value={med.instructions}
+                          onChange={(e) =>
+                            updateMedicationItem(med.id, { instructions: e.target.value })
+                          }
+                          className="w-full p-2.5 rounded-lg border bg-white dark:bg-[#2b2b2b] border-[#dde7ff] dark:border-[#292b2f] text-xs text-[#41474f] dark:text-[#bacfd7] focus:outline-none focus:border-[#078bde]"
+                          rows={2}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateMedicationItem(med.id, { isEditingInstructions: false })
+                          }
+                          className="text-xs font-semibold text-[#078bde] hover:underline cursor-pointer"
+                        >
+                          {t.doneEditing}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateMedicationItem(med.id, { isEditingInstructions: true })
+                        }
+                        className="font-semibold text-sm leading-[20px] text-[#01091e] dark:text-[#fbfeff] hover:underline cursor-pointer text-start w-fit"
+                        data-node-id="609:10810"
+                      >
+                        {t.editInstructions}
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
-
-              {/* Edit instructions */}
-              {isEditingInstructions ? (
-                <div className="w-full space-y-2 pt-1">
-                  <textarea
-                    value={instructions}
-                    onChange={(e) => setInstructions(e.target.value)}
-                    className="w-full p-2.5 rounded-lg border bg-white dark:bg-[#2b2b2b] border-[#dde7ff] dark:border-[#292b2f] text-xs text-[#41474f] dark:text-[#bacfd7] focus:outline-none focus:border-[#078bde]"
-                    rows={2}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingInstructions(false)}
-                    className="text-xs font-semibold text-[#078bde] hover:underline cursor-pointer"
-                  >
-                    {t.doneEditing}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsEditingInstructions(true)}
-                  className="font-semibold text-sm leading-[20px] text-[#01091e] dark:text-[#fbfeff] hover:underline cursor-pointer text-start"
-                  data-node-id="609:10810"
-                >
-                  {t.editInstructions}
-                </button>
-              )}
             </div>
           ) : (
-            <div className="bg-slate-50 dark:bg-[#2b2b2b] border border-dashed border-slate-300 dark:border-[#292b2f] rounded-[16px] p-6 text-center w-full">
-              <p className="text-sm text-slate-500 dark:text-[#8b8b8b] mb-2">{t.emptyMedication}</p>
-              <button
-                type="button"
-                onClick={() => setMedRemoved(false)}
-                className="text-xs font-semibold text-[#078bde] hover:underline cursor-pointer"
-              >
-                {t.restoreParacetamol}
-              </button>
+            <div className="bg-slate-50 dark:bg-[#2b2b2b] border border-dashed border-slate-300 dark:border-[#292b2f] rounded-[16px] p-6 text-center w-full space-y-2">
+              <p className="text-sm font-semibold text-[#02307d] dark:text-[#7cc1f3]">
+                {t.emptyMedication}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-[#8b8b8b]">
+                {language === "ar"
+                  ? "اختر دواءً من القائمة السريعة أعلاه أو اكتب اسم الدواء واضغط إضافة."
+                  : "Pick a common medication from Quick select above, or type a medication name and click Add medication."}
+              </p>
             </div>
           )}
 
@@ -508,8 +668,9 @@ export default function PharmacistOtcDispensingPage() {
           >
             <button
               type="button"
+              disabled={selectedMedications.length === 0 || !isAlertReviewed}
               onClick={handleReviewSafety}
-              className="bg-[#078bde] hover:bg-[#0070c5] text-white font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+              className="bg-[#078bde] hover:bg-[#0070c5] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm leading-[20px] h-[40px] w-full sm:w-[256px] rounded-[8px] flex items-center justify-center cursor-pointer shadow-xs transition-colors"
               data-name="Pulse / Button / Primary"
             >
               {t.reviewSafety}
@@ -566,7 +727,9 @@ export default function PharmacistOtcDispensingPage() {
                 <span>
                   {isDemo
                     ? t.safetyStatement
-                    : `Pharmacist manually acknowledged clinical review for ${searchQuery.trim() || "this medication"}.`}
+                    : `Pharmacist manually acknowledged clinical review for ${selectedMedications
+                        .map((m) => m.name)
+                        .join(", ")}.`}
                 </span>
               </div>
               <p className="text-xs text-slate-600 dark:text-[#bacfd7] leading-relaxed">
@@ -621,6 +784,7 @@ export default function PharmacistOtcDispensingPage() {
               </button>
               <button
                 type="button"
+                disabled={isSubmittingOtc}
                 onClick={async () => {
                   if (isDemo) {
                     setReviewModalOpen(false);
@@ -628,7 +792,7 @@ export default function PharmacistOtcDispensingPage() {
                     setTimeout(() => router.push("/pharmacist"), 500);
                     return;
                   }
-                  if (!searchQuery.trim()) {
+                  if (selectedMedications.length === 0) {
                     triggerNotice(t.emptyMedication);
                     return;
                   }
@@ -641,20 +805,35 @@ export default function PharmacistOtcDispensingPage() {
                     );
                     return;
                   }
+                  setIsSubmittingOtc(true);
                   try {
-                    const res = await OTCService.create({
-                      patientId: selectedLivePatient?.id || undefined,
-                      doctorId: userId || undefined,
-                      name: searchQuery.trim(),
-                      description: instructions,
-                      results: `${quantity} units • ${dosage}`,
-                      pharmacyName: pharmacyName.trim() || "PulseID Community Pharmacy",
-                      pharmacyDoctorName: trimmedPharmacistName,
-                      statusId: 2,
-                      date: new Date().toISOString(),
-                    });
-                    if (!res.success) {
-                      triggerNotice(res.error || t.recordFailure);
+                    const failed: string[] = [];
+                    let lastErr = "";
+                    for (const med of selectedMedications) {
+                      const desc =
+                        med.instructions.trim() || `${med.dosage} • ${med.quantity} units`;
+                      const res = await OTCService.create({
+                        patientId: selectedLivePatient?.id || undefined,
+                        doctorId: userId || undefined,
+                        name: med.name.trim(),
+                        description: desc,
+                        pharmacyDescription: desc,
+                        note: med.instructions.trim() || undefined,
+                        results: `${med.quantity} units • ${med.dosage}`,
+                        pharmacyName: pharmacyName.trim() || "PulseID Community Pharmacy",
+                        pharmacyDoctorName: trimmedPharmacistName,
+                        statusId: 2,
+                        date: new Date().toISOString(),
+                      });
+                      if (!res.success) {
+                        failed.push(med.name);
+                        lastErr = res.error || t.recordFailure;
+                      }
+                    }
+                    if (failed.length > 0) {
+                      triggerNotice(
+                        `${failed.join(", ")}: ${lastErr || t.recordFailure}`
+                      );
                       return;
                     }
                     void PharmacyService.getOtcHistory({ pageNumber: 1, pageSize: 5 });
@@ -663,11 +842,13 @@ export default function PharmacistOtcDispensingPage() {
                     setTimeout(() => router.push("/pharmacist"), 500);
                   } catch {
                     triggerNotice(t.recordFailure);
+                  } finally {
+                    setIsSubmittingOtc(false);
                   }
                 }}
-                className="px-5 py-2 rounded-lg bg-[#078bde] hover:bg-[#0070c5] text-white text-sm font-bold shadow-xs cursor-pointer"
+                className="px-5 py-2 rounded-lg bg-[#078bde] hover:bg-[#0070c5] disabled:opacity-50 text-white text-sm font-bold shadow-xs cursor-pointer"
               >
-                {t.authorizeDispense}
+                {isSubmittingOtc ? (language === "ar" ? "جاري الحفظ..." : "Saving...") : t.authorizeDispense}
               </button>
             </div>
           </div>
