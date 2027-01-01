@@ -4,6 +4,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { Check, FileText, Lock, Search, X } from "lucide-react";
 import { RequestsService } from "@/lib/api";
+import { deleteMedicalRecordByType } from "@/lib/api/delete-medical-record";
+import { formatAclError } from "@/lib/api/format-acl-error";
+import { DemoService } from "@/lib/demo/demo-service";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useLockBodyScroll } from "@/components/ui/modal-shell";
@@ -27,6 +31,13 @@ const ACCESS_CATEGORIES = [
   "Prescriptions",
   "Diagnoses",
   "OTC Dispensing",
+  "Medical History",
+  "Past Medical History",
+  "Allergies",
+  "Chronic Conditions",
+  "Current Medications",
+  "Previous Surgeries",
+  "Consultations",
 ];
 
 const DOCTOR_RECORD_CATEGORIES: Array<{ id: RecordCategory; label: string }> = [
@@ -138,6 +149,7 @@ export function PatientMedicalRecordsWorkspace({
     targetPatientId: patientId,
     skipFetch: isLockedLive,
     initialTab: "labs",
+    syncUrl: false,
   });
 
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
@@ -167,6 +179,9 @@ export function PatientMedicalRecordsWorkspace({
   }, [externalLabModalOpen, isLockedLive, setActiveTab, setAddLabModalOpen]);
 
   const [radiologyDetailRecord, setRadiologyDetailRecord] = useState<MedicalRecordItem | null>(null);
+  const [recordToDelete, setRecordToDelete] = useState<MedicalRecordItem | null>(null);
+  const [isDeletingRecord, setIsDeletingRecord] = useState(false);
+  const [deleteRecordError, setDeleteRecordError] = useState<string | null>(null);
   useLockBodyScroll(Boolean(pdfPreviewItem));
 
   const [reqModalOpen, setReqModalOpen] = useState(false);
@@ -259,6 +274,35 @@ export function PatientMedicalRecordsWorkspace({
     link.download = `${item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "record"}.txt`;
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleConfirmDeleteRecord = async () => {
+    if (!recordToDelete) return;
+    setDeleteRecordError(null);
+    setIsDeletingRecord(true);
+    try {
+      if (isDemo) {
+        DemoService.deleteMedicalRecord(recordToDelete.id);
+        setRecordToDelete(null);
+        refreshRecords();
+        onTriggerToast("Record deleted in Demo Mode.");
+        return;
+      }
+      const ok = await deleteMedicalRecordByType(recordToDelete);
+      if (!ok) {
+        setDeleteRecordError("Failed to delete this record on the backend.");
+        return;
+      }
+      setRecordToDelete(null);
+      refreshRecords();
+      onTriggerToast("Record deleted from patient chart.");
+    } catch (err) {
+      setDeleteRecordError(
+        formatAclError(err, language, "Unable to delete this record.")
+      );
+    } finally {
+      setIsDeletingRecord(false);
+    }
   };
 
   if (isCheckingAuth && !isDemo) {
@@ -616,6 +660,14 @@ export function PatientMedicalRecordsWorkspace({
           onOpenDicom={(item) => setRadiologyDetailRecord(item)}
           onOpenPdf={(item) => setPdfPreviewItem(item)}
           onDownloadStudy={handleDownloadStudy}
+          onDeleteRecord={
+            !isViewOnly
+              ? (item) => {
+                  setDeleteRecordError(null);
+                  setRecordToDelete(item);
+                }
+              : undefined
+          }
           isDemo={isDemo}
           readOnly={isViewOnly}
           isLoading={isLoading}
@@ -806,6 +858,24 @@ export function PatientMedicalRecordsWorkspace({
       <UploadReportModal
         isOpen={uploadModalOpen}
         onClose={() => setUploadModalOpen(false)}
+        activeTab={activeTab}
+        availableRecords={displayedRecords}
+        onUploaded={() => refreshRecords()}
+      />
+
+      <ConfirmDeleteDialog
+        isOpen={Boolean(recordToDelete)}
+        title="Delete Medical Record"
+        itemLabel={recordToDelete?.title ?? ""}
+        description={`Are you sure you want to delete "${recordToDelete?.title ?? ""}" from ${patientName}'s chart?`}
+        error={deleteRecordError}
+        isDeleting={isDeletingRecord}
+        onCancel={() => {
+          if (isDeletingRecord) return;
+          setDeleteRecordError(null);
+          setRecordToDelete(null);
+        }}
+        onConfirm={() => void handleConfirmDeleteRecord()}
       />
     </div>
   );

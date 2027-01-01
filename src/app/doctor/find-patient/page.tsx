@@ -117,7 +117,7 @@ function FindPatientContent() {
               </Link>
 
               <Link
-                href="/doctor"
+                href="/doctor#recent-patients"
                 className="bg-[rgba(192,202,227,0.1)] dark:bg-[#3f4042]/40 border border-[#dde7ff] dark:border-[#292b2f] rounded-[12px] p-4 flex flex-col gap-1.5 hover:bg-white dark:hover:bg-[#3f4042] transition-colors"
               >
                 <div className="flex items-center gap-2.5">

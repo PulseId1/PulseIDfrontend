@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { DatePicker } from "@/components/ui/date-picker";
 import { X } from "lucide-react";
 import { useLockBodyScroll } from "@/components/ui/modal-shell";
 import type {
@@ -166,25 +167,21 @@ export function DoctorDocumentModals({
                     <label className="text-[14px] font-semibold leading-[18px] text-[#01091e] dark:text-[#fbfeff]">
                       Issue Date
                     </label>
-                    <input
-                      type="date"
-                      value={docForm.issueDate}
-                      onChange={(e) => setDocForm({ ...docForm, issueDate: e.target.value })}
-                      className="h-[38px] w-full px-[11px] rounded-[4px] border border-[#bfc7d3] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE]"
-                      data-node-id="1041:15260"
-                    />
+                  <DatePicker
+                    value={docForm.issueDate}
+                    onChange={(val) => setDocForm({ ...docForm, issueDate: val })}
+                    className="h-[38px] w-full px-[11px] rounded-[4px] border border-[#bfc7d3] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE]"
+                  />
                   </div>
                   <div className="flex flex-col gap-[6px]">
                     <label className="text-[14px] font-semibold leading-[18px] text-[#01091e] dark:text-[#fbfeff]">
                       Expiry Date (if applicable)
                     </label>
-                    <input
-                      type="date"
-                      value={docForm.expiryDate}
-                      onChange={(e) => setDocForm({ ...docForm, expiryDate: e.target.value })}
-                      className="h-[38px] w-full px-[11px] rounded-[4px] border border-[#bfc7d3] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE]"
-                      data-node-id="1041:15264"
-                    />
+                  <DatePicker
+                    value={docForm.expiryDate}
+                    onChange={(val) => setDocForm({ ...docForm, expiryDate: val })}
+                    className="h-[38px] w-full px-[11px] rounded-[4px] border border-[#bfc7d3] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff] focus:outline-none focus:border-[#078BDE]"
+                  />
                   </div>
                 </div>
 
@@ -628,13 +625,12 @@ export function DoctorDocumentModals({
                           Issue Date
                         </label>
                         {viewDocEditMode ? (
-                          <input
-                            type="date"
+                          <DatePicker
                             value={viewDocDraft.issueDate || ""}
-                            onChange={(e) =>
-                              setViewDocDraft({ ...viewDocDraft, issueDate: e.target.value })
+                            onChange={(val) =>
+                              setViewDocDraft({ ...viewDocDraft, issueDate: val })
                             }
-                            className="h-[38px] px-[11px] rounded-[4px] border border-[#bfc7d3] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff]"
+                            className="h-[38px] w-full px-[11px] rounded-[4px] border border-[#bfc7d3] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff]"
                           />
                         ) : (
                           <div className="h-[38px] px-[11px] rounded-[4px] border border-[#bfc7d3] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] flex items-center text-[13px] text-[#41474f] dark:text-[#bacfd7]">
@@ -649,13 +645,12 @@ export function DoctorDocumentModals({
                             : "Expiry Date"}
                         </label>
                         {viewDocEditMode ? (
-                          <input
-                            type="date"
+                          <DatePicker
                             value={viewDocDraft.expiryDate || ""}
-                            onChange={(e) =>
-                              setViewDocDraft({ ...viewDocDraft, expiryDate: e.target.value })
+                            onChange={(val) =>
+                              setViewDocDraft({ ...viewDocDraft, expiryDate: val })
                             }
-                            className="h-[38px] px-[11px] rounded-[4px] border border-[#bfc7d3] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff]"
+                            className="h-[38px] w-full px-[11px] rounded-[4px] border border-[#bfc7d3] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] text-[13px] text-[#01091e] dark:text-[#fbfeff]"
                           />
                         ) : (
                           <div className="h-[38px] px-[11px] rounded-[4px] border border-[#bfc7d3] dark:border-[#4b5563] bg-white dark:bg-[#2b2b2b] flex items-center text-[13px] text-[#41474f] dark:text-[#bacfd7]">

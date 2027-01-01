@@ -310,10 +310,10 @@ export function DoctorDashboardStatsAndActions({
             </div>
             <div className="pt-5 mt-5 border-t border-[#e9effd] dark:border-[#292b2f]">
               <Link
-                href="/doctor/find-patient"
+                href="/doctor#recent-patients"
                 className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#078bde] dark:text-[#34d8e1] hover:underline"
               >
-                <span>View Patient Directory</span>
+                <span>View Recent Patients</span>
                 <Image src="/assets/doctor/imgSvg5.svg" alt="" width={16} height={16} />
               </Link>
             </div>
@@ -334,7 +334,7 @@ export function RecentPatientsSection({ patients, isDemo }: RecentPatientsSectio
   const t = (key: DoctorCopyKey) => getDoctorCopy(dict.doctor, key);
 
   return (
-    <section className="flex flex-col gap-[16px] w-full">
+    <section id="recent-patients" className="flex flex-col gap-[16px] w-full scroll-mt-24">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="font-bold text-[22px] sm:text-[24px] text-[#02307d] dark:text-[#7cc1f3] tracking-[-0.5px]">

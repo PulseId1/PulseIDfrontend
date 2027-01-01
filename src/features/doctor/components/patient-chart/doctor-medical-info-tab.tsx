@@ -21,7 +21,8 @@ import { SurgeriesPanel } from "@/features/patient/components/medical-info/surge
 import { AddChronicConditionModal } from "@/features/patient/components/medical-info/add-chronic-condition-modal";
 import { AddAllergyModal } from "@/features/patient/components/medical-info/add-allergy-modal";
 import { AddSurgeryModal } from "@/features/patient/components/medical-info/add-surgery-modal";
-import { AddMedicalItemModal } from "@/features/patient/components/medical-info/add-medical-item-modal";
+import { AddMedicationModal } from "@/features/patient/components/medical-info/add-medication-modal";
+import { formatAclError } from "@/lib/api/format-acl-error";
 import type { AuditLogEntry } from "./medical-activity-audit-panel";
 
 interface DoctorMedicalInfoTabProps {
@@ -51,9 +52,10 @@ export function DoctorMedicalInfoTab({
   const medInfo = useMedicalInfo({
     targetPatientId: patientId,
     skipFetch: !isDemo && !isAuthorized,
+    syncUrl: false,
   });
 
-  const [viewMode, setViewMode] = useState<"subcategories" | "history">("subcategories");
+  const [viewMode, setViewMode] = useState<"subcategories" | "history">("history");
   const [showAuthorizedEditor, setShowAuthorizedEditor] = useState(false);
   const [editorDetails, setEditorDetails] = useState("");
   const [editorReason, setEditorReason] = useState("");
@@ -69,11 +71,9 @@ export function DoctorMedicalInfoTab({
   const [editingSurgery, setEditingSurgery] =
     useState<UIPreviousSurgicalProcedureItem | null>(null);
 
-  const [editMedTarget, setEditMedTarget] = useState<{
-    id?: number;
-    name: string;
-    detail: string;
-  } | null>(null);
+  const [medicationModalOpen, setMedicationModalOpen] = useState(false);
+  const [editingMedication, setEditingMedication] =
+    useState<UICurrentMedicationItem | null>(null);
 
   const handleSaveAuthorizedEditor = async () => {
     if (!editorDetails.trim()) {
@@ -239,8 +239,11 @@ export function DoctorMedicalInfoTab({
 
         <div className="lg:col-span-8 flex flex-col gap-6 w-full">
           {medInfo.medicalError && !isDemo && (
-            <div className="rounded-[8px] border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/60 px-4 py-3 text-xs text-rose-700 dark:text-rose-200">
-              {medInfo.medicalError}
+            <div
+              role="alert"
+              className="rounded-[8px] border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/60 px-4 py-3 text-xs text-rose-700 dark:text-rose-200 break-words [overflow-wrap:anywhere] whitespace-normal max-w-full"
+            >
+              {formatAclError(medInfo.medicalError, language)}
             </div>
           )}
 
@@ -359,18 +362,16 @@ export function DoctorMedicalInfoTab({
                   onTriggerToast("View-only permission: cannot add medications.");
                   return;
                 }
-                medInfo.setActiveModal("medications");
+                setEditingMedication(null);
+                setMedicationModalOpen(true);
               }}
               onEditClick={(item: UICurrentMedicationItem) => {
                 if (!canEditMedicalInfo) {
                   onTriggerToast("View-only permission: editing disabled.");
                   return;
                 }
-                setEditMedTarget({
-                  id: item.id,
-                  name: item.name || "",
-                  detail: item.dosage || item.frequency || "",
-                });
+                setEditingMedication(item);
+                setMedicationModalOpen(true);
               }}
             />
           )}
@@ -446,44 +447,18 @@ export function DoctorMedicalInfoTab({
         }}
       />
 
-      <AddMedicalItemModal
-        activeModal={medInfo.activeModal === "medications" ? "medications" : null}
-        newItemName={medInfo.newItemName}
-        newItemDetail={medInfo.newItemDetail}
-        onNameChange={medInfo.setNewItemName}
-        onDetailChange={medInfo.setNewItemDetail}
-        onClose={() => medInfo.setActiveModal(null)}
-        onSubmit={medInfo.handleAddItem}
-      />
-
-      <AddMedicalItemModal
-        activeModal={editMedTarget ? "medications" : null}
-        mode="edit"
-        newItemName={editMedTarget?.name ?? ""}
-        newItemDetail={editMedTarget?.detail ?? ""}
-        onNameChange={(val) => setEditMedTarget((prev) => (prev ? { ...prev, name: val } : null))}
-        onDetailChange={(val) =>
-          setEditMedTarget((prev) => (prev ? { ...prev, detail: val } : null))
-        }
-        onClose={() => setEditMedTarget(null)}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!editMedTarget) return;
-          if (isDemo && editMedTarget.id !== undefined) {
-            medInfo.handleUpdateDemoItem(
-              "medications",
-              editMedTarget.id,
-              editMedTarget.name,
-              editMedTarget.detail
-            );
-            setEditMedTarget(null);
-            onTriggerToast("Medication updated.");
-          } else {
-            onTriggerToast(
-              "Live medication editing requires backend PUT CurrentMedications support."
-            );
-            setEditMedTarget(null);
-          }
+      <AddMedicationModal
+        isOpen={medicationModalOpen}
+        targetPatientId={patientId}
+        initialItem={editingMedication}
+        onClose={() => {
+          setMedicationModalOpen(false);
+          setEditingMedication(null);
+        }}
+        onSaved={() => {
+          medInfo.refreshMedicalInfo();
+          medInfo.triggerHealthInfoSavedToast();
+          onTriggerToast("Medication saved.");
         }}
       />
     </div>

@@ -10,6 +10,10 @@ import {
   DashboardService,
   PatientService,
   RequestsService,
+  formatClinicianDisplayName,
+  formatPatientDisplayName,
+  resolveClinicianMap,
+  resolvePatientProfile,
 } from "@/lib/api";
 import type { PatientDoctorVisitDTO } from "@/lib/api/types";
 import type { DoctorVisitItem } from "@/features/patient/components/doctor-view/visit-details-modal";
@@ -297,18 +301,24 @@ export function useDoctorPatientChart(rawPatientId: string) {
         const matchedStub = linkedList.find(
           (lp) => getLinkedPatientId(lp as Record<string, unknown>) === normalizedTargetId
         ) || matchingReqs[0];
-        const stubName =
-          language === "ar"
-            ? (matchedStub as { patientNameAr?: string; nameAr?: string } | undefined)?.patientNameAr ||
-              (matchedStub as { nameAr?: string } | undefined)?.nameAr
-            : (matchedStub as { patientNameEn?: string; nameEn?: string } | undefined)?.patientNameEn ||
-              (matchedStub as { nameEn?: string } | undefined)?.nameEn;
+        const resolvedStub = await resolvePatientProfile(patientId);
+        if (!active) return;
+        const stubEn =
+          (matchedStub as { patientNameEn?: string; nameEn?: string } | undefined)?.patientNameEn ||
+          (matchedStub as { nameEn?: string } | undefined)?.nameEn;
+        const stubAr =
+          (matchedStub as { patientNameAr?: string; nameAr?: string } | undefined)?.patientNameAr ||
+          (matchedStub as { nameAr?: string } | undefined)?.nameAr;
         setLivePatient({
-          name: stubName || `Patient ${patientId}`,
+          name: formatPatientDisplayName(resolvedStub, language, {
+            inlineNameEn: stubEn,
+            inlineNameAr: stubAr,
+            fallbackLabel: language === "ar" ? "ملف المريض" : "Patient Record",
+          }),
           id: patientId,
           birthDate: "Restricted until approved",
           bloodType: "Restricted",
-          avatarUrl: "",
+          avatarUrl: resolvedStub?.avatarUrl || "",
         });
         setIsCheckingAuth(false);
         return;
@@ -337,7 +347,11 @@ export function useDoctorPatientChart(rawPatientId: string) {
       if (profileRes.status === "fulfilled" && profileRes.value) {
         const p = profileRes.value;
         setLivePatient({
-          name: p.nameEn || p.nameAr || `Patient (${patientId})`,
+          name: formatPatientDisplayName(null, language, {
+            inlineNameEn: p.nameEn,
+            inlineNameAr: p.nameAr,
+            fallbackLabel: language === "ar" ? "ملف المريض" : "Patient Record",
+          }),
           id: p.id ? String(p.id) : patientId,
           birthDate: p.birthDate ? String(p.birthDate).slice(0, 10) : "Not recorded",
           bloodType:
@@ -350,28 +364,46 @@ export function useDoctorPatientChart(rawPatientId: string) {
 
       const rawConsults =
         consultsRes.status === "fulfilled" ? consultsRes.value.result || [] : [];
-      const mappedConsults: DoctorVisitItem[] = rawConsults.map((c, idx) => ({
-        id: `consult-${c.id ?? idx + 1}`,
-        visitCode: `CON-${c.id ?? idx + 1}`,
-        doctorId: c.doctorId || "",
-        doctorName:
-          (language === "ar" ? c.doctorNameAr || c.doctorNameEn : c.doctorNameEn || c.doctorNameAr) ||
-          userName ||
-          "Attending Physician",
-        doctorTitle: "Attending Physician",
-        specialty: "Consultation",
-        hospital: "Authorized Clinical Network",
-        dateTime: c.visitDate ? formatDate(c.visitDate, language) : "—",
-        visitType: "Clinical Consultation",
-        symptoms: c.symptoms || "",
-        diagnosis: c.assessment || "",
-        clinicalNotes: c.notes || "",
-        treatmentPlan: c.plan || "",
-        followUpRecommendations: c.notes || "",
-        nextAppointment: c.followUpDate ? formatDate(c.followUpDate, language) : "",
-        requestedActionsSummary: c.plan || "Consultation logged",
-        medications: [],
-      }));
+      const consultDocMap = await resolveClinicianMap(
+        rawConsults
+          .filter((c) => !c.doctorNameEn?.trim() && !c.doctorNameAr?.trim())
+          .map((c) => c.doctorId)
+      );
+      if (!active) return;
+
+      const mappedConsults: DoctorVisitItem[] = rawConsults.map((c, idx) => {
+        const docInfo = c.doctorId?.trim()
+          ? consultDocMap[c.doctorId.trim().toLowerCase()]
+          : undefined;
+        const isCurrentUserAuthor =
+          Boolean(userId && c.doctorId && c.doctorId.toLowerCase() === userId.toLowerCase());
+        return {
+          id: `consult-${c.id ?? idx + 1}`,
+          visitCode: `CON-${c.id ?? idx + 1}`,
+          doctorId: c.doctorId || "",
+          doctorName:
+            formatClinicianDisplayName(docInfo, language, {
+              inlineNameEn: c.doctorNameEn,
+              inlineNameAr: c.doctorNameAr,
+              roleHint: "doctor",
+            }) ||
+            (isCurrentUserAuthor ? userName : undefined) ||
+            (language === "ar" ? "الطبيب المعالج" : "Attending Physician"),
+          doctorTitle: "Attending Physician",
+          specialty: docInfo?.specialization || "Consultation",
+          hospital: docInfo?.clinicHospital || "Authorized Clinical Network",
+          dateTime: c.visitDate ? formatDate(c.visitDate, language) : "—",
+          visitType: "Clinical Consultation",
+          symptoms: c.symptoms || "",
+          diagnosis: c.assessment || "",
+          clinicalNotes: c.notes || "",
+          treatmentPlan: c.plan || "",
+          followUpRecommendations: c.notes || "",
+          nextAppointment: c.followUpDate ? formatDate(c.followUpDate, language) : "",
+          requestedActionsSummary: c.plan || "Consultation logged",
+          medications: [],
+        };
+      });
 
       const rawVisits =
         visitsRes.status === "fulfilled" && Array.isArray(visitsRes.value)
@@ -476,7 +508,7 @@ export function useDoctorPatientChart(rawPatientId: string) {
         avatarUrl: "/assets/figma/avatars/patient-ahmed-hassan.png",
       }
     : livePatient ?? {
-        name: patientId ? `Patient ${patientId}` : "Patient Record",
+        name: language === "ar" ? "ملف المريض" : "Patient Record",
         id: patientId || "—",
         birthDate: "Not recorded",
         bloodType: "Not recorded",

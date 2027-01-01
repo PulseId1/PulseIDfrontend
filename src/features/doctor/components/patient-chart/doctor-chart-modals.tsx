@@ -3,15 +3,23 @@
 import React, { useState } from "react";
 import { Check, Copy, Lock, Stethoscope, X } from "lucide-react";
 import { useLockBodyScroll } from "@/components/ui/modal-shell";
+import { DatePicker } from "@/components/ui/date-picker";
 import { CreatePrescriptionModal } from "@/features/patient/components/records/create-prescription-modal";
 import { DICOMViewerModal } from "@/features/patient/components/dicom-viewer-modal";
 
 const ACCESS_CATEGORIES = [
+  "Medical History",
+  "Past Medical History",
+  "Chronic Conditions",
+  "Allergies",
+  "Current Medications",
+  "Previous Surgeries",
   "Lab Tests",
-  "Prescriptions",
-  "OTC Dispensing",
   "Radiology",
   "Diagnoses",
+  "Prescriptions",
+  "Consultations",
+  "OTC Dispensing",
 ];
 
 interface DoctorChartModalsProps {
@@ -184,11 +192,9 @@ export function DoctorChartModals({
                 <label className="block text-xs font-bold text-[#41474F] dark:text-[#bacfd7] mb-1">
                   Next Follow-up Date
                 </label>
-                <input
-                  type="date"
+                <DatePicker
                   value={consultFollowUp}
-                  onChange={(e) => setConsultFollowUp(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-[#D0DEFF] dark:border-[#292b2f] bg-white dark:bg-[#2b2b2b] text-sm"
+                  onChange={(val) => setConsultFollowUp(val)}
                 />
               </div>
             </div>
@@ -331,19 +337,30 @@ export function DoctorChartModals({
               className="flex-1 min-h-0 flex flex-col overflow-hidden"
             >
               <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-6 space-y-4 text-start">
-                <div className="grid grid-cols-2 gap-2">
-                  {(["View", "Edit"] as const).map((mode) => (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {([
+                    { mode: "View", title: "View (Read-only)", desc: "Read authorized records only" },
+                    { mode: "Edit", title: "Edit (Read & Write)", desc: "Add & update approved categories" },
+                  ] as const).map((opt) => (
                     <button
-                      key={mode}
+                      key={opt.mode}
                       type="button"
-                      onClick={() => setReqPermission(mode)}
-                      className={`py-2 rounded-lg border text-xs font-bold cursor-pointer ${
-                        reqPermission === mode
+                      aria-pressed={reqPermission === opt.mode}
+                      onClick={() => setReqPermission(opt.mode)}
+                      className={`p-2.5 rounded-lg border text-start cursor-pointer transition-colors ${
+                        reqPermission === opt.mode
                           ? "bg-[#078BDE] border-[#078BDE] text-white"
-                          : "bg-white dark:bg-[#2b2b2b] border-[#DDE7FF] dark:border-[#3f4042] text-[#02307D] dark:text-[#7cc1f3]"
+                          : "bg-white dark:bg-[#2b2b2b] border-[#DDE7FF] dark:border-[#3f4042] text-[#02307D] dark:text-[#7cc1f3] hover:bg-slate-50"
                       }`}
                     >
-                      {mode} Permission
+                      <span className="block text-xs font-bold">{opt.title}</span>
+                      <span
+                        className={`block text-[10.5px] mt-0.5 ${
+                          reqPermission === opt.mode ? "text-sky-100" : "text-[#64748b] dark:text-[#bacfd7]"
+                        }`}
+                      >
+                        {opt.desc}
+                      </span>
                     </button>
                   ))}
                 </div>

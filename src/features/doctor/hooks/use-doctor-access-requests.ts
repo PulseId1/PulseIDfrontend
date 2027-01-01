@@ -1,11 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DashboardService, RequestsService } from "@/lib/api";
+import {
+  DashboardService,
+  RequestsService,
+  formatPatientDisplayName,
+  resolvePatientMap,
+} from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DemoService } from "@/lib/demo/demo-service";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { isMeaningfulText, pickLocalizedText } from "@/lib/i18n/formatters";
+import { isMeaningfulText } from "@/lib/i18n/formatters";
 import type {
   AccessPermissionMode,
   AccessRequestStatus,
@@ -222,22 +227,65 @@ export function useDoctorAccessRequests() {
 
       const errors: string[] = [];
 
+      const linkedPatients =
+        patientsRes.status === "fulfilled" ? patientsRes.value : [];
+      const linkedNameById = new Map<string, { nameEn?: string | null; nameAr?: string | null }>();
+      linkedPatients.forEach((pt) => {
+        if (pt.id?.trim()) {
+          linkedNameById.set(pt.id.trim().toLowerCase(), {
+            nameEn: pt.nameEn,
+            nameAr: pt.nameAr,
+          });
+        }
+      });
+
+      const missingPatientIds: Array<string | null | undefined> = [];
+      linkedPatients.forEach((pt) => {
+        if (!pt.nameEn?.trim() && !pt.nameAr?.trim()) {
+          missingPatientIds.push(pt.id);
+        }
+      });
+      if (reqRes.status === "fulfilled") {
+        reqRes.value.forEach((r) => {
+          const inlineName =
+            r.patientNameEn || r.patientNameAr || r.patientName;
+          const linked = r.patientId?.trim()
+            ? linkedNameById.get(r.patientId.trim().toLowerCase())
+            : undefined;
+          if (!inlineName && !linked?.nameEn && !linked?.nameAr) {
+            missingPatientIds.push(r.patientId);
+          }
+        });
+      }
+
+      const resolvedPatientMap = await resolvePatientMap(missingPatientIds);
+
       if (patientsRes.status === "fulfilled") {
         const pats = patientsRes.value;
         setTotalPatientsCount(pats.length);
         setRecentPatients(
-          pats.slice(0, 4).map((pt, idx) => ({
-            id: String(pt.id ?? `live-pt-${idx}`),
-            name: pt.nameEn || pt.nameAr || `Patient ${pt.id || idx + 1}`,
-            nationalId: pt.nationalId ? `••••••${String(pt.nationalId).slice(-4)}` : "—",
-            status: "Authorized",
-            badgeBg: "bg-[#ecfdf5] dark:bg-emerald-950/60",
-            badgeText: "text-[#047857] dark:text-emerald-300",
-            time: "Authorized",
-            description: pt.phone ? `Phone: ${pt.phone}` : "Active patient link",
-            phone: pt.phone || undefined,
-            iconUrl: "/assets/doctor/imgSvg10.svg",
-          }))
+          pats.slice(0, 4).map((pt, idx) => {
+            const resolved = pt.id?.trim()
+              ? resolvedPatientMap[pt.id.trim().toLowerCase()]
+              : undefined;
+            return {
+              id: String(pt.id ?? `live-pt-${idx}`),
+              name: formatPatientDisplayName(resolved, language, {
+                inlineNameEn: pt.nameEn,
+                inlineNameAr: pt.nameAr,
+                fallbackLabel:
+                  language === "ar" ? "مريض مصرح به" : "Authorized Patient",
+              }),
+              nationalId: pt.nationalId ? `••••••${String(pt.nationalId).slice(-4)}` : "—",
+              status: "Authorized",
+              badgeBg: "bg-[#ecfdf5] dark:bg-emerald-950/60",
+              badgeText: "text-[#047857] dark:text-emerald-300",
+              time: "Authorized",
+              description: pt.phone ? `Phone: ${pt.phone}` : "Active patient link",
+              phone: pt.phone || undefined,
+              iconUrl: "/assets/doctor/imgSvg10.svg",
+            };
+          })
         );
       } else {
         errors.push(
@@ -257,27 +305,40 @@ export function useDoctorAccessRequests() {
             r.permissionLevel?.toLowerCase() === "edit"
               ? "Edit"
               : meta.permission;
-          return {
-            id: String(r.id ?? `req-${idx}`),
-            patientName: pickLocalizedText(
+          const pidKey = r.patientId?.trim().toLowerCase();
+          const linked = pidKey ? linkedNameById.get(pidKey) : undefined;
+          const resolved = pidKey ? resolvedPatientMap[pidKey] : undefined;
+          const resolvedPatientName = formatPatientDisplayName(resolved, language, {
+            inlineNameEn:
               typeof r.patientNameEn === "string"
                 ? r.patientNameEn
                 : typeof r.patientName === "string"
                 ? r.patientName
-                : null,
+                : linked?.nameEn,
+            inlineNameAr:
               typeof r.patientNameAr === "string"
                 ? r.patientNameAr
                 : typeof r.patientName === "string"
                 ? r.patientName
-                : null,
-              language,
-              `Patient ${r.patientId || idx + 1}`
-            ),
+                : linked?.nameAr,
+            fallbackLabel:
+              language === "ar" ? "مريض مسجل" : "Registered Patient",
+          });
+          return {
+            id: String(r.id ?? `req-${idx}`),
+            patientName: resolvedPatientName,
             patientPulseId: String(r.patientId || "—"),
             patientAge: "—",
             patientSex: "—",
             avatarType: "initials",
-            initials: String(r.patientNameEn || r.patientNameAr || "PT").slice(0, 2).toUpperCase(),
+            initials:
+              resolvedPatientName
+                .split(/\s+/)
+                .map((w) => w[0])
+                .filter(Boolean)
+                .slice(0, 2)
+                .join("")
+                .toUpperCase() || "PT",
             avatarBg: "bg-[#dbeafe] dark:bg-[#078bde]/20",
             avatarTextColor: "text-[#078bde] dark:text-[#34d8e1]",
             status: st,

@@ -2,17 +2,10 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { X } from "lucide-react";
+import { Check, Eye, Pencil, X } from "lucide-react";
 import type { AccessPermissionMode, DoctorPatientResult } from "../../types/access";
 
-const CATEGORY_PAIRS: ReadonlyArray<readonly [string, string]> = [
-  ["Lab Tests", "Prescriptions"],
-  ["OTC Dispensing", "Radiology"],
-  ["Medical History", "Consultations"],
-  ["Allergies", "Chronic Conditions"],
-];
-const FULL_WIDTH_CATEGORY = "Diagnoses";
-const ALL_CATEGORIES = [
+const CATEGORY_LIST = [
   "Lab Tests",
   "Prescriptions",
   "OTC Dispensing",
@@ -21,7 +14,10 @@ const ALL_CATEGORIES = [
   "Consultations",
   "Allergies",
   "Chronic Conditions",
-  FULL_WIDTH_CATEGORY,
+  "Current Medications",
+  "Previous Surgeries",
+  "Past Medical History",
+  "Diagnoses",
 ] as const;
 
 interface SimpleAccessRequestCardProps {
@@ -53,7 +49,7 @@ export function SimpleAccessRequestCard({
   ]);
   const [submitting, setSubmitting] = useState(false);
 
-  const allSelected = selectedCategories.length === ALL_CATEGORIES.length;
+  const allSelected = selectedCategories.length === CATEGORY_LIST.length;
 
   const toggleCategory = (cat: string) => {
     setSelectedCategories((prev) =>
@@ -62,7 +58,7 @@ export function SimpleAccessRequestCard({
   };
 
   const toggleSelectAll = () => {
-    setSelectedCategories(allSelected ? [] : [...ALL_CATEGORIES]);
+    setSelectedCategories(allSelected ? [] : [...CATEGORY_LIST]);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -190,141 +186,152 @@ export function SimpleAccessRequestCard({
         </div>
       </div>
 
-      {/* Permission & Submit Row (Figma 1041:15850) */}
+      {/* Permission Level Section (Compact segmented View/Edit selector) */}
       <div
-        className="flex flex-col gap-[12px] items-start w-full"
+        className="flex flex-col gap-[8px] items-start w-full pt-1 border-t border-[#dde7ff] dark:border-[#3f4042]"
         data-node-id="1041:15850"
       >
-        <p
-          className="font-semibold leading-normal text-[13px] text-[#02307d] dark:text-[#7cc1f3] whitespace-nowrap"
-          data-node-id="1041:15851"
-        >
-          Permission
-        </p>
+        <div className="flex items-center justify-between w-full gap-2">
+          <p
+            className="font-semibold leading-normal text-[13px] text-[#02307d] dark:text-[#7cc1f3] whitespace-nowrap"
+            data-node-id="1041:15851"
+          >
+            Permission level
+          </p>
+          <span className="text-[11px] font-medium text-[#64748b] dark:text-[#bacfd7]">
+            Choose before sending
+          </span>
+        </div>
 
         <div
-          className="flex flex-col sm:flex-row gap-[8px] items-stretch sm:items-start w-full"
+          role="group"
+          aria-label="Access permission level"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-[8px] w-full"
           data-node-id="1041:15852"
           data-name="Permission options"
         >
           <button
             type="button"
-            onClick={() => setPermission((p) => (p === "View" ? "Edit" : "View"))}
-            title="Click to switch between View and Edit permission"
-            className={`flex-1 flex items-center justify-center min-w-px px-[14px] py-[10px] rounded-[8px] border text-[14px] font-semibold leading-normal cursor-pointer transition-colors ${
-              permission === "Edit"
-                ? "bg-[#02307d] border-[#02307d] text-white"
-                : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#4b5563] text-[#02307d] dark:text-[#7cc1f3] hover:bg-slate-50"
+            aria-pressed={permission === "View"}
+            onClick={() => setPermission("View")}
+            className={`flex items-center gap-2.5 px-[12px] py-[9px] rounded-[9px] border text-start cursor-pointer transition-all ${
+              permission === "View"
+                ? "bg-[#02307d] border-[#02307d] text-white shadow-xs"
+                : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#4b5563] text-[#02307d] dark:text-[#7cc1f3] hover:border-[#078bde]"
             }`}
             data-node-id="1041:15853"
-            data-name="Edit option"
+            data-name="View option"
           >
-            <span className="whitespace-nowrap" data-node-id="1041:15854">
-              {permission}
+            <Eye className="size-4 shrink-0" />
+            <span className="flex flex-col min-w-0 flex-1">
+              <span className="text-[13px] font-semibold leading-tight">View</span>
+              <span
+                className={`text-[11px] leading-tight mt-0.5 ${
+                  permission === "View" ? "text-sky-100" : "text-[#64748b] dark:text-[#bacfd7]"
+                }`}
+              >
+                Read-only access
+              </span>
             </span>
+            {permission === "View" && <Check className="size-4 shrink-0" />}
           </button>
 
           <button
-            type="submit"
-            disabled={submitting || selectedCategories.length === 0}
-            className="bg-[#078bde] hover:bg-[#0079c3] disabled:opacity-50 border border-[#078bde] flex-1 flex items-center justify-center min-w-px px-[14px] py-[10px] rounded-[8px] text-[14px] font-semibold leading-normal text-white cursor-pointer transition-colors"
-            data-node-id="1041:15855"
-            data-name="View option"
+            type="button"
+            aria-pressed={permission === "Edit"}
+            onClick={() => setPermission("Edit")}
+            className={`flex items-center gap-2.5 px-[12px] py-[9px] rounded-[9px] border text-start cursor-pointer transition-all ${
+              permission === "Edit"
+                ? "bg-[#02307d] border-[#02307d] text-white shadow-xs"
+                : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#4b5563] text-[#02307d] dark:text-[#7cc1f3] hover:border-[#078bde]"
+            }`}
+            data-node-id="1041:15854"
+            data-name="Edit option"
           >
-            <span className="whitespace-nowrap" data-node-id="1041:15856">
-              {submitting ? "Sending..." : "Send Access Request"}
+            <Pencil className="size-4 shrink-0" />
+            <span className="flex flex-col min-w-0 flex-1">
+              <span className="text-[13px] font-semibold leading-tight">Edit</span>
+              <span
+                className={`text-[11px] leading-tight mt-0.5 ${
+                  permission === "Edit" ? "text-sky-100" : "text-[#64748b] dark:text-[#bacfd7]"
+                }`}
+              >
+                Read &amp; write approved categories
+              </span>
             </span>
+            {permission === "Edit" && <Check className="size-4 shrink-0" />}
           </button>
         </div>
 
         <p
-          className="font-normal leading-[1.5] text-[#64748b] dark:text-[#bacfd7] text-[12px] w-full"
+          className="font-normal leading-[1.45] text-[#64748b] dark:text-[#bacfd7] text-[11.5px] w-full"
           data-node-id="1041:15857"
         >
-          View lets you read the authorized records without changing them. Edit lets you update only the categories the patient approves.
+          View lets you read authorized records without changing them. Edit lets you add or update only the categories the patient approves.
         </p>
       </div>
 
-      {/* Categories Section (Figma 1041:15858) */}
+      {/* Categories Section — Compact Scannable Chip/Tile Grid */}
       <div
-        className="flex flex-col gap-[12px] items-start w-full"
+        className="flex flex-col gap-[8px] items-start w-full pt-1 border-t border-[#dde7ff] dark:border-[#3f4042]"
         data-node-id="1041:15858"
       >
-        <p
-          className="font-semibold leading-normal text-[13px] text-[#02307d] dark:text-[#7cc1f3] whitespace-nowrap"
-          data-node-id="1041:15859"
-        >
-          Categories
-        </p>
+        <div className="flex items-center justify-between w-full gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <p
+              className="font-semibold leading-normal text-[13px] text-[#02307d] dark:text-[#7cc1f3] whitespace-nowrap"
+              data-node-id="1041:15859"
+            >
+              Categories
+            </p>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#e6f4ff] dark:bg-[#078bde]/20 text-[#02307d] dark:text-[#7cc1f3]">
+              {selectedCategories.length} / {CATEGORY_LIST.length} selected
+            </span>
+          </div>
 
-        <div
-          className="flex flex-col gap-[12px] items-start w-full"
-          data-node-id="1041:15860"
-          data-name="Category grid"
-        >
-          {/* Row: Select all (Figma 1041:15879) */}
           <button
             type="button"
             onClick={toggleSelectAll}
-            className={`w-full flex gap-[10px] items-center p-[12px] rounded-[10px] border text-start cursor-pointer transition-colors ${
-              allSelected
-                ? "bg-[#078bde] border-[#078bde] text-white font-semibold"
-                : "bg-[rgba(192,202,227,0.1)] dark:bg-[#3f4042]/60 border-[rgba(2,48,125,0.55)] dark:border-[#7cc1f3]/50 text-[#02307d] dark:text-[#7cc1f3] font-normal"
-            }`}
+            className="text-[12px] font-semibold text-[#078bde] dark:text-[#34d8e1] hover:underline cursor-pointer whitespace-nowrap shrink-0"
             data-node-id="1041:15880"
           >
-            <span
-              className={`size-[18px] rounded-[6px] shrink-0 flex items-center justify-center ${
-                allSelected
-                  ? "bg-white"
-                  : "bg-[#fbfeff] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#4b5563]"
-              }`}
-              data-node-id="1041:15881"
-            >
-              {allSelected && (
-                <Image
-                  src="/assets/doctor/find-patient/check-1041.svg"
-                  alt=""
-                  width={12}
-                  height={12}
-                  className="size-[12px]"
-                />
-              )}
-            </span>
-            <span className="flex-1 text-[14px] leading-normal" data-node-id="1041:15882">
-              Select all
-            </span>
+            {allSelected ? "Clear all" : "Select all"}
           </button>
-
-          {/* 2-Column Category Pairs */}
-          {CATEGORY_PAIRS.map((pair, idx) => (
-            <div
-              key={pair[0]}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-[12px] w-full"
-              data-node-id={idx === 0 ? "1041:15861" : "1041:15872"}
-            >
-              {pair.map((cat) => {
-                const checked = selectedCategories.includes(cat);
-                return (
-                  <CategoryCheckboxTile
-                    key={cat}
-                    label={cat}
-                    checked={checked}
-                    onClick={() => toggleCategory(cat)}
-                  />
-                );
-              })}
-            </div>
-          ))}
-
-          {/* Full-width bottom category: Diagnoses (Figma 1041:15883) */}
-          <CategoryCheckboxTile
-            label={FULL_WIDTH_CATEGORY}
-            checked={selectedCategories.includes(FULL_WIDTH_CATEGORY)}
-            onClick={() => toggleCategory(FULL_WIDTH_CATEGORY)}
-            nodeId="1041:15883"
-          />
         </div>
+
+        <div
+          className="grid grid-cols-2 sm:grid-cols-3 gap-[8px] w-full"
+          data-node-id="1041:15860"
+          data-name="Category grid"
+        >
+          {CATEGORY_LIST.map((cat) => (
+            <CategoryCheckboxTile
+              key={cat}
+              label={cat}
+              checked={selectedCategories.includes(cat)}
+              onClick={() => toggleCategory(cat)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Primary Submit Action at bottom after choosing permission & categories */}
+      <div className="w-full pt-1">
+        <button
+          type="submit"
+          disabled={submitting || selectedCategories.length === 0}
+          className="bg-[#078bde] hover:bg-[#0079c3] disabled:opacity-50 border border-[#078bde] w-full flex items-center justify-center px-[16px] py-[11px] rounded-[9px] text-[13.5px] font-semibold leading-normal text-white cursor-pointer transition-colors shadow-xs"
+          data-node-id="1041:15855"
+          data-name="Send Access Request"
+        >
+          <span className="whitespace-nowrap" data-node-id="1041:15856">
+            {submitting
+              ? "Sending..."
+              : selectedCategories.length === 0
+              ? "Select at least 1 category"
+              : `Send ${permission} Request (${selectedCategories.length} ${selectedCategories.length === 1 ? "category" : "categories"})`}
+          </span>
+        </button>
       </div>
     </form>
   );
@@ -347,30 +354,24 @@ function CategoryCheckboxTile({
       onClick={onClick}
       aria-pressed={checked}
       data-node-id={nodeId}
-      className={`w-full flex gap-[10px] items-center p-[12px] rounded-[10px] border text-start cursor-pointer transition-colors ${
+      className={`w-full flex gap-[8px] items-center px-[10px] py-[8px] rounded-[8px] border text-start cursor-pointer transition-all ${
         checked
-          ? "bg-[#078bde] border-[#078bde] text-white font-semibold"
-          : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#292b2f] text-[#02307d] dark:text-[#7cc1f3] font-normal hover:border-[#b8d1ff]"
+          ? "bg-[#e6f4ff] dark:bg-[#078bde]/20 border-[#078bde] text-[#02307d] dark:text-[#e0f2fe] font-semibold"
+          : "bg-white dark:bg-[#3f4042] border-[#dde7ff] dark:border-[#4b5563] text-[#475569] dark:text-[#cbd5e1] font-medium hover:border-[#078bde]/60 hover:text-[#02307d] dark:hover:text-white"
       }`}
     >
       <span
-        className={`size-[18px] rounded-[6px] shrink-0 flex items-center justify-center ${
+        className={`size-[15px] rounded-[4px] shrink-0 flex items-center justify-center transition-colors ${
           checked
-            ? "bg-white"
-            : "bg-[#eaedf6] dark:bg-[#2b2b2b] border border-[#dde7ff] dark:border-[#4b5563]"
+            ? "bg-[#078bde] text-white"
+            : "bg-[#f8fafc] dark:bg-[#2b2b2b] border border-[#cbd5e1] dark:border-[#64748b]"
         }`}
       >
-        {checked && (
-          <Image
-            src="/assets/doctor/find-patient/check-1041.svg"
-            alt=""
-            width={12}
-            height={12}
-            className="size-[12px]"
-          />
-        )}
+        {checked && <Check className="size-3 stroke-[3]" />}
       </span>
-      <span className="flex-1 text-[14px] leading-normal">{label}</span>
+      <span className="flex-1 text-[12.5px] leading-[1.3] truncate" title={label}>
+        {label}
+      </span>
     </button>
   );
 }
