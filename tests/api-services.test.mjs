@@ -242,7 +242,7 @@ test("FE-01..FE-09: Admin AI security, OCR ConfirmAndSave guard, Live dispensing
   // FE-06: RequestsService create passes permissionLevel & categories
   assert.match(docWorkspace, /permissionLevel:\s*reqPermission/);
   assert.match(docWorkspace, /categories:\s*reqCategories\.join/);
-  assert.match(phmHub, /permissionLevel:\s*"Read"/);
+  assert.match(phmHub, /permissionLevel:\s*payload\.permission === "Edit" \? "ReadWrite" : "Read"/);
 
   // FE-08: UploadReportModal wired to AttachmentsService.upload
   assert.match(uploadReport, /AttachmentsService\.upload\(/);
