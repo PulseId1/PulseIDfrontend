@@ -145,20 +145,28 @@ export function DoctorAiWorkbench() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBFEFF] dark:bg-[#01091e] text-[#0f172a] dark:text-[#e2e8f0] transition-colors">
+    <div
+      data-node-id="1263:7584"
+      className="min-h-screen flex flex-col bg-[#f8fafc] dark:bg-[#01091e] text-[#0f172a] dark:text-[#e2e8f0] transition-colors"
+    >
       <Header role="doctor" />
 
-      <main className="flex-1 w-full max-w-[1216px] mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col gap-5">
-        {/* Hero Header Row matching Figma 1251:7593 */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col gap-5">
+        {/* Hero Header Row matching Figma 1263:7585 */}
+        <div
+          data-node-id="1263:7585"
+          className="flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+        >
           <div className="flex flex-col gap-1.5 max-w-[660px]">
-            <p className="text-[12px] font-semibold text-[#0284c7] dark:text-[#38bdf8]">
-              My Patients / Ahmed Hassan (PT-10482) / Clinical AI Co-Pilot &amp; RAG Workbench
+            <p className="text-[13px] font-medium text-[#0284c7] dark:text-[#38bdf8]">
+              {isDemo
+                ? "My Patients / Ahmed Hassan (PT-10482) / Clinical AI Co-Pilot & RAG Workbench"
+                : "Doctor Portal / Clinical AI Co-Pilot & RAG Workbench"}
             </p>
-            <h1 className="font-heading text-[26px] sm:text-[32px] font-bold text-[#02307d] dark:text-white leading-tight">
+            <h1 className="font-heading text-[26px] sm:text-[28px] font-bold text-[#02307d] dark:text-white leading-tight">
               Clinical Decision Co-Pilot (DailyMed SPL &amp; Chart RAG)
             </h1>
-            <p className="text-[13px] sm:text-[14px] text-[#475569] dark:text-[#94a3b8]">
+            <p className="text-[14px] text-[#475569] dark:text-[#94a3b8]">
               Deterministic interaction screening, de-identified chronic history synthesis, and per-category IPatientAccess enforcement
             </p>
           </div>
@@ -166,15 +174,15 @@ export function DoctorAiWorkbench() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/ai/safety-states"
-              className="rounded-[8px] border border-[#bfdbfe] dark:border-[#1e3a5f] bg-[#eff6ff] dark:bg-[#0d1b33] px-3.5 py-2 text-[12px] font-bold text-[#02307d] dark:text-[#38bdf8] hover:opacity-90"
+              className="rounded-[10px] border border-[#cbd5e1] dark:border-[#1e3a5f] bg-white dark:bg-[#0d1b33] px-[14px] py-[10px] text-[13px] font-semibold text-[#02307d] dark:text-[#38bdf8] hover:opacity-90"
             >
               Safety States (6)
             </Link>
             <Link
-              href="/pharmacist/ai"
-              className="rounded-[8px] bg-[#0284c7] hover:bg-[#0369a1] px-3.5 py-2 text-[12px] font-bold text-white"
+              href="/doctor/find-patient"
+              className="rounded-[10px] bg-[#0284c7] hover:bg-[#0369a1] px-[18px] py-[10px] text-[13px] font-semibold text-white"
             >
-              Send Verified Rx to Pharmacist
+              Open Patient Charts →
             </Link>
           </div>
         </div>

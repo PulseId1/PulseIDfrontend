@@ -122,24 +122,33 @@ export function AdminAiConsole() {
       ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBFEFF] dark:bg-[#01091e] text-[#0f172a] dark:text-[#e2e8f0] transition-colors">
+    <div
+      data-node-id="1268:7937"
+      className="min-h-screen flex flex-col bg-[#f8fafc] dark:bg-[#01091e] text-[#0f172a] dark:text-[#e2e8f0] transition-colors"
+    >
       <Header />
 
-      <main className="flex-1 w-full max-w-[1216px] mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col gap-5">
+      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col gap-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-col gap-1.5 max-w-[680px]">
-            <p className="text-[12px] font-semibold text-[#0284c7] dark:text-[#38bdf8]">
-              Admin Workspace / AI Governance, Zero-PHI Consent Audit &amp; Service Health
+            <p className="text-[13px] font-medium text-[#0284c7] dark:text-[#38bdf8]">
+              Admin Workspace / AI Governance, Zero-PHI Consent Audit &amp; Cloud Run Telemetry
             </p>
-            <h1 className="font-heading text-[26px] sm:text-[32px] font-bold text-[#02307d] dark:text-white leading-tight">
-              AI Operations, RBAC Audit &amp; Service Health Console
+            <h1 className="font-heading text-[26px] sm:text-[28px] font-bold text-[#02307d] dark:text-white leading-tight">
+              AI Operations, RBAC Audit &amp; Cloud Health Console
             </h1>
-            <p className="text-[13px] sm:text-[14px] text-[#475569] dark:text-[#94a3b8]">
-              Operational telemetry only — zero access to patient clinical records, prescription images, or chat content
+            <p className="text-[14px] text-[#475569] dark:text-[#94a3b8]">
+              Strict operational telemetry — zero access to patient clinical records, prescription images, or chat content
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/admin/pharmacy"
+              className="rounded-[8px] border border-[#bfdbfe] dark:border-[#1e3a5f] bg-[#eff6ff] dark:bg-[#0d1b33] px-3.5 py-2 text-[12px] font-bold text-[#02307d] dark:text-[#38bdf8]"
+            >
+              Pharmacy Admin
+            </Link>
             <Link
               href="/ai/safety-states"
               className="rounded-[8px] border border-[#bfdbfe] dark:border-[#1e3a5f] bg-[#eff6ff] dark:bg-[#0d1b33] px-3.5 py-2 text-[12px] font-bold text-[#02307d] dark:text-[#38bdf8]"
@@ -147,21 +156,24 @@ export function AdminAiConsole() {
               Safety States (6)
             </Link>
             <Link
-              href="/patient/ai"
+              href="/"
               className="rounded-[8px] bg-[#02307d] dark:bg-[#0284c7] px-3.5 py-2 text-[12px] font-bold text-white"
             >
-              Back to Patient AI
+              Back to Portal Home
             </Link>
           </div>
         </div>
 
-        <div className="rounded-[12px] border border-[#fcd34d] dark:border-[#92400e] bg-[#fffbeb] dark:bg-[#2a1d08] px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d97706] px-3 py-1 text-[11px] font-bold text-white w-fit shrink-0">
+        <div
+          data-node-id="1268:7947"
+          className="rounded-[12px] border border-[#93c5fd] dark:border-[#1e3a5f] bg-[#eff6ff] dark:bg-[#0d1b33] px-[18px] py-[12px] flex flex-col sm:flex-row sm:items-center gap-[14px]"
+        >
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#02307d] px-3 py-1.5 text-[11px] font-bold text-white w-fit shrink-0">
             <Lock className="size-3.5" />
-            ZERO-PHI BOUNDARY
+            HTTP 403 · ZERO-PHI BOUNDARY
           </span>
-          <p className="text-[13px] text-[#78350f] dark:text-[#fde68a]">
-            Administrative sessions are strictly separated from patient clinical records, prescription images, and chat transcripts.
+          <p className="text-[13px] font-medium text-[#1e3a8a] dark:text-[#bae6fd]">
+            Admin role (UserType = 4) is blocked in AIAssistantController from ScanAndChat or querying PatientId records. Logs store correlation IDs, HTTP status, and latency only.
           </p>
         </div>
 
