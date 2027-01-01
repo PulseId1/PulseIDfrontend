@@ -10,6 +10,7 @@ import {
 import { AuthProvider } from "@/lib/auth/auth-context";
 import { LanguageProvider } from "@/lib/i18n/language-context";
 import { ThemeProvider } from "@/lib/theme/theme-context";
+import { AppToastContainer } from "@/components/ui/app-toast";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -91,7 +92,10 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col bg-[#FBFEFF] dark:bg-[#01091e] text-slate-900 dark:text-[#fbfeff] font-sans selection:bg-[#078bde]/20 selection:text-[#078bde] transition-colors duration-200">
         <ThemeProvider>
           <LanguageProvider>
-            <AuthProvider>{children}</AuthProvider>
+            <AuthProvider>
+              {children}
+              <AppToastContainer />
+            </AuthProvider>
           </LanguageProvider>
         </ThemeProvider>
       </body>
